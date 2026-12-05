@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Home as HomeIcon, Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, Volume2, VolumeX, Mountain, Loader2, Radio, RefreshCw, Clock } from "lucide-react";
+import { Volume2, VolumeX, Mountain, Loader2, Search } from "lucide-react";
+import { NAV, isPageId } from "./nav";
+import type { PageId } from "./nav";
 import Home from "./components/Home";
 import Quiz from "./components/Quiz";
 import Glossary from "./components/Glossary";
@@ -9,6 +11,7 @@ import SeismicLab from "./components/SeismicLab";
 import RockCycle from "./components/RockCycle";
 import TimeScale from "./components/TimeScale";
 import Tour from "./components/Tour";
+import GlobalSearch from "./components/GlobalSearch";
 import AIExpert from "./components/AIExpert";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { initAudio, setMuted, isMuted } from "./audio";
@@ -19,29 +22,9 @@ const Volcano = lazy(() => import("./components/Volcano"));
 const Earthquake = lazy(() => import("./components/Earthquake"));
 const Plates = lazy(() => import("./components/Plates"));
 
-export type PageId = "home" | "layers" | "volcano" | "quake" | "plates" | "waves" | "rock" | "time" | "quiz" | "glossary" | "history" | "safety";
+export type { PageId } from "./nav";
 
-const NAV: { id: PageId; label: string; icon: typeof Layers; accent: string; title: string }[] = [
-  { id: "home", label: "الرئيسية", icon: HomeIcon, accent: "#e2e8f0", title: "جيولاب | محاكي علوم الأرض التفاعلي" },
-  { id: "layers", label: "طبقات الأرض", icon: Layers, accent: "#fb923c", title: "طبقات الأرض — جيولاب" },
-  { id: "volcano", label: "البراكين", icon: Flame, accent: "#f97316", title: "البراكين والانفجارات — جيولاب" },
-  { id: "quake", label: "الزلازل", icon: Activity, accent: "#ef4444", title: "الزلازل والموجات — جيولاب" },
-  { id: "plates", label: "الصفائح", icon: Globe2, accent: "#38bdf8", title: "الصفائح التكتونية — جيولاب" },
-  { id: "waves", label: "الموجات", icon: Radio, accent: "#22d3ee", title: "مختبر الموجات الزلزالية — جيولاب" },
-  { id: "rock", label: "الصخور", icon: RefreshCw, accent: "#a78bfa", title: "دورة الصخور — جيولاب" },
-  { id: "time", label: "الزمن", icon: Clock, accent: "#38bdf8", title: "المقياس الزمني الجيولوجي — جيولاب" },
-  { id: "quiz", label: "الاختبار", icon: BrainCircuit, accent: "#fbbf24", title: "اختبار المفاهيم — جيولاب" },
-  { id: "glossary", label: "الموسوعة", icon: BookOpenText, accent: "#4ade80", title: "الموسوعة الجيولوجية — جيولاب" },
-  { id: "history", label: "الكوارث", icon: ScrollText, accent: "#c084fc", title: "الكوارث التاريخية — جيولاب" },
-  { id: "safety", label: "السلامة", icon: ShieldCheck, accent: "#34d399", title: "دليل السلامة — جيولاب" },
-];
-
-const PAGES = NAV.map((n) => n.id);
 const LAST_PAGE_KEY = "geo_last_page";
-
-function isPageId(v: string): v is PageId {
-  return (PAGES as string[]).includes(v);
-}
 
 /** يقرأ القسم من الهاش (#/quake) حتى تكون كل وحدة رابطاً قابلاً للمشاركة */
 function pageFromHash(): PageId | null {
@@ -74,6 +57,7 @@ export default function App() {
   const [page, setPage] = useState<PageId>(initialPage);
   const [muted, setMutedState] = useState(isMuted());
   const [tour, setTour] = useState(false);
+  const [search, setSearch] = useState(false);
 
   // التنقل عبر الهاش: زر الرجوع في المتصفح يعمل، والرابط يفتح الوحدة نفسها
   useEffect(() => {
@@ -106,6 +90,18 @@ export default function App() {
     setPage(id);
   };
 
+  // Ctrl+K / Cmd+K لفتح البحث الشامل
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearch((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   useEffect(() => {
     const onFirst = () => initAudio();
     window.addEventListener("pointerdown", onFirst, { once: true });
@@ -127,6 +123,10 @@ export default function App() {
         <div className="mb-5 grid size-11 place-items-center rounded-2xl bg-magma/15" style={{ boxShadow: "inset 0 0 0 1px rgba(249,115,22,.45), 0 0 24px rgba(249,115,22,.2)" }}>
           <Mountain className="size-5 text-magma" />
         </div>
+        <button onClick={() => setSearch(true)} title="بحث شامل (Ctrl+K)" aria-label="بحث شامل"
+          className="mb-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
+          <Search className="size-[18px]" />
+        </button>
         <div className="flex flex-1 flex-col items-center gap-1.5 overflow-y-auto w-full px-2 py-1">
           {NAV.map((n) => {
             const on = page === n.id;
@@ -148,6 +148,11 @@ export default function App() {
 
       {/* شريط سفلي — الجوال */}
       <nav aria-label="أقسام جيولاب" className="fixed bottom-0 left-0 right-0 z-50 flex items-center gap-1 overflow-x-auto border-t border-white/[0.08] bg-[#0a0c11]/95 px-2 py-2 backdrop-blur-xl md:hidden">
+        <button onClick={() => setSearch(true)} aria-label="بحث شامل"
+          className="flex shrink-0 cursor-pointer flex-col items-center gap-1 rounded-xl px-3 py-1.5">
+          <Search className="size-[18px] text-slate-400" />
+          <span className="text-[9px] font-bold text-slate-600">بحث</span>
+        </button>
         {NAV.map((n) => {
           const on = page === n.id;
           return (
@@ -186,6 +191,7 @@ export default function App() {
       </main>
 
       {tour && <Tour go={go} onClose={() => setTour(false)} />}
+      {search && <GlobalSearch go={go} onClose={() => setSearch(false)} />}
       <AIExpert />
     </div>
   );

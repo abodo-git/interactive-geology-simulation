@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BookOpenText, Search, Quote } from "lucide-react";
 import { glossary } from "../data/content";
 import { PageHeader, Badge } from "./ui";
@@ -9,6 +9,16 @@ const catColor: Record<string, string> = { طبقات: "#fb923c", زلازل: "#
 export default function Glossary() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("الكل");
+
+  // البحث الشامل يفتح المصطلح مباشرة
+  useEffect(() => {
+    const onFind = (e: Event) => {
+      const term = (e as CustomEvent<string>).detail;
+      if (typeof term === "string") { setCat("الكل"); setQ(term); }
+    };
+    window.addEventListener("geo-glossary-search", onFind);
+    return () => window.removeEventListener("geo-glossary-search", onFind);
+  }, []);
   const list = useMemo(() => glossary.filter((t) =>
     (cat === "الكل" || t.cat === cat) &&
     (q.trim() === "" || t.t.includes(q) || t.d.includes(q) || t.ex.includes(q))), [q, cat]);

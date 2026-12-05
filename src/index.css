@@ -203,6 +203,8 @@ canvas { display: block; }
 
   /* عمود واحد على الورق حتى يتدفق المحتوى بلا فراغات جانبية */
   .grid { grid-template-columns: minmax(0, 1fr) !important; }
+  /* أعمدة ورقة العمل تبقى عمودين على الورق: الخيارات وحقول الاسم/الفصل */
+  .grid.ws-cols { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .btn { background: #f4f4f5 !important; border: 1px solid #d4d4d4 !important; color: #111 !important; box-shadow: none !important; }
   .scene-tag { background: #f1f5f9 !important; color: #111 !important; }
 
@@ -210,4 +212,5 @@ canvas { display: block; }
   body.ws-open #root { display: none !important; }
   body.ws-open .worksheet { position: static !important; inset: auto !important; overflow: visible !important; background: #fff !important; }
   .break-before-page { break-before: page; page-break-before: always; }
+  .break-after-page { break-after: page; page-break-after: always; }
 }

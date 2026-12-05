@@ -12,6 +12,26 @@ export default function Worksheet({ module, onClose }: { module: PageId; onClose
   const [page, setPage] = useState<PageId>(module);
   const list = buildSheet(questionsFor(page));
   const meta = NAV.find((n) => n.id === page);
+  // الورقة الطويلة تُقسَّم على صفحات متوازنة بدل أن تترك سؤالاً وحيداً في صفحة
+  const chunkCount = Math.ceil(list.length / 8);
+  const chunks: typeof list[] = [];
+  if (chunkCount > 1) {
+    let at = 0;
+    for (let c = 0; c < chunkCount; c++) {
+      const take = Math.ceil((list.length - at) / (chunkCount - c));
+      chunks.push(list.slice(at, at + take));
+      at += take;
+    }
+  } else {
+    chunks.push(list);
+  }
+  // كلما كثرت أسئلة الوحدة ضُغطت الورقة قليلاً حتى لا تبقى صفحة شبه فارغة
+  const S =
+    list.length >= 8
+      ? { head: "mb-2.5 pb-2", h1: "text-[19px]", gap: "space-y-1.5", optGap: "gap-y-0.5", q: "text-[12.5px]", opt: "text-[11px] leading-snug", ans: "mt-0 text-[10px]" }
+      : list.length === 7
+      ? { head: "mb-4 pb-3", h1: "text-[22px]", gap: "space-y-2.5", optGap: "gap-y-1", q: "text-[13px]", opt: "text-[12px] leading-relaxed", ans: "mt-0.5 text-[11px]" }
+      : { head: "mb-6 pb-4", h1: "text-[26px]", gap: "space-y-5", optGap: "gap-y-1.5", q: "text-[13.5px]", opt: "text-[12.5px] leading-relaxed", ans: "mt-1.5 text-[11px]" };
 
   useEffect(() => {
     document.body.classList.add("ws-open");
@@ -50,11 +70,11 @@ export default function Worksheet({ module, onClose }: { module: PageId; onClose
 
       {/* الورقة */}
       <div className="mx-auto max-w-[820px] px-6 py-8 print:py-0">
-        <header className="mb-6 border-b-2 border-neutral-900 pb-4">
+        <header className={`${S.head} border-b-2 border-neutral-900`}>
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-[11px] font-black tracking-wide text-neutral-500">جيولاب — محاكي علوم الأرض</p>
-              <h1 className="mt-1 text-[26px] font-black leading-tight text-black">ورقة عمل: {meta?.label ?? ""}</h1>
+              <h1 className={`mt-1 ${S.h1} font-black leading-tight text-black`}>ورقة عمل: {meta?.label ?? ""}</h1>
               <p className="mt-1 text-[12.5px] font-bold text-neutral-600">
                 {MODULE_CAT[page]} · {arCount(list.length, QUESTION_FORMS)} اختيار من متعدد · مفتاح الإجابة في نهاية الورقة
               </p>
@@ -64,36 +84,41 @@ export default function Worksheet({ module, onClose }: { module: PageId; onClose
               <p>abodo-git.github.io/interactive-geology-simulation</p>
             </div>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-4 text-[12px] font-bold text-neutral-700">
+          <div className="ws-cols mt-3 grid grid-cols-2 gap-4 text-[12px] font-bold text-neutral-700">
             <p>الاسم: <span className="inline-block w-[70%] border-b border-dashed border-neutral-400 align-bottom">&nbsp;</span></p>
             <p>الفصل: <span className="inline-block w-[70%] border-b border-dashed border-neutral-400 align-bottom">&nbsp;</span></p>
           </div>
-          <p className="mt-3 text-[11.5px] font-bold text-neutral-600">
+          <p className="mt-2 text-[11.5px] font-bold text-neutral-600">
             اقرأ السؤال ثم ضع دائرة حول الحرف الصحيح. يمكنك تجربة المحاكاة في الموقع قبل الإجابة.
           </p>
         </header>
 
-        <ol className="space-y-6">
-          {list.map(({ q, opts }, i) => (
+        {chunks.map((chunk, ci) => (
+        <ol key={ci} className={`${S.gap} ${ci < chunks.length - 1 ? "break-after-page" : ""}`}>
+          {chunk.map(({ q, opts }, i) => {
+            const no = chunks.slice(0, ci).reduce((n, c) => n + c.length, 0) + i + 1;
+            return (
             <li key={q.q} className="break-inside-avoid">
               <div className="flex gap-2">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full border border-neutral-900 text-[11px] font-black">{i + 1}</span>
-                <p className="text-[13.5px] font-black leading-relaxed text-black">{q.q}</p>
+                <span className="grid size-6 shrink-0 place-items-center rounded-full border border-neutral-900 text-[11px] font-black">{no}</span>
+                <p className={`${S.q} font-black leading-relaxed text-black`}>{q.q}</p>
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1.5 ps-8">
+              <div className={`ws-cols mt-2 grid grid-cols-2 gap-x-6 ps-8 ${S.optGap}`}>
                 {opts.map((o, k) => (
-                  <p key={k} className="text-[12.5px] font-bold leading-relaxed text-neutral-800">
+                  <p key={k} className={`${S.opt} font-bold text-neutral-800`}>
                     <span className="me-1 inline-grid size-5 place-items-center rounded-full border border-neutral-400 text-[10.5px] font-black">{LETTERS[k]}</span>
                     {o}
                   </p>
                 ))}
               </div>
-              <p className="mt-2 ps-8 text-[11.5px] font-bold text-neutral-500">
+              <p className={`${S.ans} ps-8 font-bold text-neutral-500`}>
                 الإجابة: <span className="inline-block w-14 border-b border-dashed border-neutral-400 align-bottom">&nbsp;</span>
               </p>
             </li>
-          ))}
+            );
+          })}
         </ol>
+        ))}
 
         {/* مفتاح الإجابة */}
         <section className="mt-10 break-before-page border-t-2 border-neutral-900 pt-5">

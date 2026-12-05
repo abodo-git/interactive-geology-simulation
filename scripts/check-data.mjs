@@ -1,3 +1,4 @@
+import fs from "node:fs";
 // فحوص سلامة المحتوى: تُشغَّل في CI قبل البناء حتى لا ينشر خطأ في البيانات موقعاً مكسوراً
 import {
   earthLayers, plates, boundaries, glossary, quiz, disasters,
@@ -221,7 +222,9 @@ for (const [label, sections] of [["الزلازل", quakeSafety], ["البراك
 }
 
 // ---------- تعارض بين الأسئلة: عبارة صحيحة في سؤال وخاطئة في آخر ----------
-// الهدف: لا يتعلم الطالب عبارة تكون صحيحة في ورقة وخاطئة في ورقة أخرى.
+// القاعدة: التعارض الحقيقي (نفس الخيار جواباً صحيحاً في سؤال وخياراً خاطئاً في سؤال شبه مطابق) يُفشل البناء.
+// وما دون ذلك يُطبع لقائمة مراجعة بشرية، ولا يُفشل إلا إذا ظهر علمٌ جديد غير موجود في ملف الأساس
+// (scripts/collision-baseline.json). إزالة علمٍ من الملف مسموحة دائماً؛ الزيادة تحتاج قراراً صريحاً.
 const AR_DIACRITICS = /[\u064B-\u0652\u0670\u0640]/g;
 const norm = (s) =>
   String(s)
@@ -240,10 +243,12 @@ const jac = (A, B) => { let i = 0; for (const x of A) if (B.has(x)) i++; return 
 const rights = quiz.map((q) => ({ q, text: q.opts[q.a], n: norm(q.opts[q.a]), t: setOf(toks(q.opts[q.a])) }));
 const wrongs = [];
 quiz.forEach((q) => q.opts.forEach((o, i) => { if (i !== q.a) wrongs.push({ q, text: o, n: norm(o), t: setOf(toks(o)) }); }));
-
-const soft = [];
-const softWhy = [];
 const stemT = (q) => setOf(toks(q.q));
+
+const FLAGS = [];
+const flag = (kind, phrase, a, b, note) => FLAGS.push({ kind, phrase, a, b, note });
+const keyOf = (f) => `${f.kind}|${f.phrase}|${[f.a, f.b].sort().join(" || ")}`;
+
 for (const r of rights) {
   const rs = stemT(r.q);
   for (const w of wrongs) {
@@ -252,7 +257,7 @@ for (const r of rights) {
     if (!same) {
       if (r.t.size >= 3 && w.t.size >= 3) {
         const j = jac(r.t, w.t);
-        if (j >= 0.6) soft.push([j, r.q.q, r.text, w.q.q, w.text]);
+        if (j >= 0.6) flag("option-near", r.text, r.q.q, w.q.q, `تشابه ${j.toFixed(2)}`);
       }
       continue;
     }
@@ -260,11 +265,16 @@ for (const r of rights) {
     if (stemSim >= 0.6) {
       warn(`تعارض: «${r.text}» جواب صحيح في «${r.q.q}» وخيار خاطئ في سؤال شبه مطابق «${w.q.q}»`);
     } else {
-      soft.push([stemSim, r.q.q, r.text, w.q.q, w.text]);
+      flag("option-exact", r.text, r.q.q, w.q.q, `تشابه الجذر ${stemSim.toFixed(2)}`);
     }
   }
 }
-// الشروح أيضاً: شرح يعيد عبارةً جواباً صحيحاً في سؤال آخر قد يؤكد ما يعدّه سؤالٌ ثالث خطأً
+const seenRight = new Map();
+for (const r of rights) {
+  if (!r.n) continue;
+  if (seenRight.has(r.n)) flag("answer-dup", r.text, seenRight.get(r.n).q.q, r.q.q, "الجواب نفسه في سؤالين");
+  else seenRight.set(r.n, r);
+}
 for (const q of quiz) {
   const whyN = norm(q.why);
   if (!whyN) continue;
@@ -274,24 +284,23 @@ for (const q of quiz) {
     if (!whyN.includes(r.n)) continue;
     const isWrongHere = q.opts.some((o, i) => i !== q.a && norm(o) === r.n);
     if (isWrongHere) warn(`تعارض: شرح «${q.q}» يذكر «${r.text}» وهو جواب صحيح في «${r.q.q}» وخيار خاطئ هنا`);
-    else softWhy.push(`شرح «${q.q}» يذكر «${r.text}» وهو جواب سؤال آخر: «${r.q.q}»`);
+    else flag("why-mention", r.text, q.q, r.q.q, "شرح يذكر جواب سؤال آخر");
   }
 }
 
-// الجواب نفسه حرفياً في سؤالين: قد يكون مشروعاً، لكنه يستحق مراجعة بشرية
-const seenRight = new Map();
-for (const r of rights) {
-  if (!r.n) continue;
-  if (seenRight.has(r.n)) soft.push([0.99, seenRight.get(r.n).q.q, r.text, r.q.q, r.text]);
-  else seenRight.set(r.n, r);
-}
-if (softWhy.length) {
-  console.log(`! شروح تذكر جواب سؤال آخر (مراجعة يدوية، لا يُفشل البناء): ${softWhy.length}`);
-  softWhy.slice(0, 10).forEach((x) => console.log("  " + x));
-}
-if (soft.length) {
-  console.log(`! تعارض محتمل بين سؤالين (مراجعة يدوية، لا يُفشل البناء): ${soft.length}`);
-  soft.sort((a, b) => b[0] - a[0]).slice(0, 15).forEach(([j, a, b, c, d]) => console.log(`  ${j.toFixed(2)} | «${b}» صحيح في: ${a} | خاطئ/مكرر في: ${c} -> «${d}»`));
+const baselineUrl = new URL("./collision-baseline.json", import.meta.url);
+let baselineKeys = new Set();
+try { baselineKeys = new Set(JSON.parse(fs.readFileSync(baselineUrl, "utf8")).keys || []); } catch { baselineKeys = new Set(); }
+const keys = FLAGS.map(keyOf);
+if (process.env.WRITE_COLLISION_BASELINE === "1") {
+  fs.writeFileSync(baselineUrl, JSON.stringify({ note: "أعلام تعارض راجعها إنسان. إزالة علم مسموحة؛ أي علم جديد يُفشل البناء حتى يُضاف هنا بقرار.", keys }, null, 2) + "\n");
+  console.log(`↻ كُتب ملف الأساس: ${keys.length} علماً`);
+} else {
+  const fresh = FLAGS.filter((_, i) => !baselineKeys.has(keys[i]));
+  if (fresh.length) {
+    for (const f of fresh) warn(`تعارض غير مُراجَع: ${f.note} — «${f.phrase}» بين «${f.a}» و«${f.b}» (أضفه إلى scripts/collision-baseline.json بعد المراجعة)`);
+  }
+  if (FLAGS.length) console.log(`• تعارضات مراجَعة في ملف الأساس: ${FLAGS.length} (جديد غير مراجَع: ${fresh.length})`);
 }
 
 if (errors.length) {

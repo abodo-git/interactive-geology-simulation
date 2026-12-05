@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Home as HomeIcon, Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, Volume2, VolumeX, Mountain, Loader2 } from "lucide-react";
+import { Home as HomeIcon, Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, Volume2, VolumeX, Mountain, Loader2, Radio } from "lucide-react";
 import Home from "./components/Home";
 import Quiz from "./components/Quiz";
 import Glossary from "./components/Glossary";
 import History from "./components/History";
 import Safety from "./components/Safety";
+import SeismicLab from "./components/SeismicLab";
 import AIExpert from "./components/AIExpert";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { initAudio, setMuted, isMuted } from "./audio";
@@ -15,7 +16,7 @@ const Volcano = lazy(() => import("./components/Volcano"));
 const Earthquake = lazy(() => import("./components/Earthquake"));
 const Plates = lazy(() => import("./components/Plates"));
 
-export type PageId = "home" | "layers" | "volcano" | "quake" | "plates" | "quiz" | "glossary" | "history" | "safety";
+export type PageId = "home" | "layers" | "volcano" | "quake" | "plates" | "waves" | "quiz" | "glossary" | "history" | "safety";
 
 const NAV: { id: PageId; label: string; icon: typeof Layers; accent: string; title: string }[] = [
   { id: "home", label: "الرئيسية", icon: HomeIcon, accent: "#e2e8f0", title: "جيولاب | محاكي علوم الأرض التفاعلي" },
@@ -23,6 +24,7 @@ const NAV: { id: PageId; label: string; icon: typeof Layers; accent: string; tit
   { id: "volcano", label: "البراكين", icon: Flame, accent: "#f97316", title: "البراكين والانفجارات — جيولاب" },
   { id: "quake", label: "الزلازل", icon: Activity, accent: "#ef4444", title: "الزلازل والموجات — جيولاب" },
   { id: "plates", label: "الصفائح", icon: Globe2, accent: "#38bdf8", title: "الصفائح التكتونية — جيولاب" },
+  { id: "waves", label: "الموجات", icon: Radio, accent: "#22d3ee", title: "مختبر الموجات الزلزالية — جيولاب" },
   { id: "quiz", label: "الاختبار", icon: BrainCircuit, accent: "#fbbf24", title: "اختبار المفاهيم — جيولاب" },
   { id: "glossary", label: "الموسوعة", icon: BookOpenText, accent: "#4ade80", title: "الموسوعة الجيولوجية — جيولاب" },
   { id: "history", label: "الكوارث", icon: ScrollText, accent: "#c084fc", title: "الكوارث التاريخية — جيولاب" },
@@ -165,6 +167,7 @@ export default function App() {
             {page === "volcano" && <Volcano />}
             {page === "quake" && <Earthquake />}
             {page === "plates" && <Plates />}
+            {page === "waves" && <SeismicLab />}
             {page === "quiz" && <Quiz />}
             {page === "glossary" && <Glossary />}
             {page === "history" && <History />}

@@ -1,0 +1,192 @@
+import { useMemo, useState } from "react";
+import { Radio, Play, RotateCcw, CheckCircle2, Lightbulb, Target, Waves } from "lucide-react";
+import { PageHeader, Panel, Badge } from "./ui";
+import { blip } from "../audio";
+import regionMap from "../assets/region.svg";
+
+// ---------- إحداثيات الخريطة: 20 بكسل لكل درجة، من (15°شرقاً، 45°شمالاً) ----------
+const LON0 = 15, LAT1 = 45, PX_PER_DEG = 20;
+const KM_PER_DEG = 111.32;
+const px = (lon: number) => (lon - LON0) * PX_PER_DEG;
+const py = (lat: number) => (LAT1 - lat) * PX_PER_DEG;
+const kmToPx = (km: number) => (km / KM_PER_DEG) * PX_PER_DEG;
+
+const VP = 6.0; // كم/ث للموجات الأولية
+const VS = 3.5; // كم/ث للموجات الثانوية
+
+interface Station { id: string; name: string; lat: number; lon: number; color: string }
+
+const STATIONS: Station[] = [
+  { id: "cairo", name: "القاهرة", lat: 30.04, lon: 31.24, color: "#38bdf8" },
+  { id: "riyadh", name: "الرياض", lat: 24.71, lon: 46.68, color: "#4ade80" },
+  { id: "ankara", name: "أنقرة", lat: 39.93, lon: 32.86, color: "#fbbf24" },
+];
+
+const EPICENTERS = [
+  { name: "وسط البحر الأحمر", lat: 20.5, lon: 38.2 },
+  { name: "جنوب تركيا (فالق شرق الأناضول)", lat: 37.2, lon: 37.0 },
+  { name: "خليج عدن", lat: 12.4, lon: 45.0 },
+  { name: "شمال العراق", lat: 36.3, lon: 43.2 },
+  { name: "الصحراء الغربية بمصر", lat: 26.5, lon: 27.5 },
+  { name: "جنوب إيران (زاغروس)", lat: 29.5, lon: 52.0 },
+  { name: "وسط الجزيرة العربية", lat: 25.5, lon: 43.5 },
+  { name: "قبرص", lat: 35.0, lon: 33.0 },
+];
+
+function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number): number {
+  const R = 6371;
+  const dLat = ((bLat - aLat) * Math.PI) / 180;
+  const dLon = ((bLon - aLon) * Math.PI) / 180;
+  const s =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((aLat * Math.PI) / 180) * Math.cos((bLat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+
+const TOLERANCE_KM = 40;
+
+export default function SeismicLab() {
+  const [epiIdx, setEpiIdx] = useState(0);
+  const [radii, setRadii] = useState<number[]>(STATIONS.map(() => 900));
+  const [checked, setChecked] = useState(false);
+  const [solved, setSolved] = useState(false);
+  const [rounds, setRounds] = useState(0);
+
+  const epi = EPICENTERS[epiIdx];
+
+  const readings = useMemo(
+    () =>
+      STATIONS.map((s) => {
+        const d = distanceKm(s.lat, s.lon, epi.lat, epi.lon);
+        return { station: s, distance: d, tP: d / VP, tS: d / VS, dt: d / VS - d / VP };
+      }),
+    [epi],
+  );
+
+  const setRadius = (i: number, v: number) => {
+    setRadii((r) => r.map((x, j) => (j === i ? v : x)));
+    setChecked(false);
+    setSolved(false);
+  };
+
+  const check = () => {
+    const ok = readings.every((r, i) => Math.abs(radii[i] - r.distance) <= TOLERANCE_KM);
+    setChecked(true);
+    setSolved(ok);
+    if (ok) { setRounds((n) => n + 1); blip(920); } else blip(240);
+  };
+
+  const reveal = () => {
+    setRadii(readings.map((r) => Math.round(r.distance)));
+    setChecked(true);
+    setSolved(true);
+  };
+
+  const newRound = () => {
+    setEpiIdx((i) => (i + 1 + Math.floor(Math.random() * (EPICENTERS.length - 1))) % EPICENTERS.length);
+    setRadii(STATIONS.map(() => 900));
+    setChecked(false);
+    setSolved(false);
+  };
+
+  const W = 1000, H = 800;
+
+  return (
+    <div className="anim-page h-full overflow-y-auto">
+      <PageHeader icon={Radio} title="مختبر الموجات الزلزالية" sub="ثلاث محطات رصد، فارق زمني بين الموجتين، وأنت من يحدد موقع البؤرة" accent="#22d3ee" />
+      <div className="mx-auto max-w-6xl pb-10">
+        <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
+          <div className="glass overflow-hidden rounded-2xl border border-white/[0.08] p-2">
+            <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl" role="img" aria-label="خريطة محطات الرصد ودوائر المسافة">
+              <image href={regionMap} x="0" y="0" width={W} height={H} />
+              {STATIONS.map((s, i) => (
+                <circle key={"c" + s.id} cx={px(s.lon)} cy={py(s.lat)} r={kmToPx(radii[i])}
+                  fill="none" stroke={s.color} strokeWidth={2} strokeDasharray="7 5" opacity={0.85} />
+              ))}
+              {solved && (
+                <g>
+                  <circle cx={px(epi.lon)} cy={py(epi.lat)} r={12} fill="none" stroke="#f97316" strokeWidth={3} />
+                  <circle cx={px(epi.lon)} cy={py(epi.lat)} r={4} fill="#f97316" />
+                  <text x={px(epi.lon) + 16} y={py(epi.lat) - 12} fill="#fdba74" fontSize={20} fontWeight="700">البؤرة</text>
+                </g>
+              )}
+              {STATIONS.map((s) => (
+                <g key={s.id}>
+                  <circle cx={px(s.lon)} cy={py(s.lat)} r={7} fill={s.color} stroke="#0a1522" strokeWidth={2} />
+                  <text x={px(s.lon) + 12} y={py(s.lat) + 6} fill="#e2e8f0" fontSize={20} fontWeight="700">{s.name}</text>
+                </g>
+              ))}
+            </svg>
+          </div>
+
+          <div className="space-y-3">
+            <Panel title="قراءات المحطات" icon={Waves}>
+              <div className="space-y-3">
+                {readings.map((r, i) => {
+                  const diff = Math.round(radii[i] - r.distance);
+                  const near = Math.abs(diff) <= TOLERANCE_KM;
+                  return (
+                    <div key={r.station.id} className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3">
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-[12.5px] font-black text-white">
+                          <span className="size-2.5 rounded-full" style={{ background: r.station.color }} />
+                          {r.station.name}
+                        </span>
+                        <Badge color={r.station.color}>Δt = {r.dt.toFixed(1)} ث</Badge>
+                      </div>
+                      <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] font-bold text-slate-400">
+                        <span>P: {r.tP.toFixed(1)} ث</span>
+                        <span>S: {r.tS.toFixed(1)} ث</span>
+                        <span className="text-slate-500">d ≈ Δt × 8.4</span>
+                      </div>
+                      <input type="range" dir="ltr" className="geo-slider cool w-full" min={100} max={2500} step={10}
+                        value={radii[i]} onChange={(e) => setRadius(i, Number(e.target.value))}
+                        aria-label={`مسافة محطة ${r.station.name} بالكيلومتر`} aria-valuetext={`${radii[i]} كم`} />
+                      <div className="mt-1 flex items-center justify-between text-[11px] font-bold">
+                        <span className="text-slate-300">{radii[i]} كم</span>
+                        {checked && (
+                          <span className={near ? "text-emerald-300" : "text-red-300"}>
+                            {near ? "مطابق" : diff > 0 ? `أبعد بـ ${diff} كم` : `أقرب بـ ${Math.abs(diff)} كم`}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Panel>
+
+            <div className="flex flex-wrap gap-2">
+              <button onClick={check} className="btn btn-primary flex-1"><Target className="size-4" /> تحقق من الحل</button>
+              <button onClick={reveal} className="btn btn-ghost"><Lightbulb className="size-4" /> الحل</button>
+              <button onClick={newRound} className="btn btn-ghost"><RotateCcw className="size-4" /> تمرين جديد</button>
+            </div>
+
+            {checked && (
+              <div className={`anim-fade-up rounded-2xl border p-4 ${solved ? "border-leaf/40 bg-leaf/[0.08]" : "border-magma2/35 bg-magma2/[0.07]"}`} role="status" aria-live="polite">
+                {solved ? (
+                  <p className="flex items-center gap-2 text-[12.5px] font-black text-emerald-200">
+                    <CheckCircle2 className="size-4" /> أحسنت — الدوائر الثلاث تتقاطع عند {epi.name}. تمارين محلولة: {rounds}
+                  </p>
+                ) : (
+                  <p className="text-[12.5px] leading-relaxed text-red-200">
+                    الدوائر لا تتقاطع بعد. أعد ضبط نصف قطر كل محطة حتى تتقاطع الثلاثة في نقطة واحدة، مستعيناً بالفارق الزمني: المسافة ≈ الفارق × 8.4 كم.
+                  </p>
+                )}
+              </div>
+            )}
+
+            <Panel title="كيف تعمل الطريقة؟" icon={Play}>
+              <ol className="list-decimal space-y-1.5 pe-4 text-[11.5px] leading-relaxed text-slate-400">
+                <li>الزلزال يرسل موجات P سريعة (6 كم/ث) وموجات S أبطأ (3.5 كم/ث).</li>
+                <li>المحطة تسجل فارق الوصول Δt؛ كلما بعدت المحطة كبر الفارق.</li>
+                <li>المسافة ≈ Δt × 8.4 كم. ارسم دائرة بهذا النصف قطر حول المحطة.</li>
+                <li>تقاطع ثلاث دوائر من ثلاث محطات يحدد موقع البؤرة — وهذا ما تفعله شبكات الرصد الحقيقية.</li>
+              </ol>
+            </Panel>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

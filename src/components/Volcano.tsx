@@ -3,9 +3,10 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Flame, Play, Square, RotateCcw, Wind, Gauge, Beaker, AlertTriangle } from "lucide-react";
 import { simState } from "../store";
+import { hasWebGL } from "../utils/webgl";
 import { setRumble, stopRumble, explosion } from "../audio";
 import { PointCloud } from "../three/pfx";
-import { PageHeader, SliderRow, Panel, Badge } from "./ui";
+import { PageHeader, SliderRow, Panel, Badge, NoWebGL } from "./ui";
 import lavaTexUrl from "../assets/lava.jpg";
 import rockTexUrl from "../assets/rock.jpg";
 
@@ -135,6 +136,7 @@ export type VolcanoStyle = "هاواي هادئ" | "سترومبولي متوس�
 
 export default function Volcano() {
   const mountRef = useRef<HTMLDivElement>(null);
+  const [webgl] = useState(() => hasWebGL());
   const [silica, setSilica] = useState(58);
   const [gas, setGas] = useState(55);
   const [erupting, setErupting] = useState(false);
@@ -150,6 +152,7 @@ export default function Volcano() {
   useEffect(() => { refsRef.current = { silica, gas, erupting }; simState.volcano = { silica, gas, erupting, style }; }, [silica, gas, erupting, style]);
 
   useEffect(() => {
+    if (!webgl) return;
     const mount = mountRef.current!;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x07080c);
@@ -559,7 +562,18 @@ export default function Volcano() {
     <div className="anim-page flex h-full flex-col">
       <PageHeader icon={Flame} title="محاكي البراكين والانفجارات" sub="تحكّم بخصائص الماغما وشاهد كيف يتغيّر سلوك البركان — من التدفق الهادئ إلى الانفجار البليني" />
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#07080c]">
-        <div ref={mountRef} className="absolute inset-0" />
+        {webgl ? (
+          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="مشهد ثلاثي الأبعاد لبركان أثناء الثوران" />
+        ) : (
+          <NoWebGL
+            title="محاكي البراكين"
+            items={[
+              "سيليكا أعلى ← لزوجة أعلى ← غازات محبوسة ← ثوران أعنف (بليني مثل فيزوف) بدل تدفق هادئ كهاواي.",
+              "كلما زاد مؤشر الانفجار VEI زاد حجم المقذوفات وارتفاع عمود الرماد.",
+              "ماغما البازلت نحو 50% سيليكا، والريولايت نحو 70% — وهذا الفرق يصنع سلوك الثوران.",
+            ]}
+          />
+        )}
 
         {/* لوحة التحكم */}
         <div className="absolute right-3 top-3 w-[280px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">

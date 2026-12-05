@@ -4,11 +4,13 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Layers, RotateCw, MousePointerClick, Thermometer, Gauge, Ruler, FlaskConical, Info } from "lucide-react";
 import { earthLayers, type EarthLayer } from "../data/content";
 import { simState } from "../store";
-import { PageHeader, SliderRow, Panel, InfoRow, Badge } from "./ui";
+import { hasWebGL } from "../utils/webgl";
+import { PageHeader, SliderRow, Panel, InfoRow, Badge, NoWebGL } from "./ui";
 import earthTex from "../assets/earth.jpg";
 
 export default function EarthLayers() {
   const mountRef = useRef<HTMLDivElement>(null);
+  const [webgl] = useState(() => hasWebGL());
   const groupsRef = useRef<THREE.Group[]>([]);
   const pickablesRef = useRef<THREE.Mesh[]>([]);
   const matByLayer = useRef<Map<string, THREE.MeshStandardMaterial[]>>(new Map());
@@ -33,6 +35,7 @@ export default function EarthLayers() {
   }, []);
 
   useEffect(() => {
+    if (!webgl) return;
     const mount = mountRef.current!;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x05060a);
@@ -219,7 +222,14 @@ export default function EarthLayers() {
       <PageHeader icon={Layers} title="محاكاة طبقات الأرض" sub="نموذج مقطعي ثلاثي الأبعاد — اسحب للتدوير، وانقر على أي طبقة لاستكشافها" />
 
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a]">
-        <div ref={mountRef} className="absolute inset-0" />
+        {webgl ? (
+          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" />
+        ) : (
+          <NoWebGL
+            title="نموذج طبقات الأرض"
+            items={earthLayers.map((l) => `${l.name}: ${l.depthKm} — ${l.state} — حرارة ${l.temp}`)}
+          />
+        )}
 
         {/* لوحة التحكم */}
         <div className="absolute right-3 top-3 w-[270px] max-w-[calc(100%-24px)]">

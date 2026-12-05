@@ -3,9 +3,10 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Activity, Zap, RotateCcw, MoveHorizontal, ArrowDownUp, ChevronsUp, FileWarning, Gauge, Clock, ArrowDown } from "lucide-react";
 import { simState, type FaultType } from "../store";
+import { hasWebGL } from "../utils/webgl";
 import { setRumble, stopRumble, crash } from "../audio";
 import { PointCloud } from "../three/pfx";
-import { PageHeader, SliderRow, Panel, Seg } from "./ui";
+import { PageHeader, SliderRow, Panel, Seg, NoWebGL } from "./ui";
 import rockTexUrl from "../assets/rock.jpg";
 
 // ---------- دوال مساعدة للرسم ----------
@@ -156,6 +157,7 @@ function mmiFromPGA(pgaG: number): { label: string; color: string } {
 
 export default function Earthquake() {
   const mountRef = useRef<HTMLDivElement>(null);
+  const [webgl] = useState(() => hasWebGL());
   const seismoRef = useRef<HTMLCanvasElement>(null);
   const [mag, setMag] = useState(5.5);
   const [depth, setDepth] = useState(15);   // كم
@@ -178,6 +180,7 @@ export default function Earthquake() {
   const depthLabel = depth <= 70 ? "ضحل" : depth <= 300 ? "متوسط العمق" : "عميق";
 
   useEffect(() => {
+    if (!webgl) return;
     const mount = mountRef.current!;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x1a2030);
@@ -867,7 +870,18 @@ export default function Earthquake() {
     <div className="anim-page flex h-full flex-col">
       <PageHeader icon={Activity} title="محاكي الزلازل والفوالق" sub="اختبر أنواع الفوالق وشدة الزلزال وشاهد استجابة المباني الواقعية للهزات" accent="#ef4444" />
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#1a2030]">
-        <div ref={mountRef} className="absolute inset-0" />
+        {webgl ? (
+          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="مشهد ثلاثي الأبعاد لمدينة أثناء هزة أرضية" />
+        ) : (
+          <NoWebGL
+            title="محاكي الزلازل"
+            items={[
+              "كل درجة في مقياس العزم Mw تعني طاقة أكبر نحو 32 ضعفاً.",
+              "الموجات P أسرع الموجات وتصل أولاً، والموجات السطحية هي الأكثر تدميراً للمباني.",
+              "البؤرة الضحلة (5–20 كم) تركّز الدمار على السطح، والعميقة تخفف أثره.",
+            ]}
+          />
+        )}
 
         {/* لوحة التحكم */}
         <div className="absolute right-3 top-3 w-[292px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">

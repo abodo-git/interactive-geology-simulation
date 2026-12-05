@@ -79,7 +79,7 @@ export default function Quiz() {
             })}
           </div>
           {picked !== null && (
-            <div className="anim-fade-up mt-4 rounded-2xl border border-wave/25 bg-wave/[0.06] p-4">
+            <div className="anim-fade-up mt-4 rounded-2xl border border-wave/25 bg-wave/[0.06] p-4" role="status" aria-live="polite">
               <p className="text-[13px] leading-relaxed text-slate-200">
                 <span className="inline-flex items-center gap-1 font-black text-wave ml-1"><Lightbulb className="size-4" /> الشرح العلمي:</span>
                 {q.why}

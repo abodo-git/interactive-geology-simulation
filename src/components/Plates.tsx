@@ -4,7 +4,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Globe2, RotateCw, Tags, Gauge, Navigation2 } from "lucide-react";
 import { plates, boundaries, boundaryTypeAr, boundaryColors, type Plate } from "../data/content";
 import { simState } from "../store";
-import { PageHeader, Panel, Badge } from "./ui";
+import { hasWebGL } from "../utils/webgl";
+import { PageHeader, Panel, Badge, NoWebGL } from "./ui";
 import earthTex from "../assets/earth.jpg";
 
 const R = 10;
@@ -36,6 +37,7 @@ function makeLabel(text: string, color: string): THREE.Sprite {
 
 export default function Plates() {
   const mountRef = useRef<HTMLDivElement>(null);
+  const [webgl] = useState(() => hasWebGL());
   const globeRef = useRef<THREE.Mesh | null>(null);
   const [selected, setSelected] = useState<Plate | null>(null);
   const selectedRef = useRef<Plate | null>(null);
@@ -45,6 +47,7 @@ export default function Plates() {
   const controlsRef = useRef<OrbitControls | null>(null);
 
   useEffect(() => {
+    if (!webgl) return;
     const mount = mountRef.current!;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x04060b);
@@ -222,7 +225,14 @@ export default function Plates() {
     <div className="anim-page flex h-full flex-col">
       <PageHeader icon={Globe2} title="الصفائح التكتونية والانجراف القاري" sub="كرة أرضية تفاعلية — انقر على أي موقع لاستكشاف الصفيحة وحركتها وسرعتها" accent="#38bdf8" />
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#04060b]">
-        <div ref={mountRef} className="absolute inset-0" />
+        {webgl ? (
+          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" />
+        ) : (
+          <NoWebGL
+            title="خريطة الصفائح التكتونية"
+            items={plates.slice(0, 6).map((p) => `${p.name} (${p.kind}) — ${p.speed}: ${p.note}`)}
+          />
+        )}
 
         <div className="absolute right-3 top-3 w-[270px] max-w-[calc(100%-24px)] space-y-3 max-h-[calc(100%-24px)] overflow-y-auto">
           <Panel title="أنواع الحدود" icon={Navigation2}>

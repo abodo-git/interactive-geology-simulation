@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 export function PageHeader({ icon: Icon, title, sub, accent = "#f97316" }: { icon: LucideIcon; title: string; sub: string; accent?: string }) {
   return (
@@ -9,8 +10,8 @@ export function PageHeader({ icon: Icon, title, sub, accent = "#f97316" }: { ico
           <Icon className="size-5" style={{ color: accent }} />
         </div>
         <div>
-          <h1 className="font-display text-2xl font-black text-white leading-tight">{title}</h1>
-          <p className="text-[13px] text-slate-400">{sub}</p>
+          <h1 className="font-display text-2xl font-black text-white leading-[1.35]">{title}</h1>
+          <p className="mt-1 text-[13px] leading-relaxed text-slate-400">{sub}</p>
         </div>
       </div>
     </div>
@@ -28,6 +29,7 @@ export function SliderRow({ label, value, display, min, max, step, onChange, ton
         <span className="scene-tag text-ember">{display}</span>
       </div>
       <input type="range" className={`geo-slider ${tone}`} dir="ltr" min={min} max={max} step={step} value={value}
+        aria-label={label} aria-valuetext={display}
         onChange={(e) => onChange(parseFloat(e.target.value))} />
       {hint && <p className="mt-1 text-[11px] text-slate-500">{hint}</p>}
     </div>
@@ -80,5 +82,30 @@ export function Badge({ children, color = "#f97316" }: { children: ReactNode; co
       style={{ color, background: `${color}1a`, boxShadow: `inset 0 0 0 1px ${color}40` }}>
       {children}
     </span>
+  );
+}
+
+export function NoWebGL({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div className="grid h-full place-items-center overflow-y-auto p-4" role="status">
+      <div className="glass max-w-xl rounded-3xl p-6 text-center">
+        <div className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-amber-400/15" style={{ boxShadow: "inset 0 0 0 1px rgba(251,191,36,.4)" }}>
+          <AlertTriangle className="size-6 text-ember" />
+        </div>
+        <h2 className="font-display text-lg font-black text-white mb-1">{title}</h2>
+        <p className="text-[13px] leading-relaxed text-slate-400">
+          متصفحك لا يستطيع العرض ثلاثي الأبعاد (WebGL)، أو أن تسريع الرسوميات معطّل. جرّب متصفحاً حديثاً مثل Chrome أو Edge، أو فعّل تسريع الرسوميات من إعدادات المتصفح. إليك أهم المعلومات من هذه الوحدة:
+        </p>
+        {items.length > 0 && (
+          <ul className="mt-4 space-y-2 text-right">
+            {items.map((t) => (
+              <li key={t} className="flex gap-2 rounded-xl border border-white/[0.06] bg-white/[0.04] px-3 py-2 text-[12px] leading-relaxed text-slate-300">
+                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-ember" />{t}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }

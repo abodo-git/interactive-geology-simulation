@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://abodo-git.github.io/interactive-geology-simulation/sitemap.xml

@@ -172,6 +172,9 @@ canvas { display: block; }
 @media print {
   @page { margin: 12mm; }
 
+  /* الوضع الداكن في الصفحة يجعل خلفية الورقة سوداء — نُلغيه للطباعة */
+  :root, html { color-scheme: light !important; background: #fff !important; }
+
   /* لا شيء يُقصّ: الصفحة كلها تُطبع كاملة */
   html, body, #root, #root > div, main, main > div, .anim-page {
     height: auto !important;

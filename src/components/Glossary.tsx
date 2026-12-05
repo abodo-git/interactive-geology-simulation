@@ -3,8 +3,8 @@ import { BookOpenText, Search, Quote } from "lucide-react";
 import { glossary } from "../data/content";
 import { PageHeader, Badge } from "./ui";
 
-const cats = ["الكل", "طبقات", "زلازل", "براكين", "صفائح", "كوارث"];
-const catColor: Record<string, string> = { طبقات: "#fb923c", زلازل: "#ef4444", براكين: "#f97316", صفائح: "#38bdf8", كوارث: "#c084fc" };
+const cats = ["الكل", "طبقات", "زلازل", "براكين", "صفائح", "كوارث", "صخور", "زمن"];
+const catColor: Record<string, string> = { طبقات: "#fb923c", زلازل: "#ef4444", براكين: "#f97316", صفائح: "#38bdf8", كوارث: "#c084fc", صخور: "#a3e635", زمن: "#818cf8" };
 
 export default function Glossary() {
   const [q, setQ] = useState("");

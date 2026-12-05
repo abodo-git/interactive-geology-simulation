@@ -1,48 +1,157 @@
 import { useMemo, useState } from "react";
-import { BrainCircuit, CheckCircle2, XCircle, RotateCcw, Trophy, Lightbulb } from "lucide-react";
-import { quiz } from "../data/content";
+import { BrainCircuit, CheckCircle2, XCircle, RotateCcw, Trophy, Lightbulb, Shuffle, ListChecks } from "lucide-react";
+import { quiz, type Question } from "../data/content";
 import { PageHeader, Badge } from "./ui";
 import { blip } from "../audio";
 
+const BEST_KEY = "geo_quiz_best";
+
+const CATS = ["الكل", ...Array.from(new Set(quiz.map((q) => q.cat)))];
+
+interface Item {
+  q: Question;
+  opts: string[];
+  a: number;
+}
+
+interface Answer {
+  item: Item;
+  picked: number;
+}
+
+function shuffled<T>(list: T[]): T[] {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** يبني جولة: أسئلة القسم مخلوطة، وخيارات كل سؤال مخلوطة أيضاً */
+function makeRun(cat: string): Item[] {
+  const pool = quiz.filter((q) => cat === "الكل" || q.cat === cat);
+  return shuffled(pool).map((q) => {
+    const pairs = q.opts.map((o, i) => ({ o, i }));
+    const sh = shuffled(pairs);
+    return { q, opts: sh.map((p) => p.o), a: sh.findIndex((p) => p.i === q.a) };
+  });
+}
+
+function readBest(): number {
+  try {
+    const v = Number(localStorage.getItem(BEST_KEY));
+    return Number.isFinite(v) ? v : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export default function Quiz() {
+  const [cat, setCat] = useState("الكل");
+  const [run, setRun] = useState<Item[]>(() => makeRun("الكل"));
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
-  const [score, setScore] = useState(0);
-  const [done, setDone] = useState(false);
+  const [answers, setAnswers] = useState<Answer[]>([]);
   const [streak, setStreak] = useState(0);
+  const [best, setBest] = useState(readBest);
+  const [done, setDone] = useState(false);
 
-  const q = quiz[idx];
-  const pct = useMemo(() => Math.round((score / quiz.length) * 100), [score]);
+  const item = run[idx];
+  const score = answers.filter((a) => a.picked === a.item.a).length;
+  const total = run.length;
+  const pct = total ? Math.round((score / total) * 100) : 0;
+  const wrong = useMemo(() => answers.filter((a) => a.picked !== a.item.a), [answers]);
+
+  const start = (nextCat: string) => {
+    setCat(nextCat);
+    setRun(makeRun(nextCat));
+    setIdx(0);
+    setPicked(null);
+    setAnswers([]);
+    setStreak(0);
+    setDone(false);
+  };
 
   const pick = (i: number) => {
     if (picked !== null) return;
     setPicked(i);
-    if (i === q.a) { setScore(score + 1); setStreak(streak + 1); blip(880); }
+    setAnswers((a) => [...a, { item, picked: i }]);
+    if (i === item.a) { setStreak((s) => s + 1); blip(880); }
     else { setStreak(0); blip(220); }
   };
+
   const next = () => {
     setPicked(null);
-    if (idx + 1 >= quiz.length) setDone(true);
-    else setIdx(idx + 1);
+    if (idx + 1 >= total) {
+      setDone(true);
+      const finalPct = Math.round(((score) / total) * 100);
+      if (finalPct > best) {
+        setBest(finalPct);
+        try { localStorage.setItem(BEST_KEY, String(finalPct)); } catch { /* لا شيء */ }
+      }
+    } else {
+      setIdx(idx + 1);
+    }
   };
-  const restart = () => { setIdx(0); setPicked(null); setScore(0); setDone(false); setStreak(0); };
+
+  const chips = (
+    <div className="mb-4 flex flex-wrap items-center gap-1.5">
+      {CATS.map((c) => (
+        <button key={c} onClick={() => start(c)}
+          className={`rounded-lg border px-3 py-1.5 text-[12px] font-bold transition-all cursor-pointer ${cat === c ? "border-wave/50 bg-wave/15 text-sky-200" : "border-white/10 bg-white/[0.04] text-slate-400 hover:bg-white/[0.08]"}`}>
+          {c}
+          {c !== "الكل" && <span className="ms-1 text-[10px] text-slate-500">{quiz.filter((q) => q.cat === c).length}</span>}
+        </button>
+      ))}
+      <button onClick={() => start(cat)} className="ms-auto inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12px] font-bold text-slate-300 transition-colors hover:bg-white/[0.08] cursor-pointer">
+        <Shuffle className="size-3.5" /> خلط من جديد
+      </button>
+    </div>
+  );
 
   if (done) {
+    const tone = pct >= 70 ? "#4ade80" : pct >= 40 ? "#fbbf24" : "#ef4444";
     return (
       <div className="anim-page h-full overflow-y-auto">
-        <PageHeader icon={BrainCircuit} title="اختبار المفاهيم الجيولوجية" sub="النتيجة النهائية" accent="#fbbf24" />
-        <div className="mx-auto max-w-xl">
-          <div className="glass rounded-3xl p-10 text-center">
-            <div className="mx-auto mb-4 grid size-20 place-items-center rounded-full" style={{ background: `${pct >= 70 ? "#4ade80" : pct >= 40 ? "#fbbf24" : "#ef4444"}1c`, boxShadow: `inset 0 0 0 2px ${pct >= 70 ? "#4ade80" : pct >= 40 ? "#fbbf24" : "#ef4444"}66` }}>
-              <Trophy className="size-9" style={{ color: pct >= 70 ? "#4ade80" : pct >= 40 ? "#fbbf24" : "#ef4444" }} />
+        <PageHeader icon={BrainCircuit} title="اختبار المفاهيم الجيولوجية" sub={`النتيجة النهائية — ${cat}`} accent="#fbbf24" />
+        <div className="mx-auto max-w-2xl pb-10">
+          <div className="glass rounded-3xl p-8 text-center">
+            <div className="mx-auto mb-4 grid size-20 place-items-center rounded-full" style={{ background: `${tone}1c`, boxShadow: `inset 0 0 0 2px ${tone}66` }}>
+              <Trophy className="size-9" style={{ color: tone }} />
             </div>
             <div className="font-display text-5xl font-black text-white mb-1">{pct}%</div>
-            <div className="text-slate-400 mb-1">أجبت بشكل صحيح على {score} من {quiz.length}</div>
-            <p className="text-sm text-slate-400 mb-6">
+            <div className="text-slate-400 mb-1">أجبت بشكل صحيح على {score} من {total}</div>
+            <p className="text-sm text-slate-400 mb-2">
               {pct >= 80 ? "ممتاز! أنت جيولوجي بامتياز — عقلك صخري صلب كالنواة الداخلية." : pct >= 50 ? "جيد جداً! راجع الأسئلة التي أخطأت فيها وارجع أقوى." : "البداية جيدة — استكشف الموسوعة والمحاكاة ثم أعد المحاولة."}
             </p>
-            <button className="btn btn-primary" onClick={restart}><RotateCcw className="size-4" /> إعادة الاختبار</button>
+            {best > 0 && <p className="mb-4 text-[12px] font-bold text-ember">أفضل نتيجة لك: {best}%</p>}
+            <div className="flex flex-wrap justify-center gap-2">
+              <button className="btn btn-primary" onClick={() => start(cat)}><RotateCcw className="size-4" /> إعادة الاختبار</button>
+              <button className="btn btn-ghost" onClick={() => start("الكل")}><ListChecks className="size-4" /> كل الأسئلة ({quiz.length})</button>
+            </div>
           </div>
+
+          {wrong.length > 0 && (
+            <div className="mt-5 glass rounded-3xl p-5">
+              <h2 className="mb-3 flex items-center gap-2 font-display text-[15px] font-black text-white">
+                <Lightbulb className="size-4 text-ember" /> راجع ما أخطأت فيه ({wrong.length})
+              </h2>
+              <div className="space-y-3">
+                {wrong.map((a, i) => (
+                  <div key={i} className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
+                    <div className="mb-2 flex items-start gap-2">
+                      <XCircle className="mt-0.5 size-4 shrink-0 text-magma2" />
+                      <p className="text-[13px] font-bold leading-relaxed text-slate-100">{a.item.q.q}</p>
+                    </div>
+                    <p className="mb-1 text-[12px] text-slate-400">إجابتك: <span className="text-red-300">{a.item.opts[a.picked]}</span></p>
+                    <p className="mb-2 text-[12px] text-slate-300">الصحيحة: <span className="font-bold text-emerald-300">{a.item.opts[a.item.a]}</span></p>
+                    <p className="rounded-xl bg-wave/[0.07] px-3 py-2 text-[12px] leading-relaxed text-slate-300">{a.item.q.why}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -50,30 +159,30 @@ export default function Quiz() {
 
   return (
     <div className="anim-page h-full overflow-y-auto">
-      <PageHeader icon={BrainCircuit} title="اختبار المفاهيم الجيولوجية" sub={`سؤال ${idx + 1} من ${quiz.length} — سلسلة صحيحة: ${streak}`} accent="#fbbf24" />
+      <PageHeader icon={BrainCircuit} title="اختبار المفاهيم الجيولوجية" sub={`سؤال ${idx + 1} من ${total} — سلسلة صحيحة: ${streak}`} accent="#fbbf24" />
       <div className="mx-auto max-w-2xl pb-8">
-        {/* شريط التقدم */}
-        <div className="mb-4 h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
-          <div className="h-full rounded-full bg-ember transition-all duration-500" style={{ width: `${((idx + (picked !== null ? 1 : 0)) / quiz.length) * 100}%` }} />
+        {chips}
+        <div className="mb-4 h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="h-full rounded-full bg-ember transition-all duration-500" style={{ width: `${((idx + (picked !== null ? 1 : 0)) / total) * 100}%` }} />
         </div>
-        <div key={idx} className="anim-fade-up glass rounded-3xl p-6 md:p-8">
+        <div key={`${cat}-${idx}`} className="anim-fade-up glass rounded-3xl p-6 md:p-8">
           <div className="mb-2 flex items-center gap-2">
-            <Badge color="#fbbf24">{q.cat}</Badge>
+            <Badge color="#fbbf24">{item.q.cat}</Badge>
           </div>
-          <h2 className="font-display text-lg md:text-xl font-black text-white leading-relaxed mb-5">{q.q}</h2>
+          <h2 className="mb-5 font-display text-lg font-black leading-relaxed text-white md:text-xl">{item.q.q}</h2>
           <div className="space-y-2.5">
-            {q.opts.map((o, i) => {
-              const state = picked === null ? "idle" : i === q.a ? "right" : i === picked ? "wrong" : "dim";
+            {item.opts.map((o, i) => {
+              const state = picked === null ? "idle" : i === item.a ? "right" : i === picked ? "wrong" : "dim";
               return (
-                <button key={i} onClick={() => pick(i)}
-                  className={`w-full rounded-2xl border px-4 py-3.5 text-right text-[14px] font-bold transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 ${
-                    state === "idle" ? "border-white/10 bg-white/[0.04] text-slate-200 hover:bg-white/[0.09] hover:border-magma/40 hover:-translate-y-0.5"
+                <button key={i} onClick={() => pick(i)} aria-label={o}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-right text-[14px] font-bold transition-all duration-200 ${
+                    state === "idle" ? "border-white/10 bg-white/[0.04] text-slate-200 hover:-translate-y-0.5 hover:border-magma/40 hover:bg-white/[0.09]"
                     : state === "right" ? "border-leaf/60 bg-leaf/10 text-emerald-200"
                     : state === "wrong" ? "border-magma2/60 bg-magma2/10 text-red-200"
                     : "border-white/5 bg-white/[0.02] text-slate-500"}`}>
                   <span>{o}</span>
-                  {state === "right" && <CheckCircle2 className="size-5 text-leaf shrink-0" />}
-                  {state === "wrong" && <XCircle className="size-5 text-magma2 shrink-0" />}
+                  {state === "right" && <CheckCircle2 className="size-5 shrink-0 text-leaf" />}
+                  {state === "wrong" && <XCircle className="size-5 shrink-0 text-magma2" />}
                 </button>
               );
             })}
@@ -81,14 +190,14 @@ export default function Quiz() {
           {picked !== null && (
             <div className="anim-fade-up mt-4 rounded-2xl border border-wave/25 bg-wave/[0.06] p-4" role="status" aria-live="polite">
               <p className="text-[13px] leading-relaxed text-slate-200">
-                <span className="inline-flex items-center gap-1 font-black text-wave ml-1"><Lightbulb className="size-4" /> الشرح العلمي:</span>
-                {q.why}
+                <span className="ms-1 inline-flex items-center gap-1 font-black text-wave"><Lightbulb className="size-4" /> الشرح العلمي:</span>
+                {item.q.why}
               </p>
             </div>
           )}
           {picked !== null && (
             <button onClick={next} className="btn btn-primary mt-4 w-full">
-              {idx + 1 >= quiz.length ? "عرض النتيجة النهائية" : "السؤال التالي"}
+              {idx + 1 >= total ? "عرض النتيجة النهائية" : "السؤال التالي"}
             </button>
           )}
         </div>

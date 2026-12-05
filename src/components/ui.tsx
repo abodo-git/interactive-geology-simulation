@@ -10,8 +10,8 @@ export function PageHeader({ icon: Icon, title, sub, accent = "#f97316" }: { ico
           <Icon className="size-5" style={{ color: accent }} />
         </div>
         <div>
-          <h1 className="font-display text-2xl font-black text-white leading-[1.35]">{title}</h1>
-          <p className="mt-1 text-[13px] leading-relaxed text-slate-400">{sub}</p>
+          <h1 className="font-display text-2xl font-black text-white leading-[1.45]">{title}</h1>
+          <p className="mt-2 text-[13px] leading-relaxed text-slate-400">{sub}</p>
         </div>
       </div>
     </div>

@@ -87,7 +87,7 @@ export function Badge({ children, color = "#f97316" }: { children: ReactNode; co
 
 export function NoWebGL({ title, items }: { title: string; items: string[] }) {
   return (
-    <div className="grid h-full place-items-center overflow-y-auto p-4" role="status">
+    <div className="relative z-30 grid h-full place-items-center overflow-y-auto rounded-2xl bg-abyss/97 p-4" role="status">
       <div className="glass max-w-xl rounded-3xl p-6 text-center">
         <div className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-amber-400/15" style={{ boxShadow: "inset 0 0 0 1px rgba(251,191,36,.4)" }}>
           <AlertTriangle className="size-6 text-ember" />

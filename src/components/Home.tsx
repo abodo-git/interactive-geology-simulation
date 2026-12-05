@@ -1,4 +1,4 @@
-import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass, FileText } from "lucide-react";
+import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass, FileText, FileKey } from "lucide-react";
 import type { PageId } from "../App";
 import { questionsFor } from "../data/worksheet";
 import heroImg from "../assets/hero.jpg";
@@ -17,7 +17,7 @@ const modules: { id: PageId; icon: typeof Layers; title: string; desc: string; a
   { id: "safety", icon: ShieldCheck, title: "دليل السلامة", desc: "إجراءات مثبتة تنقذ الأرواح قبل وأثناء وبعد الزلازل والبراكين", accent: "#34d399", tag: "إرشاد" },
 ];
 
-export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => void; startTour?: () => void; openSheet?: (p: PageId) => void }) {
+export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => void; startTour?: () => void; openSheet?: (p: PageId, withKey: boolean) => void }) {
   return (
     <div className="anim-page h-full overflow-y-auto">
       {/* البطل */}
@@ -89,10 +89,18 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
                 افتح الوحدة <ArrowLeft className="size-3.5" />
               </span>
               {openSheet && questionsFor(m.id).length > 0 && (
-                <button onClick={(e) => { e.stopPropagation(); openSheet(m.id); }}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] font-black text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
-                  <FileText className="size-3" /> ورقة عمل
-                </button>
+                <span className="flex items-center gap-1.5">
+                  <button onClick={(e) => { e.stopPropagation(); openSheet(m.id, false); }}
+                    title="ورقة عمل للطلاب، بلا مفتاح الإجابة"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] font-black text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
+                    <FileText className="size-3" /> ورقة عمل
+                  </button>
+                  <button onClick={(e) => { e.stopPropagation(); openSheet(m.id, true); }}
+                    title="ورقة عمل مع مفتاح الإجابة، للمعلم"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] font-black text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
+                    <FileKey className="size-3" /> المفتاح
+                  </button>
+                </span>
               )}
             </span>
           </div>

@@ -8,8 +8,10 @@ import { arCount, QUESTION_FORMS } from "../utils/ar";
 
 const LETTERS = ["أ", "ب", "ج", "د"];
 
-export default function Worksheet({ module, onClose }: { module: PageId; onClose: () => void }) {
+export default function Worksheet({ module, withKey, onClose }: { module: PageId; withKey: boolean; onClose: () => void }) {
   const [page, setPage] = useState<PageId>(module);
+  // الافتراضي ورقة للطلاب بلا مفتاح؛ المعلم يُظهر المفتاح عند الحاجة
+  const [key, setKey] = useState(withKey);
   const list = buildSheet(questionsFor(page));
   const meta = NAV.find((n) => n.id === page);
   // الورقة الطويلة تُقسَّم على صفحات متوازنة بدل أن تترك سؤالاً وحيداً في صفحة
@@ -58,6 +60,10 @@ export default function Worksheet({ module, onClose }: { module: PageId; onClose
           ))}
         </select>
         <span className="text-[11px] font-bold text-neutral-500">{arCount(list.length, QUESTION_FORMS)}</span>
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-300 px-2 py-1 text-[11.5px] font-black text-neutral-700">
+          <input type="checkbox" checked={key} onChange={(e) => setKey(e.target.checked)} className="size-3.5 accent-neutral-900" />
+          مع مفتاح الإجابة
+        </label>
         <div className="ms-auto flex gap-2">
           <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-[12px] font-black text-white hover:bg-neutral-700">
             <Printer className="size-3.5" /> طباعة
@@ -76,7 +82,7 @@ export default function Worksheet({ module, onClose }: { module: PageId; onClose
               <p className="text-[11px] font-black tracking-wide text-neutral-500">جيولاب — محاكي علوم الأرض</p>
               <h1 className={`mt-1 ${S.h1} font-black leading-tight text-black`}>ورقة عمل: {meta?.label ?? ""}</h1>
               <p className="mt-1 text-[12.5px] font-bold text-neutral-600">
-                {MODULE_CAT[page]} · {arCount(list.length, QUESTION_FORMS)} اختيار من متعدد · مفتاح الإجابة في نهاية الورقة
+                {MODULE_CAT[page]} · {arCount(list.length, QUESTION_FORMS)} اختيار من متعدد{key ? " · مفتاح الإجابة في نهاية الورقة" : ""}
               </p>
             </div>
             <div className="shrink-0 text-left text-[11px] font-bold text-neutral-500">
@@ -120,7 +126,8 @@ export default function Worksheet({ module, onClose }: { module: PageId; onClose
         </ol>
         ))}
 
-        {/* مفتاح الإجابة */}
+        {/* مفتاح الإجابة — لا يظهر في ورقة الطالب */}
+        {key && (
         <section className="mt-10 break-before-page border-t-2 border-neutral-900 pt-5">
           <h2 className="text-[18px] font-black text-black">مفتاح الإجابة (للمعلم)</h2>
           <p className="mt-1 text-[11.5px] font-bold text-neutral-600">{meta?.label} — {arCount(list.length, QUESTION_FORMS)}</p>
@@ -134,10 +141,13 @@ export default function Worksheet({ module, onClose }: { module: PageId; onClose
             ))}
           </ol>
         </section>
+        )}
 
-        <footer className="mt-8 border-t border-neutral-300 pt-3 text-[10.5px] font-bold text-neutral-500">
-          ورقة عمل من جيولاب — تُولَّد من بنك أسئلة الموقع نفسه، فتظل متطابقة مع الاختبار.
-        </footer>
+        {key && (
+          <footer className="mt-8 border-t border-neutral-300 pt-3 text-[10.5px] font-bold text-neutral-500">
+            ورقة عمل من جيولاب — تُولَّد من بنك أسئلة الموقع نفسه، فتظل متطابقة مع الاختبار.
+          </footer>
+        )}
       </div>
     </div>,
     document.body,

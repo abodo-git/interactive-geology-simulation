@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Volume2, VolumeX, Mountain, Loader2, Search, Maximize2, Minimize2, Printer, FileText } from "lucide-react";
+import { Volume2, VolumeX, Mountain, Loader2, Search, Maximize2, Minimize2, Printer, FileText, FileKey } from "lucide-react";
 import { NAV, isPageId } from "./nav";
 import type { PageId } from "./nav";
 import Home from "./components/Home";
@@ -61,10 +61,10 @@ export default function App() {
   const [tour, setTour] = useState(false);
   const [search, setSearch] = useState(false);
   const [focus, setFocus] = useState(false);
-  const [sheet, setSheet] = useState<PageId | null>(() => {
-    // رابط مباشر لورقة العمل: #/worksheet/quake
-    const m = window.location.hash.match(/^#\/worksheet\/([a-z]+)/i);
-    return m && isPageId(m[1]) ? (m[1] as PageId) : null;
+  const [sheet, setSheet] = useState<{ page: PageId; withKey: boolean } | null>(() => {
+    // روابط مباشرة: #/worksheet/quake (ورقة الطالب) و#/worksheet/quake/key (مع المفتاح)
+    const m = window.location.hash.match(/^#\/worksheet\/([a-z]+)(\/key)?/i);
+    return m && isPageId(m[1]) ? { page: m[1] as PageId, withKey: !!m[2] } : null;
   });
 
   // التنقل عبر الهاش: زر الرجوع في المتصفح يعمل، والرابط يفتح الوحدة نفسها
@@ -149,10 +149,16 @@ export default function App() {
           })}
         </div>
         {questionsFor(page).length > 0 && (
-          <button onClick={() => setSheet(page)} title="ورقة عمل قابلة للطباعة" aria-label="ورقة عمل"
-            className="mt-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
-            <FileText className="size-[18px]" />
-          </button>
+          <>
+            <button onClick={() => setSheet({ page, withKey: false })} title="ورقة عمل للطلاب (بدون مفتاح)" aria-label="ورقة عمل للطلاب"
+              className="mt-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
+              <FileText className="size-[18px]" />
+            </button>
+            <button onClick={() => setSheet({ page, withKey: true })} title="ورقة عمل مع مفتاح الإجابة (للمعلم)" aria-label="ورقة عمل مع المفتاح"
+              className="mt-1.5 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
+              <FileKey className="size-[18px]" />
+            </button>
+          </>
         )}
         <button onClick={() => setFocus((v) => !v)} title="وضع العرض" aria-label="وضع العرض" aria-pressed={focus}
           className="mt-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
@@ -195,7 +201,7 @@ export default function App() {
         <div className="h-full p-3 md:p-5" key={page}>
           <ErrorBoundary key={page}>
           <Suspense fallback={<PageFallback />}>
-            {page === "home" && <Home go={go} startTour={() => setTour(true)} openSheet={setSheet} />}
+            {page === "home" && <Home go={go} startTour={() => setTour(true)} openSheet={(id, withKey) => setSheet({ page: id, withKey })} />}
             {page === "layers" && <EarthLayers />}
             {page === "volcano" && <Volcano />}
             {page === "quake" && <Earthquake />}
@@ -220,7 +226,7 @@ export default function App() {
       )}
       {tour && <Tour go={go} onClose={() => setTour(false)} />}
       {search && <GlobalSearch go={go} onClose={() => setSearch(false)} />}
-      {sheet && <Worksheet module={sheet} onClose={() => setSheet(null)} />}
+      {sheet && <Worksheet module={sheet.page} withKey={sheet.withKey} onClose={() => setSheet(null)} />}
       {!focus && <AIExpert />}
     </div>
   );

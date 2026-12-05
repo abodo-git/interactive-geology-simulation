@@ -220,6 +220,80 @@ for (const [label, sections] of [["الزلازل", quakeSafety], ["البراك
   }
 }
 
+// ---------- تعارض بين الأسئلة: عبارة صحيحة في سؤال وخاطئة في آخر ----------
+// الهدف: لا يتعلم الطالب عبارة تكون صحيحة في ورقة وخاطئة في ورقة أخرى.
+const AR_DIACRITICS = /[\u064B-\u0652\u0670\u0640]/g;
+const norm = (s) =>
+  String(s)
+    .replace(AR_DIACRITICS, "")
+    .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627")
+    .replace(/\u0649/g, "\u064A")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/[^\u0621-\u064A0-9\s%]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+const STOP = new Set(["من","في","على","الى","عن","ان","التي","الذي","مع","ثم","هو","هي","هذا","هذه","لا","ما","بين","عند","كل","بعد","قبل","حول","دون","او","و","يكون","تكون"]);
+const toks = (s) => norm(s).split(" ").filter((w) => w && !STOP.has(w));
+const setOf = (a) => new Set(a);
+const jac = (A, B) => { let i = 0; for (const x of A) if (B.has(x)) i++; return i / (A.size + B.size - i); };
+
+const rights = quiz.map((q) => ({ q, text: q.opts[q.a], n: norm(q.opts[q.a]), t: setOf(toks(q.opts[q.a])) }));
+const wrongs = [];
+quiz.forEach((q) => q.opts.forEach((o, i) => { if (i !== q.a) wrongs.push({ q, text: o, n: norm(o), t: setOf(toks(o)) }); }));
+
+const soft = [];
+const softWhy = [];
+const stemT = (q) => setOf(toks(q.q));
+for (const r of rights) {
+  const rs = stemT(r.q);
+  for (const w of wrongs) {
+    if (r.q === w.q) continue;
+    const same = r.n && r.n === w.n;
+    if (!same) {
+      if (r.t.size >= 3 && w.t.size >= 3) {
+        const j = jac(r.t, w.t);
+        if (j >= 0.6) soft.push([j, r.q.q, r.text, w.q.q, w.text]);
+      }
+      continue;
+    }
+    const stemSim = jac(rs, stemT(w.q));
+    if (stemSim >= 0.6) {
+      warn(`تعارض: «${r.text}» جواب صحيح في «${r.q.q}» وخيار خاطئ في سؤال شبه مطابق «${w.q.q}»`);
+    } else {
+      soft.push([stemSim, r.q.q, r.text, w.q.q, w.text]);
+    }
+  }
+}
+// الشروح أيضاً: شرح يعيد عبارةً جواباً صحيحاً في سؤال آخر قد يؤكد ما يعدّه سؤالٌ ثالث خطأً
+for (const q of quiz) {
+  const whyN = norm(q.why);
+  if (!whyN) continue;
+  for (const r of rights) {
+    if (r.q === q) continue;
+    if (r.n.length < 10) continue;
+    if (!whyN.includes(r.n)) continue;
+    const isWrongHere = q.opts.some((o, i) => i !== q.a && norm(o) === r.n);
+    if (isWrongHere) warn(`تعارض: شرح «${q.q}» يذكر «${r.text}» وهو جواب صحيح في «${r.q.q}» وخيار خاطئ هنا`);
+    else softWhy.push(`شرح «${q.q}» يذكر «${r.text}» وهو جواب سؤال آخر: «${r.q.q}»`);
+  }
+}
+
+// الجواب نفسه حرفياً في سؤالين: قد يكون مشروعاً، لكنه يستحق مراجعة بشرية
+const seenRight = new Map();
+for (const r of rights) {
+  if (!r.n) continue;
+  if (seenRight.has(r.n)) soft.push([0.99, seenRight.get(r.n).q.q, r.text, r.q.q, r.text]);
+  else seenRight.set(r.n, r);
+}
+if (softWhy.length) {
+  console.log(`! شروح تذكر جواب سؤال آخر (مراجعة يدوية، لا يُفشل البناء): ${softWhy.length}`);
+  softWhy.slice(0, 10).forEach((x) => console.log("  " + x));
+}
+if (soft.length) {
+  console.log(`! تعارض محتمل بين سؤالين (مراجعة يدوية، لا يُفشل البناء): ${soft.length}`);
+  soft.sort((a, b) => b[0] - a[0]).slice(0, 15).forEach(([j, a, b, c, d]) => console.log(`  ${j.toFixed(2)} | «${b}» صحيح في: ${a} | خاطئ/مكرر في: ${c} -> «${d}»`));
+}
+
 if (errors.length) {
   console.error(`✗ فحص المحتوى: ${errors.length} مشكلة`);
   for (const e of errors) console.error("  - " + e);

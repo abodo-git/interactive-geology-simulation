@@ -83,7 +83,7 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
             <Printer className="size-3.5" /> تنزيل الورقة
           </button>
           <button onClick={() => printAs(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-[12px] font-black text-neutral-700 hover:bg-neutral-100">
-            <Printer className="size-3.5" /> الورقة + المفتاح
+            <Printer className="size-3.5" /> تنزيل الورقة + المفتاح
           </button>
           <button onClick={onClose} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-[12px] font-black text-neutral-700 hover:bg-neutral-100">
             <X className="size-3.5" /> إغلاق

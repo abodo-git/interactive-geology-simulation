@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Volume2, VolumeX, Mountain, Loader2, Search, Maximize2, Minimize2, Printer } from "lucide-react";
+import { Volume2, VolumeX, Mountain, Loader2, Search, Maximize2, Minimize2, Printer, FileText } from "lucide-react";
 import { NAV, isPageId } from "./nav";
 import type { PageId } from "./nav";
 import Home from "./components/Home";
@@ -12,6 +12,8 @@ import RockCycle from "./components/RockCycle";
 import TimeScale from "./components/TimeScale";
 import Tour from "./components/Tour";
 import GlobalSearch from "./components/GlobalSearch";
+import Worksheet from "./components/Worksheet";
+import { questionsFor } from "./data/worksheet";
 import AIExpert from "./components/AIExpert";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { initAudio, setMuted, isMuted } from "./audio";
@@ -59,6 +61,7 @@ export default function App() {
   const [tour, setTour] = useState(false);
   const [search, setSearch] = useState(false);
   const [focus, setFocus] = useState(false);
+  const [sheet, setSheet] = useState<PageId | null>(null);
 
   // التنقل عبر الهاش: زر الرجوع في المتصفح يعمل، والرابط يفتح الوحدة نفسها
   useEffect(() => {
@@ -141,6 +144,12 @@ export default function App() {
             );
           })}
         </div>
+        {questionsFor(page).length > 0 && (
+          <button onClick={() => setSheet(page)} title="ورقة عمل قابلة للطباعة" aria-label="ورقة عمل"
+            className="mt-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
+            <FileText className="size-[18px]" />
+          </button>
+        )}
         <button onClick={() => setFocus((v) => !v)} title="وضع العرض" aria-label="وضع العرض" aria-pressed={focus}
           className="mt-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
           <Maximize2 className="size-[18px]" />
@@ -182,7 +191,7 @@ export default function App() {
         <div className="h-full p-3 md:p-5" key={page}>
           <ErrorBoundary key={page}>
           <Suspense fallback={<PageFallback />}>
-            {page === "home" && <Home go={go} startTour={() => setTour(true)} />}
+            {page === "home" && <Home go={go} startTour={() => setTour(true)} openSheet={setSheet} />}
             {page === "layers" && <EarthLayers />}
             {page === "volcano" && <Volcano />}
             {page === "quake" && <Earthquake />}
@@ -207,6 +216,7 @@ export default function App() {
       )}
       {tour && <Tour go={go} onClose={() => setTour(false)} />}
       {search && <GlobalSearch go={go} onClose={() => setSearch(false)} />}
+      {sheet && <Worksheet module={sheet} onClose={() => setSheet(null)} />}
       {!focus && <AIExpert />}
     </div>
   );

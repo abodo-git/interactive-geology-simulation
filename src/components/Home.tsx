@@ -1,5 +1,6 @@
-import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass } from "lucide-react";
+import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass, FileText } from "lucide-react";
 import type { PageId } from "../App";
+import { questionsFor } from "../data/worksheet";
 import heroImg from "../assets/hero.jpg";
 
 const modules: { id: PageId; icon: typeof Layers; title: string; desc: string; accent: string; tag: string }[] = [
@@ -16,7 +17,7 @@ const modules: { id: PageId; icon: typeof Layers; title: string; desc: string; a
   { id: "safety", icon: ShieldCheck, title: "دليل السلامة", desc: "إجراءات مثبتة تنقذ الأرواح قبل وأثناء وبعد الزلازل والبراكين", accent: "#34d399", tag: "إرشاد" },
 ];
 
-export default function Home({ go, startTour }: { go: (p: PageId) => void; startTour?: () => void }) {
+export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => void; startTour?: () => void; openSheet?: (p: PageId) => void }) {
   return (
     <div className="anim-page h-full overflow-y-auto">
       {/* البطل */}
@@ -71,7 +72,8 @@ export default function Home({ go, startTour }: { go: (p: PageId) => void; start
       </div>
       <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4 pb-8">
         {modules.map((m, i) => (
-          <button key={m.id} onClick={() => go(m.id)}
+          <div key={m.id} role="button" tabIndex={0} onClick={() => go(m.id)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(m.id); } }}
             className="anim-fade-up card-hover group cursor-pointer rounded-3xl glass p-5 text-right border border-white/[0.07]"
             style={{ animationDelay: `${100 + i * 60}ms` }}>
             <div className="mb-3 flex items-center justify-between">
@@ -82,10 +84,18 @@ export default function Home({ go, startTour }: { go: (p: PageId) => void; start
             </div>
             <h3 className="font-display text-[16px] font-black text-white mb-1">{m.title}</h3>
             <p className="text-[12px] leading-relaxed text-slate-400 mb-3">{m.desc}</p>
-            <span className="inline-flex items-center gap-1 text-[12px] font-black transition-all group-hover:gap-2" style={{ color: m.accent }}>
-              افتح الوحدة <ArrowLeft className="size-3.5" />
+            <span className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 text-[12px] font-black transition-all group-hover:gap-2" style={{ color: m.accent }}>
+                افتح الوحدة <ArrowLeft className="size-3.5" />
+              </span>
+              {openSheet && questionsFor(m.id).length > 0 && (
+                <button onClick={(e) => { e.stopPropagation(); openSheet(m.id); }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] font-black text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
+                  <FileText className="size-3" /> ورقة عمل
+                </button>
+              )}
             </span>
-          </button>
+          </div>
         ))}
       </div>
 

@@ -1,0 +1,119 @@
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Printer, X } from "lucide-react";
+import { NAV } from "../nav";
+import type { PageId } from "../nav";
+import { modulesWithQuestions, questionsFor, MODULE_CAT } from "../data/worksheet";
+
+const LETTERS = ["أ", "ب", "ج", "د"];
+
+export default function Worksheet({ module, onClose }: { module: PageId; onClose: () => void }) {
+  const [page, setPage] = useState<PageId>(module);
+  const list = questionsFor(page);
+  const meta = NAV.find((n) => n.id === page);
+
+  useEffect(() => {
+    document.body.classList.add("ws-open");
+    return () => document.body.classList.remove("ws-open");
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const today = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+
+  return createPortal(
+    <div className="worksheet fixed inset-0 z-[80] overflow-y-auto bg-white text-[#111]">
+      {/* شريط الأدوات — لا يُطبع */}
+      <div className="no-print sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-neutral-200 bg-white/95 px-4 py-2.5 backdrop-blur">
+        <span className="text-[12px] font-black text-neutral-700">ورقة عمل:</span>
+        <select value={page} onChange={(e) => setPage(e.target.value as PageId)}
+          className="rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-[12px] font-bold text-neutral-800">
+          {modulesWithQuestions().map((id) => (
+            <option key={id} value={id}>{NAV.find((n) => n.id === id)?.label} — {MODULE_CAT[id]}</option>
+          ))}
+        </select>
+        <span className="text-[11px] font-bold text-neutral-500">{list.length} أسئلة</span>
+        <div className="ms-auto flex gap-2">
+          <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-[12px] font-black text-white hover:bg-neutral-700">
+            <Printer className="size-3.5" /> طباعة
+          </button>
+          <button onClick={onClose} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-[12px] font-black text-neutral-700 hover:bg-neutral-100">
+            <X className="size-3.5" /> إغلاق
+          </button>
+        </div>
+      </div>
+
+      {/* الورقة */}
+      <div className="mx-auto max-w-[820px] px-6 py-8 print:py-0">
+        <header className="mb-6 border-b-2 border-neutral-900 pb-4">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-black tracking-wide text-neutral-500">جيولاب — محاكي علوم الأرض</p>
+              <h1 className="mt-1 text-[26px] font-black leading-tight text-black">ورقة عمل: {meta?.label ?? ""}</h1>
+              <p className="mt-1 text-[12.5px] font-bold text-neutral-600">
+                {MODULE_CAT[page]} · {list.length} أسئلة اختيار من متعدد · مفتاح الإجابة في نهاية الورقة
+              </p>
+            </div>
+            <div className="shrink-0 text-left text-[11px] font-bold text-neutral-500">
+              <p>{today}</p>
+              <p>abodo-git.github.io/interactive-geology-simulation</p>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-4 text-[12px] font-bold text-neutral-700">
+            <p>الاسم: <span className="inline-block w-[70%] border-b border-dashed border-neutral-400 align-bottom">&nbsp;</span></p>
+            <p>الفصل: <span className="inline-block w-[70%] border-b border-dashed border-neutral-400 align-bottom">&nbsp;</span></p>
+          </div>
+          <p className="mt-3 text-[11.5px] font-bold text-neutral-600">
+            اقرأ السؤال ثم ضع دائرة حول الحرف الصحيح. يمكنك تجربة المحاكاة في الموقع قبل الإجابة.
+          </p>
+        </header>
+
+        <ol className="space-y-6">
+          {list.map((q, i) => (
+            <li key={q.q} className="break-inside-avoid">
+              <div className="flex gap-2">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full border border-neutral-900 text-[11px] font-black">{i + 1}</span>
+                <p className="text-[13.5px] font-black leading-relaxed text-black">{q.q}</p>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1.5 ps-8">
+                {q.opts.map((o, k) => (
+                  <p key={k} className="text-[12.5px] font-bold leading-relaxed text-neutral-800">
+                    <span className="me-1 inline-grid size-5 place-items-center rounded-full border border-neutral-400 text-[10.5px] font-black">{LETTERS[k]}</span>
+                    {o}
+                  </p>
+                ))}
+              </div>
+              <p className="mt-2 ps-8 text-[11.5px] font-bold text-neutral-500">
+                الإجابة: <span className="inline-block w-14 border-b border-dashed border-neutral-400 align-bottom">&nbsp;</span>
+              </p>
+            </li>
+          ))}
+        </ol>
+
+        {/* مفتاح الإجابة */}
+        <section className="mt-10 break-before-page border-t-2 border-neutral-900 pt-5">
+          <h2 className="text-[18px] font-black text-black">مفتاح الإجابة (للمعلم)</h2>
+          <p className="mt-1 text-[11.5px] font-bold text-neutral-600">{meta?.label} — {list.length} أسئلة</p>
+          <ol className="mt-3 space-y-2">
+            {list.map((q, i) => (
+              <li key={q.q} className="flex gap-2 break-inside-avoid text-[12px] leading-relaxed">
+                <span className="shrink-0 font-black text-neutral-900">{i + 1}.</span>
+                <span className="shrink-0 rounded border border-neutral-900 px-1.5 font-black">{LETTERS[q.a]}</span>
+                <span className="font-bold text-neutral-700">{q.why}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <footer className="mt-8 border-t border-neutral-300 pt-3 text-[10.5px] font-bold text-neutral-500">
+          ورقة عمل من جيولاب — تُولَّد من بنك أسئلة الموقع نفسه، فتظل متطابقة مع الاختبار.
+        </footer>
+      </div>
+    </div>,
+    document.body,
+  );
+}

@@ -200,4 +200,14 @@ canvas { display: block; }
 
   .anim-page, .anim-fade-up { animation: none !important; opacity: 1 !important; }
   a[href]::after { content: ""; }
+
+  /* عمود واحد على الورق حتى يتدفق المحتوى بلا فراغات جانبية */
+  .grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .btn { background: #f4f4f5 !important; border: 1px solid #d4d4d4 !important; color: #111 !important; box-shadow: none !important; }
+  .scene-tag { background: #f1f5f9 !important; color: #111 !important; }
+
+  /* ورقة العمل: هي وحدها ما يُطبع */
+  body.ws-open #root { display: none !important; }
+  body.ws-open .worksheet { position: static !important; inset: auto !important; overflow: visible !important; background: #fff !important; }
+  .break-before-page { break-before: page; page-break-before: always; }
 }

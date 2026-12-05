@@ -133,9 +133,11 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
                         </p>
                       ))}
                     </div>
-                    <p className={`${S.ans} ps-8 font-bold text-neutral-500`}>
-                      الإجابة: <span className="inline-block w-14 border-b border-dashed border-neutral-400 align-bottom">&nbsp;</span>
-                    </p>
+                    {/* سطر الإجابة صف مستقل بعرض الورقة، لا خلية خامسة في شبكة الخيارات */}
+                    <div className={`${S.ans} flex items-center gap-2`}>
+                      <span className="shrink-0 text-[11px] font-bold text-neutral-500">الإجابة:</span>
+                      <span className="h-4 flex-1 border-b border-dashed border-neutral-400" />
+                    </div>
                   </li>
                 ))}
               </ol>

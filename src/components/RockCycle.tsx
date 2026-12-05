@@ -181,7 +181,7 @@ export default function RockCycle() {
       <div className="grid gap-4 lg:h-[calc(100%-96px)] lg:grid-cols-[1fr_340px]">
         {/* مخطط الدورة */}
         <Panel className="flex items-center justify-center !p-2 md:!p-3 min-h-[420px]">
-          <svg viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet" className="h-full max-h-[calc(100vh-210px)] w-full" role="group" aria-label="مخطط دورة الصخور التفاعلي">
+          <svg viewBox="0 0 900 580" preserveAspectRatio="xMidYMid meet" className="h-full max-h-[calc(100vh-210px)] w-full" role="group" aria-label="مخطط دورة الصخور التفاعلي">
             <defs>
               {EDGES.map((e, i) => (
                 <marker key={i} id={`arw-${i}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">

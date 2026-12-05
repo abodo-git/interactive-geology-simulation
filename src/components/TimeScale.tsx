@@ -199,11 +199,10 @@ export default function TimeScale() {
 
             {/* شرائط الدهور والحقب والعصور */}
             <div className="space-y-1.5">
-              {([
-                { key: "eons", h: "h-9", label: "الدهر" },
-                { key: "eras", h: "h-8", label: "الحقبة" },
-                { key: "periods", h: "h-7", label: "العصر" },
-              ] as const).map((row) => (
+              {((zoom
+                ? [{ key: "eons", h: "h-9", label: "الدهر" }, { key: "eras", h: "h-8", label: "الحقبة" }, { key: "periods", h: "h-7", label: "العصر" }]
+                : [{ key: "eons", h: "h-9", label: "الدهر" }]
+              ) as { key: "eons" | "eras" | "periods"; h: string; label: string }[]).map((row) => (
                 <div key={row.key} className="flex items-center gap-2">
                   <span className="w-10 shrink-0 text-[10px] font-black text-slate-500">{row.label}</span>
                   <div className={`flex flex-1 ${row.h} overflow-hidden rounded-lg border border-white/[0.07] bg-black/30`}>
@@ -224,6 +223,12 @@ export default function TimeScale() {
               ))}
             </div>
 
+            {!zoom && (
+              <p className="mt-2 rounded-lg bg-amber-400/10 px-2.5 py-1.5 text-[11px] font-bold leading-relaxed text-amber-200/90">
+                في هذا المقياس تتكدّس الحقب والعصور كلها في آخر 12% من الشريط. اضغط «تكبير دهر الحياة الظاهرة» لرؤيتها.
+              </p>
+            )}
+
             {/* مؤشر الزمن */}
             <div className="mt-4">
               <div className="mb-1 flex items-center justify-between text-[12px]">
@@ -239,7 +244,7 @@ export default function TimeScale() {
               <input type="range" dir="ltr" min={0} max={4600} step={1} value={age}
                 onChange={(e) => setAge(parseInt(e.target.value, 10))}
                 aria-label="عمر بالماليين السنين" aria-valuetext={fmt(age)} className="geo-slider mt-1 w-full" />
-              <div className="flex justify-between text-[10px] font-bold text-slate-500">
+              <div dir="ltr" className="flex justify-between text-[10px] font-bold text-slate-500">
                 <span>الآن</span><span>2.5 مليار</span><span>4.6 مليار سنة</span>
               </div>
             </div>
@@ -272,7 +277,7 @@ export default function TimeScale() {
                 من {fmt(unit.start)} إلى {fmt(unit.end)}
               </p>
               <p className="text-[11.5px] font-bold text-slate-500">
-                المدة: {unit.start - unit.end >= 1 ? `${Math.round(unit.start - unit.end)} مليون سنة` : `${Math.round((unit.start - unit.end) * 1000)} ألف سنة`}
+                المدة: {unit.start - unit.end >= 10 ? `${Math.round(unit.start - unit.end)} مليون سنة` : unit.start - unit.end >= 1 ? `${(unit.start - unit.end).toFixed(1)} مليون سنة` : `${Math.round((unit.start - unit.end) * 1000)} ألف سنة`}
               </p>
               <p className="mt-2 text-[12px] leading-relaxed text-slate-300">
                 <span className="font-black text-slate-400">الحياة: </span>{unit.life}

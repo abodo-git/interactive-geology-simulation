@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Volume2, VolumeX, Mountain, Loader2, Search } from "lucide-react";
+import { Volume2, VolumeX, Mountain, Loader2, Search, Maximize2, Minimize2, Printer } from "lucide-react";
 import { NAV, isPageId } from "./nav";
 import type { PageId } from "./nav";
 import Home from "./components/Home";
@@ -58,6 +58,7 @@ export default function App() {
   const [muted, setMutedState] = useState(isMuted());
   const [tour, setTour] = useState(false);
   const [search, setSearch] = useState(false);
+  const [focus, setFocus] = useState(false);
 
   // التنقل عبر الهاش: زر الرجوع في المتصفح يعمل، والرابط يفتح الوحدة نفسها
   useEffect(() => {
@@ -119,7 +120,7 @@ export default function App() {
       <a href="#main-content" className="skip-link">تخطَّ إلى المحتوى</a>
 
       {/* شريط التنقل — سطح المكتب */}
-      <nav aria-label="أقسام جيولاب" className="fixed right-0 top-0 bottom-0 z-50 hidden w-[76px] flex-col items-center border-l border-white/[0.07] bg-[#0a0c11]/90 py-4 backdrop-blur-xl md:flex">
+      <nav aria-label="أقسام جيولاب" className={`fixed right-0 top-0 bottom-0 z-50 w-[76px] flex-col items-center border-l border-white/[0.07] bg-[#0a0c11]/90 py-4 backdrop-blur-xl ${focus ? "hidden" : "hidden md:flex"}`}>
         <div className="mb-5 grid size-11 place-items-center rounded-2xl bg-magma/15" style={{ boxShadow: "inset 0 0 0 1px rgba(249,115,22,.45), 0 0 24px rgba(249,115,22,.2)" }}>
           <Mountain className="size-5 text-magma" />
         </div>
@@ -140,6 +141,14 @@ export default function App() {
             );
           })}
         </div>
+        <button onClick={() => setFocus((v) => !v)} title="وضع العرض" aria-label="وضع العرض" aria-pressed={focus}
+          className="mt-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
+          <Maximize2 className="size-[18px]" />
+        </button>
+        <button onClick={() => window.print()} title="طباعة الصفحة" aria-label="طباعة الصفحة"
+          className="mt-1.5 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
+          <Printer className="size-[18px]" />
+        </button>
         <button onClick={toggleMute} title={muted ? "تشغيل الصوت" : "كتم الصوت"} aria-label={muted ? "تشغيل الصوت" : "كتم الصوت"} aria-pressed={!muted}
           className="mt-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
           {muted ? <VolumeX className="size-[18px]" /> : <Volume2 className="size-[18px] text-ember" />}
@@ -147,7 +156,7 @@ export default function App() {
       </nav>
 
       {/* شريط سفلي — الجوال */}
-      <nav aria-label="أقسام جيولاب" className="fixed bottom-0 left-0 right-0 z-50 flex items-center gap-1 overflow-x-auto border-t border-white/[0.08] bg-[#0a0c11]/95 px-2 py-2 backdrop-blur-xl md:hidden">
+      <nav aria-label="أقسام جيولاب" className={`fixed bottom-0 left-0 right-0 z-50 items-center gap-1 overflow-x-auto border-t border-white/[0.08] bg-[#0a0c11]/95 px-2 py-2 backdrop-blur-xl md:hidden ${focus ? "hidden" : "flex"}`}>
         <button onClick={() => setSearch(true)} aria-label="بحث شامل"
           className="flex shrink-0 cursor-pointer flex-col items-center gap-1 rounded-xl px-3 py-1.5">
           <Search className="size-[18px] text-slate-400" />
@@ -169,7 +178,7 @@ export default function App() {
       </nav>
 
       {/* المحتوى */}
-      <main id="main-content" className="h-full pb-[74px] md:pb-0 md:pr-[76px]">
+      <main id="main-content" className={`h-full ${focus ? "" : "pb-[74px] md:pb-0 md:pr-[76px]"}`}>
         <div className="h-full p-3 md:p-5" key={page}>
           <ErrorBoundary key={page}>
           <Suspense fallback={<PageFallback />}>
@@ -190,9 +199,15 @@ export default function App() {
         </div>
       </main>
 
+      {focus && (
+        <button onClick={() => setFocus(false)}
+          className="fixed left-3 top-3 z-[65] flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-[12px] font-black text-slate-200 backdrop-blur-md hover:bg-black/80">
+          <Minimize2 className="size-3.5" /> خروج من العرض
+        </button>
+      )}
       {tour && <Tour go={go} onClose={() => setTour(false)} />}
       {search && <GlobalSearch go={go} onClose={() => setSearch(false)} />}
-      <AIExpert />
+      {!focus && <AIExpert />}
     </div>
   );
 }

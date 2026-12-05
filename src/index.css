@@ -167,3 +167,15 @@ canvas { display: block; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- الطباعة: نسخة ورقية نظيفة ---------- */
+@media print {
+  nav, .no-print { display: none !important; }
+  html, body, #root { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body::after { display: none !important; }
+  main, main > div { height: auto !important; overflow: visible !important; padding: 0 !important; }
+  .glass, .glass-soft { background: #fff !important; border: 1px solid #d4d4d4 !important; box-shadow: none !important; }
+  .anim-page, .anim-fade-up { animation: none !important; opacity: 1 !important; }
+  canvas { display: none !important; }
+  h1, h2, h3, h4, p, span, li, td, th { color: #111 !important; }
+}

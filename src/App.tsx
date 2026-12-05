@@ -26,7 +26,7 @@ const NAV: { id: PageId; label: string; icon: typeof Layers; accent: string; tit
   { id: "quake", label: "الزلازل", icon: Activity, accent: "#ef4444", title: "الزلازل والموجات — جيولاب" },
   { id: "plates", label: "الصفائح", icon: Globe2, accent: "#38bdf8", title: "الصفائح التكتونية — جيولاب" },
   { id: "waves", label: "الموجات", icon: Radio, accent: "#22d3ee", title: "مختبر الموجات الزلزالية — جيولاب" },
-  { id: "rock", label: "دورة الصخور", icon: RefreshCw, accent: "#a78bfa", title: "دورة الصخور — جيولاب" },
+  { id: "rock", label: "الصخور", icon: RefreshCw, accent: "#a78bfa", title: "دورة الصخور — جيولاب" },
   { id: "quiz", label: "الاختبار", icon: BrainCircuit, accent: "#fbbf24", title: "اختبار المفاهيم — جيولاب" },
   { id: "glossary", label: "الموسوعة", icon: BookOpenText, accent: "#4ade80", title: "الموسوعة الجيولوجية — جيولاب" },
   { id: "history", label: "الكوارث", icon: ScrollText, accent: "#c084fc", title: "الكوارث التاريخية — جيولاب" },

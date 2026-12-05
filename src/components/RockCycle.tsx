@@ -62,35 +62,35 @@ const EDGES: Edge[] = [
   {
     from: "magma", to: "igneous", process: "تبريد وتبلور",
     detail: "تفقد الصهارة حرارتها فتبدأ المعادن في التبلور. في العمق يبرد ببطء فتكبر البلورات، وعلى السطح يبرد سريعاً فتكون البلورات دقيقة.",
-    d: "M 415 120 Q 522 152 560 246", lx: 505, ly: 168,
+    d: "M 505 116 Q 640 140 762 240", lx: 637, ly: 159,
   },
   {
     from: "igneous", to: "metamorphic", process: "حرارة وضغط",
     detail: "عندما تُدفن الصخرة النارية في عمق كبير أو تقترب من جسم صهاري، يعيد الضغط والحرارة ترتيب معادنها فتتحوّل في الحالة الصلبة.",
-    d: "M 560 356 Q 522 452 414 470", lx: 505, ly: 432,
+    d: "M 762 340 Q 640 440 505 462", lx: 637, ly: 421,
   },
   {
     from: "metamorphic", to: "sedimentary", process: "تجوية وترسيب",
     detail: "عندما ترتفع الصخرة المتحولة إلى السطح تتعرّض للتجوية، فتتفتت حبيباتها وتُحمل بالماء ثم تترسّب في الأحواض طبقة فوق طبقة.",
-    d: "M 306 470 Q 198 452 160 356", lx: 215, ly: 432,
+    d: "M 384 462 Q 260 440 138 340", lx: 260, ly: 421,
   },
   {
     from: "sedimentary", to: "magma", process: "انصهار",
     detail: "في مناطق الغوص أو عند تصادم القارات تُدفن الرواسب إلى أعماق تزيد فيها الحرارة حتى تنصهر، فتعود صهارةً من جديد.",
-    d: "M 160 244 Q 198 148 306 120", lx: 215, ly: 165,
+    d: "M 138 240 Q 260 140 384 116", lx: 260, ly: 159,
   },
   {
     from: "igneous", to: "sedimentary", process: "تجوية وتعرية",
     detail: "الطريق الأقصر: الصخر الناري على السطح يتفتت بفعل الماء والريح وتغيّر الحرارة، وتُحمَل الفتات لتترسّب مباشرة في حوض رسوبي.",
-    d: "M 534 300 Q 360 266 186 300", lx: 360, ly: 283,
+    d: "M 732 290 Q 450 258 168 290", lx: 450, ly: 274,
   },
 ];
 
 const NODES: { id: RockId; x: number; y: number; r: number }[] = [
-  { id: "magma", x: 360, y: 88, r: 64 },
-  { id: "igneous", x: 596, y: 300, r: 66 },
-  { id: "metamorphic", x: 360, y: 492, r: 66 },
-  { id: "sedimentary", x: 124, y: 300, r: 66 },
+  { id: "magma", x: 450, y: 84, r: 64 },
+  { id: "igneous", x: 798, y: 290, r: 66 },
+  { id: "metamorphic", x: 450, y: 496, r: 66 },
+  { id: "sedimentary", x: 102, y: 290, r: 66 },
 ];
 
 // ---------- المهام ----------
@@ -171,7 +171,7 @@ export default function RockCycle() {
       <div className="grid gap-4 lg:h-[calc(100%-96px)] lg:grid-cols-[1fr_340px]">
         {/* مخطط الدورة */}
         <Panel className="flex items-center justify-center !p-2 md:!p-3 min-h-[420px]">
-          <svg viewBox="0 0 720 580" preserveAspectRatio="xMidYMid meet" className="h-full max-h-[calc(100vh-210px)] w-full" role="group" aria-label="مخطط دورة الصخور التفاعلي">
+          <svg viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet" className="h-full max-h-[calc(100vh-210px)] w-full" role="group" aria-label="مخطط دورة الصخور التفاعلي">
             <defs>
               {EDGES.map((e, i) => (
                 <marker key={i} id={`arw-${i}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">

@@ -96,9 +96,9 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
                     <FileText className="size-3" /> ورقة عمل
                   </button>
                   <button onClick={(e) => { e.stopPropagation(); openSheet(m.id, true); }}
-                    title="ورقة عمل مع مفتاح الإجابة، للمعلم"
+                    title="ورقة عمل مع مفتاح الإجابة، للمعلم: ملف واحد فيه الورقة والمفتاح"
                     className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] font-black text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
-                    <FileKey className="size-3" /> المفتاح
+                    <FileKey className="size-3" /> ورقة + مفتاح
                   </button>
                 </span>
               )}

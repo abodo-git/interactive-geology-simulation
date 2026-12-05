@@ -154,7 +154,7 @@ export default function App() {
               className="mt-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
               <FileText className="size-[18px]" />
             </button>
-            <button onClick={() => setSheet({ page, withKey: true })} title="ورقة عمل مع مفتاح الإجابة (للمعلم)" aria-label="ورقة عمل مع المفتاح"
+            <button onClick={() => setSheet({ page, withKey: true })} title="ورقة عمل مع مفتاح الإجابة (للمعلم): الورقة والمفتاح في ملف واحد" aria-label="ورقة عمل مع المفتاح"
               className="mt-1.5 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
               <FileKey className="size-[18px]" />
             </button>

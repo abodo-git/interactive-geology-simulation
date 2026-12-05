@@ -66,6 +66,8 @@ for (const q of quiz) {
 uniqueIds(disasters.map((d) => ({ id: d.name, ...d })), "الكوارث");
 for (const d of disasters) {
   if (!["volcano", "quake"].includes(d.kind)) warn(`كارثة «${d.name}»: نوع غير معروف`);
+  if (!(d.lat >= -90 && d.lat <= 90)) warn(`كارثة «${d.name}»: خط عرض خارج النطاق (${d.lat})`);
+  if (!(d.lon >= -180 && d.lon <= 180)) warn(`كارثة «${d.name}»: خط طول خارج النطاق (${d.lon})`);
   for (const f of ["year", "place", "scale", "power", "victims", "story", "lesson"]) {
     if (!d[f] || !String(d[f]).trim()) warn(`كارثة «${d.name}»: الحقل ${f} فارغ`);
   }

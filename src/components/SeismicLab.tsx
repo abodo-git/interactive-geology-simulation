@@ -51,6 +51,7 @@ export default function SeismicLab() {
   const [checked, setChecked] = useState(false);
   const [solved, setSolved] = useState(false);
   const [rounds, setRounds] = useState(0);
+  const [revealed, setRevealed] = useState(false);
 
   const epi = EPICENTERS[epiIdx];
 
@@ -70,6 +71,7 @@ export default function SeismicLab() {
   };
 
   const check = () => {
+    setRevealed(false);
     const ok = readings.every((r, i) => Math.abs(radii[i] - r.distance) <= TOLERANCE_KM);
     setChecked(true);
     setSolved(ok);
@@ -77,6 +79,7 @@ export default function SeismicLab() {
   };
 
   const reveal = () => {
+    setRevealed(true);
     setRadii(readings.map((r) => Math.round(r.distance)));
     setChecked(true);
     setSolved(true);
@@ -87,6 +90,7 @@ export default function SeismicLab() {
     setRadii(STATIONS.map(() => 900));
     setChecked(false);
     setSolved(false);
+    setRevealed(false);
   };
 
   const W = 1000, H = 800;
@@ -166,7 +170,7 @@ export default function SeismicLab() {
               <div className={`anim-fade-up rounded-2xl border p-4 ${solved ? "border-leaf/40 bg-leaf/[0.08]" : "border-magma2/35 bg-magma2/[0.07]"}`} role="status" aria-live="polite">
                 {solved ? (
                   <p className="flex items-center gap-2 text-[12.5px] font-black text-emerald-200">
-                    <CheckCircle2 className="size-4" /> أحسنت — الدوائر الثلاث تتقاطع عند {epi.name}. تمارين محلولة: {rounds}
+                    <CheckCircle2 className="size-4" /> أحسنت — الدوائر الثلاث تتقاطع عند {epi.name}.{!revealed && ` تمارين محلولة: ${rounds}`}
                   </p>
                 ) : (
                   <p className="text-[12.5px] leading-relaxed text-red-200">

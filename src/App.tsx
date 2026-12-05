@@ -94,6 +94,12 @@ export default function App() {
     setPage(id);
   };
 
+  // رابط مباشر لورقة العمل: #/worksheet/quake
+  useEffect(() => {
+    const m = window.location.hash.match(/^#\/worksheet\/([a-z]+)/i);
+    if (m && isPageId(m[1])) setSheet(m[1]);
+  }, []);
+
   // Ctrl+K / Cmd+K لفتح البحث الشامل
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Flame, Activity, ScrollText, Skull, Zap, GraduationCap, Map as MapIcon, List, X } from "lucide-react";
 import { disasters, type Disaster } from "../data/content";
 import { PageHeader, Badge } from "./ui";
-import earthTex from "../assets/earth.jpg";
+import worldTex from "../assets/world.png";
 
 type Kind = "all" | "volcano" | "quake";
 
@@ -79,8 +79,8 @@ export default function History() {
         {view === "map" ? (
           <div className="space-y-3">
             <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#05060a]">
-              <div className="relative aspect-[2/1] w-full">
-                <img src={earthTex} alt="خريطة العالم" className="absolute inset-0 h-full w-full object-cover opacity-70" />
+              <div className="relative aspect-[2/1] w-full bg-[#0a1522]">
+                <img src={worldTex} alt="خريطة العالم" className="absolute inset-0 h-full w-full object-cover opacity-90" />
                 <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at center, rgba(5,6,10,0.15), rgba(5,6,10,0.75))" }} />
                 {list.map((d) => {
                   const isVolcano = d.kind === "volcano";

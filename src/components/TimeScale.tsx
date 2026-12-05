@@ -145,7 +145,7 @@ export default function TimeScale() {
     const width = (u: Unit) => {
       const s = clampStart(u);
       const e = u.end;
-      if (zoom && s >= 541) return 0;
+      if (zoom && u.start > 541) return 0;
       const span = zoom ? 541 : TOTAL;
       return ((s - e) / span) * 100;
     };
@@ -245,7 +245,9 @@ export default function TimeScale() {
                 onChange={(e) => setAge(parseInt(e.target.value, 10))}
                 aria-label="عمر بالماليين السنين" aria-valuetext={fmt(age)} className="geo-slider mt-1 w-full" />
               <div dir="ltr" className="flex justify-between text-[10px] font-bold text-slate-500">
-                <span>الآن</span><span>2.5 مليار</span><span>4.6 مليار سنة</span>
+                {zoom
+                  ? <><span>الآن</span><span>270 مليون</span><span>541 مليون سنة</span></>
+                  : <><span>الآن</span><span>2.5 مليار</span><span>4.6 مليار سنة</span></>}
               </div>
             </div>
 

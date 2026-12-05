@@ -61,7 +61,11 @@ export default function App() {
   const [tour, setTour] = useState(false);
   const [search, setSearch] = useState(false);
   const [focus, setFocus] = useState(false);
-  const [sheet, setSheet] = useState<PageId | null>(null);
+  const [sheet, setSheet] = useState<PageId | null>(() => {
+    // رابط مباشر لورقة العمل: #/worksheet/quake
+    const m = window.location.hash.match(/^#\/worksheet\/([a-z]+)/i);
+    return m && isPageId(m[1]) ? (m[1] as PageId) : null;
+  });
 
   // التنقل عبر الهاش: زر الرجوع في المتصفح يعمل، والرابط يفتح الوحدة نفسها
   useEffect(() => {
@@ -93,12 +97,6 @@ export default function App() {
     window.location.hash = `#/${id}`;
     setPage(id);
   };
-
-  // رابط مباشر لورقة العمل: #/worksheet/quake
-  useEffect(() => {
-    const m = window.location.hash.match(/^#\/worksheet\/([a-z]+)/i);
-    if (m && isPageId(m[1])) setSheet(m[1]);
-  }, []);
 
   // Ctrl+K / Cmd+K لفتح البحث الشامل
   useEffect(() => {

@@ -59,6 +59,12 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
 
   const today = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
 
+  // الطباعة تحتاج أن يكون المفتاح قد ظهر في الصفحة قبل فتح نافذة الطباعة، وإلا طُبعت النسخة السابقة
+  const printAs = (withKeyPage: boolean) => {
+    setKey(withKeyPage);
+    window.setTimeout(() => window.print(), 150);
+  };
+
   return createPortal(
     <div className="worksheet fixed inset-0 z-[80] overflow-y-auto bg-white text-[#111]">
       {/* شريط الأدوات — لا يُطبع */}
@@ -71,13 +77,13 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
           ))}
         </select>
         <span className="text-[11px] font-bold text-neutral-500">{arCount(list.length, QUESTION_FORMS)}</span>
-        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-300 px-2 py-1 text-[11.5px] font-black text-neutral-700">
-          <input type="checkbox" checked={key} onChange={(e) => setKey(e.target.checked)} className="size-3.5 accent-neutral-900" />
-          مع مفتاح الإجابة
-        </label>
         <div className="ms-auto flex gap-2">
-          <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-[12px] font-black text-white hover:bg-neutral-700">
-            <Printer className="size-3.5" /> طباعة
+          {/* تنزيلان منفصلان: ورقة الطالب وحدها، أو الورقة ومعها المفتاح. لا يُطبع المفتاح مع ورقة الطلاب أبداً */}
+          <button onClick={() => printAs(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-[12px] font-black text-white hover:bg-neutral-700">
+            <Printer className="size-3.5" /> تنزيل الورقة
+          </button>
+          <button onClick={() => printAs(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-[12px] font-black text-neutral-700 hover:bg-neutral-100">
+            <Printer className="size-3.5" /> الورقة + المفتاح
           </button>
           <button onClick={onClose} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-[12px] font-black text-neutral-700 hover:bg-neutral-100">
             <X className="size-3.5" /> إغلاق

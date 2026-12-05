@@ -1,4 +1,4 @@
-import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio } from "lucide-react";
+import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw } from "lucide-react";
 import type { PageId } from "../App";
 import heroImg from "../assets/hero.jpg";
 
@@ -8,6 +8,7 @@ const modules: { id: PageId; icon: typeof Layers; title: string; desc: string; a
   { id: "quake", icon: Activity, title: "محاكي الزلازل", desc: "ثلاثة أنواع من الفوالق، مقياس ريختر، مبانٍ تتشقق وتنهار واقعياً وسيزموجراف حي", accent: "#ef4444", tag: "محاكاة 3D" },
   { id: "plates", icon: Globe2, title: "الصفائح التكتونية", desc: "كرة أرضية بالحدود الفعلية للصفائح وأسهم الانجراف القاري وسرعاته", accent: "#38bdf8", tag: "نموذج تفاعلي" },
   { id: "waves", icon: Radio, title: "مختبر الموجات الزلزالية", desc: "ثلاث محطات رصد وفارق زمني بين P وS — حدّد موقع البؤرة بنفسك كما تفعل شبكات الرصد", accent: "#22d3ee", tag: "تمرين تفاعلي" },
+  { id: "rock", icon: RefreshCw, title: "دورة الصخور", desc: "اضغط العمليات بنفسك: صهارة تتبلور، وجبل يتفتت، ورسوبيات تتحول — دورة لا تنتهي", accent: "#a78bfa", tag: "نموذج تفاعلي" },
   { id: "quiz", icon: BrainCircuit, title: "اختبار المفاهيم", desc: "12 سؤالاً علمياً مع شرح فوري وتقييم ذكي لمستواك", accent: "#fbbf24", tag: "تقييم" },
   { id: "glossary", icon: BookOpenText, title: "الموسوعة الجيولوجية", desc: "أكثر من 20 مصطلحاً علمياً مع أمثلة واقعية وبحث فوري", accent: "#4ade80", tag: "مرجع" },
   { id: "history", icon: ScrollText, title: "الكوارث التاريخية", desc: "من فيزوف إلى توهوكو — قصص الكوارث الكبرى ودروسها", accent: "#c084fc", tag: "قصص" },

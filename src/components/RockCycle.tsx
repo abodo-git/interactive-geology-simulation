@@ -1,0 +1,330 @@
+import { useMemo, useState } from "react";
+import { RefreshCw, RotateCcw, CheckCircle2, Lightbulb, Footprints, Gem } from "lucide-react";
+import { PageHeader, Panel, Badge } from "./ui";
+import { blip } from "../audio";
+
+// ---------- أنواع الصخور ----------
+type RockId = "magma" | "igneous" | "metamorphic" | "sedimentary";
+
+interface Rock {
+  id: RockId;
+  name: string;
+  sub: string;
+  color: string;
+  how: string;
+  examples: string[];
+  time: string;
+}
+
+const ROCKS: Record<RockId, Rock> = {
+  magma: {
+    id: "magma",
+    name: "الصهارة",
+    sub: "صخر منصهر",
+    color: "#ef4444",
+    how: "صخر موجود في حالة انصهار داخل الوشاح أو في عمق القشرة، حرارته بين 700 و1300°م. كل دورة الصخور تبدأ من هنا وتعود إلى هنا.",
+    examples: ["ماغما بازلتية (قاعدية)", "ماغما جرانيتية (حمضية)"],
+    time: "لا تتكوّن — تبقى منصهرة حتى تبرد أو تثور",
+  },
+  igneous: {
+    id: "igneous",
+    name: "صخور نارية",
+    sub: "تبريد وتبلور",
+    color: "#f97316",
+    how: "تتكوّن عندما تبرد الصهارة وتتبلور معادنها. التبريد البطيء في العمق يعطي بلورات كبيرة (جرانيت)، والتبريد السريع على السطح يعطي بلورات دقيقة (بازلت).",
+    examples: ["جرانيت", "بازلت", "ريوليت", "جابرو"],
+    time: "من أيام (على السطح) إلى ملايين السنين (في العمق)",
+  },
+  metamorphic: {
+    id: "metamorphic",
+    name: "صخور متحولة",
+    sub: "حرارة وضغط",
+    color: "#a78bfa",
+    how: "صخور موجودة تتغيّر معادنها ونسيجها في الحالة الصلبة تحت حرارة وضغط مرتفعين، دون أن تنصهر. قد تصطف معادنها في نطاقات تُعرف بالتشقق الصخري.",
+    examples: ["رخام (من الحجر الجيري)", "شيست", "نايس", "سليت"],
+    time: "من ملايين إلى عشرات الملايين من السنين",
+  },
+  sedimentary: {
+    id: "sedimentary",
+    name: "صخور رسوبية",
+    sub: "تجوية وترسيب",
+    color: "#fbbf24",
+    how: "تتكوّن من فتات صخور أقدم بعد التجوية والتعرية، أو من بقايا كائنات، أو من ترسّب أملاح. تتراكم طبقات ثم تُضغط وتتماسك.",
+    examples: ["حجر رملي", "حجر جيري", "طفل (شيل)", "كونجلوميرات"],
+    time: "من آلاف إلى ملايين السنين",
+  },
+};
+
+// ---------- العمليات: حواف الدورة ----------
+interface Edge { from: RockId; to: RockId; process: string; detail: string; d: string; lx: number; ly: number }
+
+const EDGES: Edge[] = [
+  {
+    from: "magma", to: "igneous", process: "تبريد وتبلور",
+    detail: "تفقد الصهارة حرارتها فتبدأ المعادن في التبلور. في العمق يبرد ببطء فتكبر البلورات، وعلى السطح يبرد سريعاً فتكون البلورات دقيقة.",
+    d: "M 415 120 Q 522 152 560 246", lx: 487, ly: 128,
+  },
+  {
+    from: "igneous", to: "metamorphic", process: "حرارة وضغط",
+    detail: "عندما تُدفن الصخرة النارية في عمق كبير أو تقترب من جسم صهاري، يعيد الضغط والحرارة ترتيب معادنها فتتحوّل في الحالة الصلبة.",
+    d: "M 560 356 Q 522 452 414 470", lx: 487, ly: 464,
+  },
+  {
+    from: "metamorphic", to: "sedimentary", process: "تجوية وترسيب",
+    detail: "عندما ترتفع الصخرة المتحولة إلى السطح تتعرّض للتجوية، فتتفتت حبيباتها وتُحمل بالماء ثم تترسّب في الأحواض طبقة فوق طبقة.",
+    d: "M 306 470 Q 198 452 160 356", lx: 233, ly: 464,
+  },
+  {
+    from: "sedimentary", to: "magma", process: "انصهار",
+    detail: "في مناطق الغوص أو عند تصادم القارات تُدفن الرواسب إلى أعماق تزيد فيها الحرارة حتى تنصهر، فتعود صهارةً من جديد.",
+    d: "M 160 244 Q 198 148 306 120", lx: 233, ly: 128,
+  },
+  {
+    from: "igneous", to: "sedimentary", process: "تجوية وتعرية",
+    detail: "الطريق الأقصر: الصخر الناري على السطح يتفتت بفعل الماء والريح وتغيّر الحرارة، وتُحمَل الفتات لتترسّب مباشرة في حوض رسوبي.",
+    d: "M 534 300 Q 360 266 186 300", lx: 360, ly: 258,
+  },
+];
+
+const NODES: { id: RockId; x: number; y: number; r: number }[] = [
+  { id: "magma", x: 360, y: 88, r: 64 },
+  { id: "igneous", x: 596, y: 300, r: 66 },
+  { id: "metamorphic", x: 360, y: 492, r: 66 },
+  { id: "sedimentary", x: 124, y: 300, r: 66 },
+];
+
+// ---------- المهام ----------
+interface Mission { from: RockId; to: RockId; text: string }
+
+const MISSIONS: Mission[] = [
+  { from: "magma", to: "sedimentary", text: "حوّل الصهارة إلى صخرة رسوبية" },
+  { from: "igneous", to: "metamorphic", text: "حوّل الجرانيت إلى صخر متحول" },
+  { from: "sedimentary", to: "magma", text: "أعد الحجر الجيري إلى صهارة" },
+  { from: "metamorphic", to: "sedimentary", text: "حوّل الرخام إلى حجر رملي" },
+];
+
+/** أقصر مسار بين صخرتين (بحث بالعرض على حواف الدورة) */
+function shortestPath(from: RockId, to: RockId): Edge[] {
+  const q: { at: RockId; path: Edge[] }[] = [{ at: from, path: [] }];
+  const seen = new Set<RockId>([from]);
+  while (q.length) {
+    const cur = q.shift()!;
+    if (cur.at === to) return cur.path;
+    for (const e of EDGES.filter((x) => x.from === cur.at)) {
+      if (seen.has(e.to)) continue;
+      seen.add(e.to);
+      q.push({ at: e.to, path: [...cur.path, e] });
+    }
+  }
+  return [];
+}
+
+const chipW = (s: string) => Math.round(s.length * 6.9 + 20);
+
+export default function RockCycle() {
+  const [current, setCurrent] = useState<RockId>("magma");
+  const [log, setLog] = useState<{ process: string; to: RockId }[]>([]);
+  const [missionIdx, setMissionIdx] = useState(0);
+  const [solved, setSolved] = useState<number[]>([]);
+  const [hint, setHint] = useState<Edge[] | null>(null);
+
+  const mission = MISSIONS[missionIdx];
+  const reached = current === mission.to;
+  const rock = ROCKS[current];
+
+  const available = useMemo(() => EDGES.filter((e) => e.from === current), [current]);
+
+  const apply = (e: Edge) => {
+    setCurrent(e.to);
+    setLog((l) => [...l, { process: e.process, to: e.to }]);
+    setHint(null);
+    blip(e.to === mission.to ? 900 : 520);
+    if (e.to === mission.to && !solved.includes(missionIdx)) setSolved((s) => [...s, missionIdx]);
+  };
+
+  const reset = (start: RockId) => {
+    setCurrent(start);
+    setLog([]);
+    setHint(null);
+  };
+
+  const nextMission = () => {
+    const i = (missionIdx + 1) % MISSIONS.length;
+    setMissionIdx(i);
+    reset(MISSIONS[i].from);
+  };
+
+  const showHint = () => {
+    setHint(shortestPath(current, mission.to));
+    blip(320);
+  };
+
+  return (
+    <div className="anim-page h-full overflow-y-auto">
+      <PageHeader
+        icon={RefreshCw}
+        title="دورة الصخور"
+        sub="الصخور لا تبقى على حالها: اضغط على سهم العملية لتحويل الصخرة الحالية إلى النوع التالي، وتابع كيف تدور المادة في الأرض بلا نهاية."
+        accent="#a78bfa"
+      />
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+        {/* مخطط الدورة */}
+        <Panel className="!p-2 md:!p-3">
+          <svg viewBox="0 0 720 580" className="w-full" role="group" aria-label="مخطط دورة الصخور التفاعلي">
+            <defs>
+              {EDGES.map((e, i) => (
+                <marker key={i} id={`arw-${i}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill={hint?.includes(e) ? "#22d3ee" : "#94a3b8"} />
+                </marker>
+              ))}
+              {NODES.map((n) => (
+                <radialGradient key={n.id} id={`rg-${n.id}`} cx="35%" cy="30%" r="80%">
+                  <stop offset="0%" stopColor={ROCKS[n.id].color} stopOpacity="0.42" />
+                  <stop offset="100%" stopColor={ROCKS[n.id].color} stopOpacity="0.12" />
+                </radialGradient>
+              ))}
+            </defs>
+
+            {/* الحواف */}
+            {EDGES.map((e, i) => {
+              const on = e.from === current;
+              const lit = hint?.includes(e);
+              return (
+                <g key={i} role="button" tabIndex={0} aria-label={`${e.process}: من ${ROCKS[e.from].name} إلى ${ROCKS[e.to].name}`}
+                  aria-disabled={!on}
+                  className={on ? "cursor-pointer" : "cursor-default"}
+                  onClick={() => on && apply(e)}
+                  onKeyDown={(ev) => { if (on && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); apply(e); } }}>
+                  <path d={e.d} fill="none" stroke="transparent" strokeWidth={26} />
+                  <path d={e.d} fill="none"
+                    stroke={lit ? "#22d3ee" : on ? "#cbd5e1" : "#475569"}
+                    strokeWidth={lit ? 3.4 : on ? 2.6 : 1.6}
+                    strokeDasharray={on || lit ? undefined : "5 6"}
+                    markerEnd={`url(#arw-${i})`} opacity={on || lit ? 1 : 0.55} />
+                  <g transform={`translate(${e.lx}, ${e.ly})`} opacity={on || lit ? 1 : 0.6}>
+                    <rect x={-chipW(e.process) / 2} y={-13} width={chipW(e.process)} height={26} rx={8}
+                      fill="#0b0e14" stroke={lit ? "#22d3ee" : on ? `${ROCKS[e.from].color}aa` : "#334155"} strokeWidth={1.2} />
+                    <text textAnchor="middle" y={4} fontSize={12.5} fontWeight={800}
+                      fill={lit ? "#67e8f9" : on ? "#f1f5f9" : "#94a3b8"} style={{ direction: "rtl" }}>
+                      {e.process}
+                    </text>
+                  </g>
+                </g>
+              );
+            })}
+
+            {/* العقد */}
+            {NODES.map((n) => {
+              const r = ROCKS[n.id];
+              const here = n.id === current;
+              return (
+                <g key={n.id}>
+                  {here && (
+                    <circle cx={n.x} cy={n.y} r={n.r + 9} fill="none" stroke={r.color} strokeWidth={2} opacity={0.55}>
+                      <animate attributeName="r" values={`${n.r + 6};${n.r + 13};${n.r + 6}`} dur="2.4s" repeatCount="indefinite" />
+                      <animate attributeName="opacity" values="0.6;0.15;0.6" dur="2.4s" repeatCount="indefinite" />
+                    </circle>
+                  )}
+                  <circle cx={n.x} cy={n.y} r={n.r} fill={`url(#rg-${n.id})`} stroke={r.color} strokeWidth={here ? 2.6 : 1.4} opacity={here ? 1 : 0.78} />
+                  <text x={n.x} y={n.y - 4} textAnchor="middle" fontSize={15} fontWeight={900} fill="#fff" style={{ direction: "rtl" }}>{r.name}</text>
+                  <text x={n.x} y={n.y + 15} textAnchor="middle" fontSize={11} fontWeight={700} fill={r.color} style={{ direction: "rtl" }}>{r.sub}</text>
+                </g>
+              );
+            })}
+          </svg>
+        </Panel>
+
+        {/* اللوحة الجانبية */}
+        <div className="flex flex-col gap-4">
+          <Panel title="الصخرة الحالية" icon={Gem}>
+            <div className="rounded-2xl border p-3" style={{ borderColor: `${rock.color}55`, background: `${rock.color}12` }}>
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-lg font-black" style={{ color: rock.color }}>{rock.name}</h3>
+                <Badge color={rock.color}>{rock.sub}</Badge>
+              </div>
+              <p className="mt-2 text-[12.5px] leading-[1.9] text-slate-300">{rock.how}</p>
+              <p className="mt-2 text-[11.5px] font-bold text-slate-400">أمثلة: <span className="text-slate-300">{rock.examples.join("، ")}</span></p>
+              <p className="mt-1 text-[11.5px] font-bold text-slate-500">زمن التكوّن: {rock.time}</p>
+            </div>
+
+            <div className="mt-3">
+              <p className="mb-1.5 text-[11.5px] font-black text-slate-400">العمليات المتاحة من هنا</p>
+              {available.length === 0 && <p className="text-[12px] text-slate-500">لا توجد عملية — اختر مهمة جديدة.</p>}
+              <div className="flex flex-col gap-1.5">
+                {available.map((e, i) => (
+                  <button key={i} onClick={() => apply(e)}
+                    className="flex cursor-pointer items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-right transition-colors hover:border-white/20 hover:bg-white/[0.08]">
+                    <span className="text-[12.5px] font-black text-slate-100">{e.process}</span>
+                    <span className="text-[11px] font-bold text-slate-500">← {ROCKS[e.to].name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {available[0] && (
+              <p className="mt-3 rounded-xl bg-white/[0.03] px-3 py-2 text-[11.5px] leading-relaxed text-slate-400">
+                {available[0].detail}
+              </p>
+            )}
+          </Panel>
+
+          <Panel title="المهمة" icon={Footprints}>
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-[13px] font-black leading-relaxed text-slate-100">{mission.text}</p>
+              {solved.includes(missionIdx) && <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" />}
+            </div>
+            <p className="mt-1.5 text-[11.5px] font-bold text-slate-500">
+              البداية: {ROCKS[mission.from].name} · الهدف: {ROCKS[mission.to].name} · خطواتك: {log.length}
+            </p>
+
+            {reached && (
+              <div className="mt-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[12px] font-black text-emerald-300" role="status">
+                وصلت! {ROCKS[mission.to].name} في {log.length} {log.length === 1 ? "خطوة" : "خطوات"}.
+              </div>
+            )}
+
+            {hint && hint.length > 0 && (
+              <div className="mt-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 py-2">
+                <p className="text-[11px] font-black text-cyan-300">المسار الأقصر ({hint.length} خطوة):</p>
+                <p className="mt-1 text-[12px] font-bold leading-relaxed text-slate-200">
+                  {ROCKS[current].name} ← {hint.map((e) => `${e.process} ← ${ROCKS[e.to].name}`).join(" ← ")}
+                </p>
+              </div>
+            )}
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button onClick={showHint} className="btn !px-3 !py-2 !text-[12px] bg-cyan-400/15 text-cyan-200 border border-cyan-400/30 hover:bg-cyan-400/25">
+                <Lightbulb className="size-3.5" /> أرني المسار
+              </button>
+              <button onClick={() => reset(mission.from)} className="btn !px-3 !py-2 !text-[12px] bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10">
+                <RotateCcw className="size-3.5" /> أعد من البداية
+              </button>
+              <button onClick={nextMission} className="btn !px-3 !py-2 !text-[12px] bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10">
+                مهمة أخرى
+              </button>
+            </div>
+          </Panel>
+
+          <Panel title="مسارك" icon={RefreshCw}>
+            {log.length === 0 ? (
+              <p className="text-[12px] text-slate-500">لم تتحرك بعد — اضغط على سهم عملية على المخطط.</p>
+            ) : (
+              <ol className="space-y-1.5">
+                {log.map((s, i) => (
+                  <li key={i} className="flex items-center gap-2 text-[12px]">
+                    <span className="grid size-5 shrink-0 place-items-center rounded-md bg-white/[0.07] text-[10px] font-black text-slate-400">{i + 1}</span>
+                    <span className="font-bold text-slate-300">{s.process}</span>
+                    <span className="text-slate-600">→</span>
+                    <span className="font-black" style={{ color: ROCKS[s.to].color }}>{ROCKS[s.to].name}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p className="mt-2 text-[11px] font-bold text-slate-500">مهام مكتملة: {solved.length} من {MISSIONS.length}</p>
+          </Panel>
+        </div>
+      </div>
+    </div>
+  );
+}

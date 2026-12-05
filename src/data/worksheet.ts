@@ -71,9 +71,9 @@ export interface SheetItem {
  * مع توزيع متوازن على الحروف حتى لا يقع الجواب في الموضع نفسه دائماً.
  */
 export function buildSheet(questions: Question[]): SheetItem[] {
-  const counts = [0, 0, 0, 0];
   const cap = Math.max(2, Math.floor(questions.length * 0.4));
-  return questions.map((q) => {
+  const counts = [0, 0, 0, 0];
+  const picks: SheetItem[] = questions.map((q) => {
     let best = { opts: q.opts, a: q.a, max: Number.MAX_SAFE_INTEGER, after: counts };
     for (let attempt = 0; attempt < 64; attempt++) {
       const o = orderFor(q, attempt);
@@ -86,6 +86,32 @@ export function buildSheet(questions: Question[]): SheetItem[] {
     for (let i = 0; i < 4; i++) counts[i] = best.after[i];
     return { q, opts: best.opts, a: best.a };
   });
+
+  // مرحلة إصلاح ثابتة: إن غاب حرف من مفتاح الورقة، يُعاد ترتيب سؤال واحد ليقع جوابه عليه،
+  // بشرط ألا يتجاوز أي حرف سقف 40%. تُشترط أربعة أسئلة على الأقل حتى يمكن استخدام الحروف الأربعة.
+  if (questions.length >= 4) {
+    const tally = letterDistribution(picks);
+    for (let letter = 0; letter < 4; letter++) {
+      if (tally[letter] > 0) continue;
+      let fixed = false;
+      for (let i = 0; i < picks.length && !fixed; i++) {
+        if (picks[i].a === letter) continue;
+        for (let attempt = 0; attempt < 64; attempt++) {
+          const o = orderFor(picks[i].q, attempt);
+          if (o.a !== letter) continue;
+          const after = tally.slice();
+          after[picks[i].a] -= 1;
+          after[letter] += 1;
+          if (Math.max(...after) > cap) continue;
+          picks[i] = { q: picks[i].q, opts: o.opts, a: o.a };
+          for (let k = 0; k < 4; k++) tally[k] = after[k];
+          fixed = true;
+          break;
+        }
+      }
+    }
+  }
+  return picks;
 }
 
 export function letterDistribution(items: SheetItem[]): number[] {

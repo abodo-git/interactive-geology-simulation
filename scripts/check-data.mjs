@@ -125,9 +125,9 @@ function orderFor(q, attempt) {
   return { opts: idx.map((i) => q.opts[i]), a: idx.indexOf(q.a) };
 }
 function buildSheet(questions) {
-  const counts = [0, 0, 0, 0];
   const cap = Math.max(2, Math.floor(questions.length * 0.4));
-  return questions.map((q) => {
+  const counts = [0, 0, 0, 0];
+  const picks = questions.map((q) => {
     let best = { a: q.a, max: Number.MAX_SAFE_INTEGER, after: counts };
     for (let attempt = 0; attempt < 64; attempt++) {
       const o = orderFor(q, attempt);
@@ -138,8 +138,32 @@ function buildSheet(questions) {
       if (max <= cap) break;
     }
     for (let i = 0; i < 4; i++) counts[i] = best.after[i];
-    return { a: best.a };
+    return { q, a: best.a };
   });
+  if (questions.length >= 4) {
+    const tally = [0, 0, 0, 0];
+    picks.forEach((it) => { tally[it.a] += 1; });
+    for (let letter = 0; letter < 4; letter++) {
+      if (tally[letter] > 0) continue;
+      let fixed = false;
+      for (let i = 0; i < picks.length && !fixed; i++) {
+        if (picks[i].a === letter) continue;
+        for (let attempt = 0; attempt < 64; attempt++) {
+          const o = orderFor(picks[i].q, attempt);
+          if (o.a !== letter) continue;
+          const after = tally.slice();
+          after[picks[i].a] -= 1;
+          after[letter] += 1;
+          if (Math.max(...after) > cap) continue;
+          picks[i] = { q: picks[i].q, a: o.a };
+          for (let k = 0; k < 4; k++) tally[k] = after[k];
+          fixed = true;
+          break;
+        }
+      }
+    }
+  }
+  return picks;
 }
 
 console.log("توزيع الحروف في أوراق العمل:");

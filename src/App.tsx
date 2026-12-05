@@ -8,6 +8,7 @@ import Safety from "./components/Safety";
 import SeismicLab from "./components/SeismicLab";
 import RockCycle from "./components/RockCycle";
 import TimeScale from "./components/TimeScale";
+import Tour from "./components/Tour";
 import AIExpert from "./components/AIExpert";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { initAudio, setMuted, isMuted } from "./audio";
@@ -72,6 +73,7 @@ function PageFallback() {
 export default function App() {
   const [page, setPage] = useState<PageId>(initialPage);
   const [muted, setMutedState] = useState(isMuted());
+  const [tour, setTour] = useState(false);
 
   // التنقل عبر الهاش: زر الرجوع في المتصفح يعمل، والرابط يفتح الوحدة نفسها
   useEffect(() => {
@@ -166,7 +168,7 @@ export default function App() {
         <div className="h-full p-3 md:p-5" key={page}>
           <ErrorBoundary key={page}>
           <Suspense fallback={<PageFallback />}>
-            {page === "home" && <Home go={go} />}
+            {page === "home" && <Home go={go} startTour={() => setTour(true)} />}
             {page === "layers" && <EarthLayers />}
             {page === "volcano" && <Volcano />}
             {page === "quake" && <Earthquake />}
@@ -183,6 +185,7 @@ export default function App() {
         </div>
       </main>
 
+      {tour && <Tour go={go} onClose={() => setTour(false)} />}
       <AIExpert />
     </div>
   );

@@ -1,4 +1,4 @@
-import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock } from "lucide-react";
+import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass } from "lucide-react";
 import type { PageId } from "../App";
 import heroImg from "../assets/hero.jpg";
 
@@ -16,7 +16,7 @@ const modules: { id: PageId; icon: typeof Layers; title: string; desc: string; a
   { id: "safety", icon: ShieldCheck, title: "دليل السلامة", desc: "إجراءات مثبتة تنقذ الأرواح قبل وأثناء وبعد الزلازل والبراكين", accent: "#34d399", tag: "إرشاد" },
 ];
 
-export default function Home({ go }: { go: (p: PageId) => void }) {
+export default function Home({ go, startTour }: { go: (p: PageId) => void; startTour?: () => void }) {
   return (
     <div className="anim-page h-full overflow-y-auto">
       {/* البطل */}
@@ -39,6 +39,11 @@ export default function Home({ go }: { go: (p: PageId) => void }) {
             <button onClick={() => go("quake")} className="btn btn-danger !px-7 !py-3.5 !text-base">
               <Activity className="size-5" /> ابدأ بمحاكي الزلازل <ArrowLeft className="size-4" />
             </button>
+            {startTour && (
+              <button onClick={startTour} className="btn !px-7 !py-3.5 !text-base bg-white/10 text-white border border-white/20 hover:bg-white/20 backdrop-blur-md">
+                <Compass className="size-5" /> جولة سريعة في المنصة
+              </button>
+            )}
             <button onClick={() => go("layers")} className="btn !px-7 !py-3.5 !text-base bg-white/10 text-white border border-white/20 hover:bg-white/20 backdrop-blur-md">
               <Layers className="size-5" /> استكشف طبقات الأرض
             </button>

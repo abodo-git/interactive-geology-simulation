@@ -7,7 +7,14 @@ const cats = ["الكل", "طبقات", "زلازل", "براكين", "صفائ�
 const catColor: Record<string, string> = { طبقات: "#fb923c", زلازل: "#ef4444", براكين: "#f97316", صفائح: "#38bdf8", كوارث: "#c084fc", صخور: "#a3e635", زمن: "#818cf8" };
 
 export default function Glossary() {
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(() => {
+    // مصطلح وصل من البحث الشامل قبل تركيب الصفحة
+    try {
+      const v = sessionStorage.getItem("geo_glossary_q");
+      if (v) { sessionStorage.removeItem("geo_glossary_q"); return v; }
+    } catch { /* لا شيء */ }
+    return "";
+  });
   const [cat, setCat] = useState("الكل");
 
   // البحث الشامل يفتح المصطلح مباشرة

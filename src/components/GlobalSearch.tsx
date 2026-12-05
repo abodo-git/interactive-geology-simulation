@@ -60,7 +60,10 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
 
   const choose = (h: Hit) => {
     blip(760);
-    if (h.term) window.dispatchEvent(new CustomEvent("geo-glossary-search", { detail: h.term }));
+    if (h.term) {
+      try { sessionStorage.setItem("geo_glossary_q", h.term); } catch { /* التخزين قد يكون معطلاً */ }
+      window.dispatchEvent(new CustomEvent("geo-glossary-search", { detail: h.term }));
+    }
     go(h.page);
     onClose();
   };

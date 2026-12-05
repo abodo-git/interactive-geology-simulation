@@ -87,6 +87,115 @@ for (const a of aiLocalAnswers) {
   if (!a.a?.trim()) warn(`مكتبة المستشار: إجابة فارغة للمفاتيح ${a.keys?.join("/")}`);
 }
 
+// ---------- توازن مواضع الجواب في أوراق العمل ----------
+// الخوارزمية منسوخة حرفياً من src/data/worksheet.ts — أي تعديل هنا يجب أن يقابله تعديل هناك.
+const MODULE_CAT = {
+  layers: "طبقات", quake: "زلازل", volcano: "براكين", plates: "صفائح",
+  rock: "صخور", waves: "موجات", time: "زمن", history: "كوارث", safety: "سلامة",
+};
+const LETTERS = ["أ", "ب", "ج", "د"];
+
+function hashSeed(s) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function orderFor(q, attempt) {
+  const rand = mulberry32(hashSeed(q.q) + attempt * 2654435761);
+  const idx = q.opts.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = idx[i];
+    idx[i] = idx[j];
+    idx[j] = tmp;
+  }
+  return { opts: idx.map((i) => q.opts[i]), a: idx.indexOf(q.a) };
+}
+function buildSheet(questions) {
+  const counts = [0, 0, 0, 0];
+  const cap = Math.max(2, Math.floor(questions.length * 0.4));
+  return questions.map((q) => {
+    let best = { a: q.a, max: Number.MAX_SAFE_INTEGER, after: counts };
+    for (let attempt = 0; attempt < 64; attempt++) {
+      const o = orderFor(q, attempt);
+      const after = counts.slice();
+      after[o.a] += 1;
+      const max = Math.max(...after);
+      if (max < best.max) best = { a: o.a, max, after };
+      if (max <= cap) break;
+    }
+    for (let i = 0; i < 4; i++) counts[i] = best.after[i];
+    return { a: best.a };
+  });
+}
+
+console.log("توزيع الحروف في أوراق العمل:");
+for (const [page, cat] of Object.entries(MODULE_CAT)) {
+  const qs = quiz.filter((q) => q.cat === cat);
+  if (!qs.length) { warn(`ورقة ${page}: لا أسئلة للفئة «${cat}»`); continue; }
+  const items = buildSheet(qs);
+  const counts = [0, 0, 0, 0];
+  items.forEach((it) => { counts[it.a] += 1; });
+  const missing = LETTERS.filter((_, k) => counts[k] === 0);
+  if (missing.length) warn(`ورقة ${page}: حروف غائبة عن المفتاح ${missing.join("، ")} (${counts.join("/")})`);
+  const share = Math.max(...counts) / qs.length;
+  if (share > 0.4) warn(`ورقة ${page}: حرف واحد ${Math.round(share * 100)}% من الأسئلة (${counts.join("/")})`);
+  console.log(`  ${page} (${qs.length}): ${counts.join(" / ")}`);
+}
+
+// ---------- تدقيق إملائي سريع على العربية المولّدة ----------
+const SPELL = [
+  [/(?<![\u0621-\u064A])اسوأ/g, "أسوأ"],
+  [/(?<![\u0621-\u064A])اغرق/g, "أغرق"],
+  [/(?<![\u0621-\u064A])اكثر/g, "أكثر"],
+  [/(?<![\u0621-\u064A])اكبر/g, "أكبر"],
+  [/(?<![\u0621-\u064A])اهم(?=\s)/g, "أهم"],
+  [/(?<![\u0621-\u064A])اخطر/g, "أخطر"],
+  [/(?<![\u0621-\u064A])اسرع/g, "أسرع"],
+  [/(?<![\u0621-\u064A])ابعد/g, "أبعد"],
+  [/(?<![\u0621-\u064A])اقرب/g, "أقرب"],
+  [/الال/g, "أل مكررة"],
+  [/ {2,}/g, "مسافتان"],
+];
+function spellSweep(label, text) {
+  if (!text) return;
+  for (const [re, fix] of SPELL) {
+    const m = String(text).match(re);
+    if (m) warn(`${label}: «${m[0]}» — يُرجّح «${fix}» في: ${String(text).slice(0, 70)}`);
+  }
+}
+for (const g of glossary) { spellSweep(`مصطلح ${g.t}`, g.t); spellSweep(`مصطلح ${g.t}`, g.d); }
+for (const q of quiz) {
+  spellSweep(`سؤال ${q.q}`, q.q);
+  spellSweep(`شرح ${q.q}`, q.why);
+  q.opts.forEach((o) => spellSweep(`خيار ${q.q}`, o));
+}
+for (const d of disasters) {
+  spellSweep(`كارثة ${d.name}`, d.name);
+  spellSweep(`كارثة ${d.name}`, d.place);
+  spellSweep(`كارثة ${d.name}`, d.story);
+  spellSweep(`كارثة ${d.name}`, d.lesson);
+}
+for (const [label, sections] of [["الزلازل", quakeSafety], ["البراكين", volcanoSafety]]) {
+  for (const s of sections) {
+    spellSweep(`سلامة ${label} ${s.title}`, s.title);
+    [...(s.dos || []), ...(s.donts || [])].forEach((x) => spellSweep(`سلامة ${label}`, x));
+  }
+}
+
 if (errors.length) {
   console.error(`✗ فحص المحتوى: ${errors.length} مشكلة`);
   for (const e of errors) console.error("  - " + e);

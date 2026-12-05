@@ -3,14 +3,14 @@ import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 import { NAV } from "../nav";
 import type { PageId } from "../nav";
-import { modulesWithQuestions, questionsFor, MODULE_CAT } from "../data/worksheet";
+import { modulesWithQuestions, questionsFor, MODULE_CAT, buildSheet } from "../data/worksheet";
 import { arCount, QUESTION_FORMS } from "../utils/ar";
 
 const LETTERS = ["أ", "ب", "ج", "د"];
 
 export default function Worksheet({ module, onClose }: { module: PageId; onClose: () => void }) {
   const [page, setPage] = useState<PageId>(module);
-  const list = questionsFor(page);
+  const list = buildSheet(questionsFor(page));
   const meta = NAV.find((n) => n.id === page);
 
   useEffect(() => {
@@ -74,14 +74,14 @@ export default function Worksheet({ module, onClose }: { module: PageId; onClose
         </header>
 
         <ol className="space-y-6">
-          {list.map((q, i) => (
+          {list.map(({ q, opts }, i) => (
             <li key={q.q} className="break-inside-avoid">
               <div className="flex gap-2">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full border border-neutral-900 text-[11px] font-black">{i + 1}</span>
                 <p className="text-[13.5px] font-black leading-relaxed text-black">{q.q}</p>
               </div>
               <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1.5 ps-8">
-                {q.opts.map((o, k) => (
+                {opts.map((o, k) => (
                   <p key={k} className="text-[12.5px] font-bold leading-relaxed text-neutral-800">
                     <span className="me-1 inline-grid size-5 place-items-center rounded-full border border-neutral-400 text-[10.5px] font-black">{LETTERS[k]}</span>
                     {o}
@@ -100,10 +100,10 @@ export default function Worksheet({ module, onClose }: { module: PageId; onClose
           <h2 className="text-[18px] font-black text-black">مفتاح الإجابة (للمعلم)</h2>
           <p className="mt-1 text-[11.5px] font-bold text-neutral-600">{meta?.label} — {arCount(list.length, QUESTION_FORMS)}</p>
           <ol className="mt-3 space-y-2">
-            {list.map((q, i) => (
+            {list.map(({ q, a }, i) => (
               <li key={q.q} className="flex gap-2 break-inside-avoid text-[12px] leading-relaxed">
                 <span className="shrink-0 font-black text-neutral-900">{i + 1}.</span>
-                <span className="shrink-0 rounded border border-neutral-900 px-1.5 font-black">{LETTERS[q.a]}</span>
+                <span className="shrink-0 rounded border border-neutral-900 px-1.5 font-black">{LETTERS[a]}</span>
                 <span className="font-bold text-neutral-700">{q.why}</span>
               </li>
             ))}

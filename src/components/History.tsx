@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Flame, Activity, ScrollText, Skull, Zap, GraduationCap, Map as MapIcon, List, X } from "lucide-react";
 import { disasters, type Disaster } from "../data/content";
+import { arCount, DISASTER_FORMS } from "../utils/ar";
 import { PageHeader, Badge } from "./ui";
 import worldTex from "../assets/world.png";
 
@@ -118,7 +119,7 @@ export default function History() {
               </div>
             ) : (
               <p className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-4 py-3 text-center text-[12px] font-bold text-slate-500">
-                {list.length} كارثة على الخريطة — اختر نقطة لقراءة قصتها ودرسها
+                {arCount(list.length, DISASTER_FORMS)} على الخريطة — اختر نقطة لقراءة قصتها ودرسها
               </p>
             )}
           </div>

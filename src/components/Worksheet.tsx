@@ -4,6 +4,7 @@ import { Printer, X } from "lucide-react";
 import { NAV } from "../nav";
 import type { PageId } from "../nav";
 import { modulesWithQuestions, questionsFor, MODULE_CAT } from "../data/worksheet";
+import { arCount, QUESTION_FORMS } from "../utils/ar";
 
 const LETTERS = ["أ", "ب", "ج", "د"];
 
@@ -36,7 +37,7 @@ export default function Worksheet({ module, onClose }: { module: PageId; onClose
             <option key={id} value={id}>{NAV.find((n) => n.id === id)?.label} — {MODULE_CAT[id]}</option>
           ))}
         </select>
-        <span className="text-[11px] font-bold text-neutral-500">{list.length} أسئلة</span>
+        <span className="text-[11px] font-bold text-neutral-500">{arCount(list.length, QUESTION_FORMS)}</span>
         <div className="ms-auto flex gap-2">
           <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-[12px] font-black text-white hover:bg-neutral-700">
             <Printer className="size-3.5" /> طباعة
@@ -55,7 +56,7 @@ export default function Worksheet({ module, onClose }: { module: PageId; onClose
               <p className="text-[11px] font-black tracking-wide text-neutral-500">جيولاب — محاكي علوم الأرض</p>
               <h1 className="mt-1 text-[26px] font-black leading-tight text-black">ورقة عمل: {meta?.label ?? ""}</h1>
               <p className="mt-1 text-[12.5px] font-bold text-neutral-600">
-                {MODULE_CAT[page]} · {list.length} أسئلة اختيار من متعدد · مفتاح الإجابة في نهاية الورقة
+                {MODULE_CAT[page]} · {arCount(list.length, QUESTION_FORMS)} اختيار من متعدد · مفتاح الإجابة في نهاية الورقة
               </p>
             </div>
             <div className="shrink-0 text-left text-[11px] font-bold text-neutral-500">
@@ -97,7 +98,7 @@ export default function Worksheet({ module, onClose }: { module: PageId; onClose
         {/* مفتاح الإجابة */}
         <section className="mt-10 break-before-page border-t-2 border-neutral-900 pt-5">
           <h2 className="text-[18px] font-black text-black">مفتاح الإجابة (للمعلم)</h2>
-          <p className="mt-1 text-[11.5px] font-bold text-neutral-600">{meta?.label} — {list.length} أسئلة</p>
+          <p className="mt-1 text-[11.5px] font-bold text-neutral-600">{meta?.label} — {arCount(list.length, QUESTION_FORMS)}</p>
           <ol className="mt-3 space-y-2">
             {list.map((q, i) => (
               <li key={q.q} className="flex gap-2 break-inside-avoid text-[12px] leading-relaxed">

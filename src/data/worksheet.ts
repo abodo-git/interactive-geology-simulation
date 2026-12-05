@@ -10,6 +10,8 @@ export const MODULE_CAT: Partial<Record<PageId, string>> = {
   rock: "صخور",
   waves: "موجات",
   time: "زمن",
+  history: "كوارث",
+  safety: "سلامة",
 };
 
 export function questionsFor(page: PageId) {

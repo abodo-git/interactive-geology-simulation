@@ -73,13 +73,13 @@ export default function History() {
   return (
     <div className="anim-page h-full overflow-y-auto">
       <PageHeader icon={ScrollText} title="الكوارث التاريخية" sub="أعنف الزلازل والبراكين التي غيّرت وجه البشرية — وما تعلمناه منها" accent="#ef4444" />
-      <div className={`mx-auto pb-10 ${view === "map" ? "max-w-6xl" : "max-w-4xl"}`}>
+      <div className={`mx-auto w-full pb-10 ${view === "map" ? "max-w-none" : "max-w-4xl"}`}>
         {chips}
 
         {view === "map" ? (
           <div className="space-y-3">
             <div className="relative mx-auto overflow-hidden rounded-2xl border border-white/[0.08] bg-[#05060a]"
-              style={{ maxWidth: "min(100%, calc((100dvh - 190px) * 2))" }}>
+              style={{ maxWidth: "min(100%, calc((100dvh - 276px) * 2))" }}>
               <div className="relative aspect-[2/1] w-full bg-[#0a1522]">
                 <img src={worldTex} alt="خريطة العالم" className="absolute inset-0 h-full w-full object-cover opacity-90" />
                 <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at center, rgba(5,6,10,0.15), rgba(5,6,10,0.75))" }} />

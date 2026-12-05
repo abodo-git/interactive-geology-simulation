@@ -10,7 +10,7 @@ import earthTex from "../assets/earth.jpg";
 
 export default function EarthLayers() {
   const mountRef = useRef<HTMLDivElement>(null);
-  const [webgl] = useState(() => hasWebGL());
+  const [webgl, setWebgl] = useState(() => hasWebGL());
   const groupsRef = useRef<THREE.Group[]>([]);
   const pickablesRef = useRef<THREE.Mesh[]>([]);
   const matByLayer = useRef<Map<string, THREE.MeshStandardMaterial[]>>(new Map());
@@ -43,7 +43,14 @@ export default function EarthLayers() {
     const camera = new THREE.PerspectiveCamera(42, mount.clientWidth / mount.clientHeight, 0.1, 600);
     camera.position.set(17, 9, 20);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch {
+      // تعريف WebGL ينجح أحياناً بينما يفشل إنشاء السياق (تعريفات قديمة) — نعرض البديل النصي
+      setWebgl(false);
+      return;
+    }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

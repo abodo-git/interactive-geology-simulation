@@ -6,6 +6,7 @@ import Glossary from "./components/Glossary";
 import History from "./components/History";
 import Safety from "./components/Safety";
 import AIExpert from "./components/AIExpert";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { initAudio, setMuted, isMuted } from "./audio";
 
 // الوحدات الثقيلة (Three.js) تُحمَّل عند فتحها فقط، فلا يدفع الزائر الأول ثمنها
@@ -157,6 +158,7 @@ export default function App() {
       {/* المحتوى */}
       <main id="main-content" className="h-full pb-[74px] md:pb-0 md:pr-[76px]">
         <div className="h-full p-3 md:p-5" key={page}>
+          <ErrorBoundary key={page}>
           <Suspense fallback={<PageFallback />}>
             {page === "home" && <Home go={go} />}
             {page === "layers" && <EarthLayers />}
@@ -168,6 +170,7 @@ export default function App() {
             {page === "history" && <History />}
             {page === "safety" && <Safety />}
           </Suspense>
+          </ErrorBoundary>
         </div>
       </main>
 

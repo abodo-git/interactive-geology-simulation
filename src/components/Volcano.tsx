@@ -136,7 +136,7 @@ export type VolcanoStyle = "هاواي هادئ" | "سترومبولي متوس�
 
 export default function Volcano() {
   const mountRef = useRef<HTMLDivElement>(null);
-  const [webgl] = useState(() => hasWebGL());
+  const [webgl, setWebgl] = useState(() => hasWebGL());
   const [silica, setSilica] = useState(58);
   const [gas, setGas] = useState(55);
   const [erupting, setErupting] = useState(false);
@@ -160,7 +160,14 @@ export default function Volcano() {
 
     const camera = new THREE.PerspectiveCamera(45, mount.clientWidth / mount.clientHeight, 0.1, 500);
     camera.position.set(21, 11, 17);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch {
+      // تعريف WebGL ينجح أحياناً بينما يفشل إنشاء السياق (تعريفات قديمة) — نعرض البديل النصي
+      setWebgl(false);
+      return;
+    }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

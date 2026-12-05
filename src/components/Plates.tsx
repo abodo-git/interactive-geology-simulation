@@ -37,7 +37,7 @@ function makeLabel(text: string, color: string): THREE.Sprite {
 
 export default function Plates() {
   const mountRef = useRef<HTMLDivElement>(null);
-  const [webgl] = useState(() => hasWebGL());
+  const [webgl, setWebgl] = useState(() => hasWebGL());
   const globeRef = useRef<THREE.Mesh | null>(null);
   const [selected, setSelected] = useState<Plate | null>(null);
   const selectedRef = useRef<Plate | null>(null);
@@ -54,7 +54,14 @@ export default function Plates() {
 
     const camera = new THREE.PerspectiveCamera(42, mount.clientWidth / mount.clientHeight, 0.1, 800);
     camera.position.set(2, 12, 26);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch {
+      // تعريف WebGL ينجح أحياناً بينما يفشل إنشاء السياق (تعريفات قديمة) — نعرض البديل النصي
+      setWebgl(false);
+      return;
+    }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

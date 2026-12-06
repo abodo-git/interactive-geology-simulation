@@ -30,6 +30,9 @@
     <!-- الخطوط مستضافة مع الموقع: لا طلبات لجهات خارجية وتعمل بلا إنترنت -->
     <!-- صورة البطل هي عنصر LCP: نُحمّلها مسبقاً بصيغة AVIF وحدها، والمتصفح يختار العرض من imagesrcset -->
     <link rel="preload" as="image" type="image/avif" imagesrcset="./hero-800.avif 800w, ./hero-1600.avif 1600w" imagesizes="100vw" />
+    <!-- خطّا العنوان (Cairo 900) يُحمّلان مسبقاً: بدونهما يحدث تبديل خط بعد الرسم الأول فيُعاد التخطيط -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/cairo-900-arabic.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/cairo-900-latin.woff2" />
     <link rel="stylesheet" href="./fonts.css" />
 
     <script type="application/ld+json">

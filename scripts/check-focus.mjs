@@ -9,7 +9,8 @@ import { writeFileSync } from "node:fs";
 const PORT_WEB = 4300 + Math.floor(Math.random() * 400);
 const BASE = process.env.FOCUS_BASE || `http://127.0.0.1:${PORT_WEB}/`;
 const PORT = 9358;
-const ROUTES = ["layers", "volcano", "quake", "plates", "waves", "rock", "time"];
+const ALL = ["layers", "volcano", "quake", "plates", "waves", "rock", "time"];
+const ROUTES = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const MAX_STOPS = 80;
 
 let server = null;
@@ -96,17 +97,18 @@ const PROBE = `(() => {
     now: style(el), focusVisible: el.matches(":focus-visible"), tabIndex: el.tabIndex });
 })()`;
 
+// keydown وحده ينقل التركيز؛ keyUp كان رحلة شبكة إضافية بلا أثر.
 const tab = async () => {
   await send("Input.dispatchKeyEvent", { type: "rawKeyDown", windowsVirtualKeyCode: 9, code: "Tab", key: "Tab" });
-  await send("Input.dispatchKeyEvent", { type: "keyUp", windowsVirtualKeyCode: 9, code: "Tab", key: "Tab" });
-  await sleep(90);
+  await sleep(35);
 };
 
 const results = [];
 let failures = 0;
 for (const route of ROUTES) {
   await send("Page.navigate", { url: `${BASE}#/${route}` });
-  await sleep(2800);
+  await sleep(2200);
+  const t0 = Date.now();
   const c = JSON.parse(await evaluate(COLLECT));
   const seen = new Map();
   let prevKey = null, repeats = 0;
@@ -126,7 +128,7 @@ for (const route of ROUTES) {
   const ok = unreached.length === 0 && noRing.length === 0;
   if (!ok) failures++;
   results.push({ route, focusables: c.count, reached: seen.size, noRing: noRing.length, unreached: unreached.length, noRingList: noRing.slice(0, 5), unreachedList: unreached.slice(0, 5) });
-  console.log(`${ok ? "✓" : "✗"} ${route}: ${c.count} عنصرًا، ${seen.size} بالـTab، بلا حلقة ${noRing.length}، غير مُبلوغ ${unreached.length}`);
+  console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${ok ? "✓" : "✗"} ${route}: ${c.count} عنصرًا، ${seen.size} بالـTab، بلا حلقة ${noRing.length}، غير مُبلوغ ${unreached.length}`);
   noRing.slice(0, 4).forEach((s) => console.error(`   بلا مؤشر: ${s}`));
   unreached.slice(0, 4).forEach((s) => console.error(`   لم يُبلغ بالـTab: ${s}`));
 }

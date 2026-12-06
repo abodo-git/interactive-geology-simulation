@@ -52,7 +52,7 @@ if (BUILD_PRINT !== BASELINE_PRINT) {
 }
 const DSF = 2;
 
-const ALL = ["home", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
+const ALL = ["home", "home@search", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
 // الحالات داخل الصفحة تُفتح بالنقر لا بالمسار. صفحة الاختبار أكثر صفحة نصًّا
 // وأقلّها هامشًا، وحالتاها قيسَتا مرة بسكربت عابر ثم رُفع حبر الشريط ولم يُعَد
 // قياسهما — فدخلتا البوّابة كي لا تعودا خارجها.
@@ -60,6 +60,31 @@ const STATES = {
   answered: async () => {
     const r = await evaluate(`(() => { const b = document.querySelector('button.text-right[aria-label]'); if (!b) return 'no-option'; b.click(); return 'clicked'; })()`);
     return r === "clicked" ? null : "لم يُوجد زر إجابة في صفحة الاختبار";
+  },
+  // نافذة البحث: تُفتح بنقرة حقيقية على الزر الظاهر، وتُقاس وحدها. الستارة
+  // الشفافة تحتها تجعل صفحة كاملة «مغطّاة» لو قيست معها، فيُقصّ الجمع على
+  // [role="dialog"] بدل body.
+  search: async () => {
+    const r = await evaluate(`(() => {
+      const b = [...document.querySelectorAll('button[aria-label="بحث شامل"]')].filter((x) => x.getBoundingClientRect().width > 0)[0];
+      if (!b) return 'no-button';
+      b.click();
+      return 'clicked';
+    })()`);
+    if (r !== "clicked") return "لم يُوجد زر «بحث شامل»";
+    await sleep(600);
+    const open = await evaluate(`!!document.querySelector('[role="dialog"]')`);
+    if (!open) return "النافذة لم تُفتح بالنقرة";
+    if (process.env.CONTRAST_MODAL_PLANT === "1") {
+      await evaluate(`(() => { const d = document.querySelector('[role="dialog"]'); const n = document.createElement('div'); n.textContent = 'حجم داخل النافذة'; n.style.cssText = 'font-size:9px;line-height:16px;color:#fff;background:#000;padding:2px 6px'; d.append(n); return 1; })()`);
+    }
+    if (process.env.CONTRAST_FOCUS_PLANT === "1") {
+      await evaluate(`(() => { const b = document.querySelector('[role="dialog"] button[aria-label="إغلاق البحث"]'); if (b) b.setAttribute('tabindex', '1'); return 1; })()`);
+    }
+    if (process.env.CONTRAST_ESC_PLANT === "1") {
+      await evaluate(`(() => { document.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.stopPropagation(); }, true); return 1; })()`);
+    }
+    return null;
   },
   review: async () => {
     const r = await evaluate(`(async () => {
@@ -89,7 +114,7 @@ const STATES = {
 };
 // المقاسات: الهاتف يقيس كل المسارات، والعريض يقيس المسارات التي تُرسم بطاقاتها
 // فوق المشهد — وهي الحالة التي لا تُثبتها الحسابات على الألوان المعلنة.
-const WIDE_ROUTES = ["home", "layers", "volcano", "quake", "plates", "waves", "rock"];
+const WIDE_ROUTES = ["home", "home@search", "layers", "volcano", "quake", "plates", "waves", "rock"];
 // تخطّي عنصر لا يعني قياسه. تُطبع أعداد المتخطّى في كل مسار، وتُرفض القفزة فوق
 // ما سُجّل صراحةً — وإلا صارت التخطيات الخفية نجاحًا صامتًا.
 // قيس كل مسار عند العرضين في 2026-12-06: صفر نصّ مغطّى في كلّها. فأي تغطية
@@ -99,7 +124,7 @@ const BASE_ROUTES = [...new Set(ALL.map((r) => r.split("@")[0]))];
 {
   const missing = ROUTER_ROUTES.filter((r) => !BASE_ROUTES.includes(r));
   const extra = BASE_ROUTES.filter((r) => !ROUTER_ROUTES.includes(r));
-  const wideOff = WIDE_ROUTES.filter((r) => !ROUTER_ROUTES.includes(r));
+  const wideOff = WIDE_ROUTES.filter((r) => !ROUTER_ROUTES.includes(r.split("@")[0]));
   if (missing.length || extra.length || wideOff.length) {
     console.error(`route list does not match the router - in router not in gate: ${missing.join(", ") || "none"}`);
     console.error(`  in gate not in router: ${extra.join(", ") || "none"} | wide not in router: ${wideOff.join(", ") || "none"}`);
@@ -118,12 +143,12 @@ const SKIP_BASELINE = Object.fromEntries(
 // عليه ذرّ قمار — أُخرجت المسارات الثلاثة وأُعلنت غير مقيسة.
 const CLIP_UNMEASURED = new Set(["quiz", "quiz@answered", "quiz@review"]);
 const CLIP_BASELINE = {
-  "home@360x780": 4,
+  "home@360x780": 4, "home@search@360x780": 3,
   "layers@360x780": 4, "volcano@360x780": 3, "quake@360x780": 4, "plates@360x780": 0,
   "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18, "quiz@360x780": 3,
   "quiz@answered@360x780": 3, "quiz@review@360x780": 6, "glossary@360x780": 3,
   "history@360x780": 4, "safety@360x780": 3,
-  "home@1440x900": 0, "layers@1440x900": 2, "volcano@1440x900": 1, "quake@1440x900": 4,
+  "home@1440x900": 0, "home@search@1440x900": 0, "layers@1440x900": 2, "volcano@1440x900": 1, "quake@1440x900": 4,
   "plates@1440x900": 1, "waves@1440x900": 2, "rock@1440x900": 2,
 };
 const args = process.argv.slice(2);
@@ -201,7 +226,10 @@ if (process.env.CONTRAST_NEGATIVE === "1") {
   });
 }
 
-const collect = `(() => {
+const STATE_ROOT = { search: '[role="dialog"]' };
+const collectFor = (rootSel) => `(() => {
+  const ROOT = ${rootSel ? `document.querySelector(${JSON.stringify(rootSel)})` : "document.body"};
+  if (!ROOT) return JSON.stringify({ items: [], skip: { clipped: 0, covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [] }, rootMissing: true });
   const clipped = (el, r) => {
     let e = el;
     while (e && e !== document.documentElement) {
@@ -241,7 +269,7 @@ const collect = `(() => {
   };
   const out = [];
   const skip = { clipped: 0, covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [] };
-  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const w = document.createTreeWalker(ROOT, NodeFilter.SHOW_TEXT);
   let n;
   while ((n = w.nextNode())) {
     const t = (n.textContent || '').trim();
@@ -281,6 +309,7 @@ for (const route of ROUTES) {
     if (problem) { failures.push(`${route}: ${problem} — الحالة لم تُفتح فلم تُقس`); continue; }
     await sleep(1400);
   }
+  const collect = collectFor(STATE_ROOT[stateName]);
   let rects = null, shotData = null, stable = false;
   for (let attempt = 0; attempt < 3 && !stable; attempt++) {
     const a = await evaluate(collect);
@@ -328,6 +357,42 @@ for (const route of ROUTES) {
   lines.push(`   أصغر نصّ مرئي ${minFs}px · تحت ${MIN_FS}px: ${small.length}`);
   if (small.length) {
     failures.push(`${route}: ${small.length} نصًّا أصغر من ${MIN_FS}px (أصغرها ${minFs}px) — «${small.slice(0, 4).map((x) => `${x.t} ${x.fs}px`).join("، ")}»`);
+  }
+
+  // ── النافذة: التركيز ومساره، والهروب — في الحالة نفسها التي قيست فيها ────
+  // القياس بالبكسل يقول إنّ الحبر يُقرأ؛ ولا يقول إنّ لوحة المفاتيح تصل إليه
+  // ولا إنّ Escape يُغلق. تُقاس الحركتان في الحالة نفسها، بضغطات مفاتيح حقيقية
+  // عبر المتصفح، لا بنداء الدوال.
+  if (stateName === "search") {
+    const press = async (key, code, vk) => {
+      await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
+      await sleep(90);
+    };
+    const activeInfo = async () => JSON.parse(await evaluate(`(() => { const a = document.activeElement; if (!a || a === document.body) return JSON.stringify({ inDialog: false, label: "(body)" }); return JSON.stringify({ inDialog: !!a.closest('[role="dialog"]'), label: (a.getAttribute('aria-label') || a.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 28) }); })()`));
+    const domOrder = async () => JSON.parse(await evaluate(`(() => { const d = document.querySelector('[role="dialog"]'); if (!d) return '[]'; return JSON.stringify([...d.querySelectorAll('input,button,a[href],[tabindex]:not([tabindex="-1"])')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map((e) => (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 28))); })()`));
+
+    const first = await activeInfo();
+    if (!first.inDialog || !/نص البحث/.test(first.label)) failures.push(`${route}: التركيز عند الفتح على «${first.label}» لا على حقل البحث — لوحة المفاتيح تبدأ من خارج النافذة`);
+    else lines.push(`   التركيز عند الفتح: «${first.label}» داخل النافذة`);
+
+    const dom = await domOrder();
+    const walk = [];
+    for (let i = 0; i < 5; i++) { await press("Tab", "Tab", 9); walk.push(await activeInfo()); }
+    const expected = dom.slice(1, 6);
+    const mismatched = walk.map((w, i) => (w.label !== expected[i] ? `#${i + 1} «${w.label}» بدل «${expected[i] ?? "—"}»` : null)).filter(Boolean);
+    if (mismatched.length) failures.push(`${route}: ترتيب التركيز يخالف ترتيب العُقد: ${mismatched.join("، ")}`);
+    else lines.push(`   ترتيب التركيز: ${walk.length} خطوات تطابق ترتيب العُقد (${expected.slice(0, 3).join(" ← ")} …)`);
+    const escaped = walk.map((w, i) => (w.inDialog ? null : `#${i + 1} «${w.label}»`)).filter(Boolean);
+    if (escaped.length) failures.push(`${route}: التركيز خرج من النافذة أثناء Tab: ${escaped.join("، ")} — نافذة aria-modal بلا حبس تركيز`);
+    else lines.push(`   التركيز لم يخرج من النافذة في ${walk.length} خطوات`);
+
+    await evaluate(`(() => { const i = document.querySelector('[role="dialog"] input'); if (i) i.focus(); return 1; })()`);
+    await press("Escape", "Escape", 27);
+    await sleep(250);
+    const stillOpen = await evaluate(`!!document.querySelector('[role="dialog"]')`);
+    if (stillOpen) failures.push(`${route}: Escape لم يُغلق النافذة`);
+    else lines.push(`   Escape أغلق النافذة`);
   }
 
   const out = execFileSync("python3", [new URL("./contrast-ink.py", import.meta.url).pathname, png, meta, String(DSF), String(FLOOR), String(FLOOR_LARGE)], { encoding: "utf8" });

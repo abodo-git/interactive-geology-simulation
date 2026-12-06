@@ -26,6 +26,7 @@ const ROUTES = [
   { route: "quake", minLines: 20 },
   { route: "volcano", minLines: 20 },
   { route: "plates", minLines: 10 },
+  { route: "rock", minLines: 10 },
   { route: "time", minLines: 20 },
 ];
 

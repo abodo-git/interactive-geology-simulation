@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 const BASE = process.argv[2] || "http://127.0.0.1:4178/";
 const OUT = process.argv[3] || "/downloads";
 const PORT = 9334;
-const LABS = ["layers", "waves", "quake", "volcano", "plates", "time"];
+const LABS = ["layers", "waves", "quake", "volcano", "plates", "rock", "time"];
 const W = 390, H = 844;
 
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"]

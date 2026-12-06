@@ -210,7 +210,7 @@ export default function App() {
             <span className="text-[9px] font-bold leading-none text-slate-600">بحث</span>
           </button>
           <button onClick={toggleMute} aria-label={muted ? "تشغيل الصوت" : "كتم الصوت"} aria-pressed={!muted}
-            className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg bg-white/[0.05] px-0.5 py-1">
+            className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1">
             {muted ? <VolumeX className="size-[18px] text-slate-400" aria-hidden="true" /> : <Volume2 className="size-[18px] text-ember" aria-hidden="true" />}
             <span className="text-[9px] font-bold leading-none text-slate-600">{muted ? "صامت" : "صوت"}</span>
           </button>

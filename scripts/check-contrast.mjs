@@ -44,7 +44,7 @@ const distPrint = () => {
 };
 const BUILD_PRINT = distPrint();
 console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"}`);
-const BASELINE_PRINT = "301213c5362452e2";
+const BASELINE_PRINT = "21e43f76f092d2bd";
 if (BUILD_PRINT !== BASELINE_PRINT) {
   console.error(`re-measure: build changed - recorded ${BASELINE_PRINT}, current ${BUILD_PRINT}`);
   console.error("the skip baselines were measured on a different build; re-measure, then record the new print");

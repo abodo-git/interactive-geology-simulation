@@ -1,5 +1,6 @@
 import { SECTION } from "../data/copy.ts";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { loadTab, saveTab } from "../utils/viewState";
 import { RefreshCw, RotateCcw, CheckCircle2, Lightbulb, Footprints, Gem } from "lucide-react";
 import { PageHeader, Panel, Badge } from "./ui";
 import { blip } from "../audio";
@@ -130,11 +131,27 @@ function shortestPath(from: RockId, to: RockId): Edge[] {
   return [];
 }
 
+interface RockSaved { current: RockId; log: { process: string; to: RockId }[]; missionIdx: number; solved: number[] }
+
+// المهمة الجارية وسجلّ الخطوات والمهمات المحلولة عمل متراكم: sessionStorage لا الرابط
+function loadRock(): RockSaved | null {
+  return loadTab("rock", (s) => {
+    const d = s as Partial<RockSaved> | null;
+    const isRock = (x: unknown): x is RockId => typeof x === "string" && x in ROCKS;
+    const inRange = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < MISSIONS.length;
+    if (!d || !isRock(d.current) || !inRange(d.missionIdx) || !Array.isArray(d.log) || !Array.isArray(d.solved)) return null;
+    if (!d.log.every((l) => l && typeof l.process === "string" && isRock(l.to)) || !d.solved.every(inRange)) return null;
+    return { current: d.current, log: d.log, missionIdx: d.missionIdx as number, solved: d.solved };
+  });
+}
+
 export default function RockCycle() {
-  const [current, setCurrent] = useState<RockId>("magma");
-  const [log, setLog] = useState<{ process: string; to: RockId }[]>([]);
-  const [missionIdx, setMissionIdx] = useState(0);
-  const [solved, setSolved] = useState<number[]>([]);
+  const [saved] = useState(loadRock);
+  const [current, setCurrent] = useState<RockId>(saved?.current ?? "magma");
+  const [log, setLog] = useState<{ process: string; to: RockId }[]>(saved?.log ?? []);
+  const [missionIdx, setMissionIdx] = useState(saved?.missionIdx ?? 0);
+  const [solved, setSolved] = useState<number[]>(saved?.solved ?? []);
+  useEffect(() => { saveTab("rock", { current, log, missionIdx, solved }); }, [current, log, missionIdx, solved]);
   const [hint, setHint] = useState<Edge[] | null>(null);
 
   const mission = MISSIONS[missionIdx];

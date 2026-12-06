@@ -5,6 +5,7 @@ import { Layers, RotateCw, MousePointerClick, Thermometer, Gauge, Ruler, FlaskCo
 import { earthLayers, type EarthLayer } from "../data/content";
 import { simState } from "../store";
 import { hasWebGL } from "../utils/webgl";
+import { readParam, writeParam, loadTab, saveTab } from "../utils/viewState";
 import { PageHeader, SliderRow, Panel, InfoRow, Badge, NoWebGL } from "./ui";
 import InteriorLab, { type Interior } from "./InteriorLab";
 import CrossSection from "./CrossSection";
@@ -17,13 +18,22 @@ export default function EarthLayers() {
   const groupsRef = useRef<THREE.Group[]>([]);
   const pickablesRef = useRef<THREE.Mesh[]>([]);
   const matByLayer = useRef<Map<string, THREE.Material[]>>(new Map());
-  const [explode, setExplode] = useState(0);
+  // موضع منزلق التفكيك إعداد مختبر: sessionStorage لا الرابط
+  const [explode, setExplode] = useState(() => loadTab("layers-explode", (s) => (typeof s === "number" && s >= 0 && s <= 1 ? s : null)) ?? 0);
+  useEffect(() => { saveTab("layers-explode", explode); }, [explode]);
   const explodeTarget = useRef(0);
   const [selected, setSelected] = useState<EarthLayer | null>(null);
   const selectedRef = useRef<string | null>(null);
   const [spin, setSpin] = useState(true);
   // الباطن الذي يبنيه الطالب في المختبر هو نفسه الذي تُرسم به الكرة — نموذج واحد لا نموذجان
-  const [interior, setInterior] = useState<Interior>({ cmbDepth: 2891, icbDepth: 5150, solid: false });
+  // حدّا اللب والنوع المصلّب: إعداد المختبر، يُستعاد من sessionStorage (النطاقات هي نطاقات المنزلقين)
+  const [interior, setInterior] = useState<Interior>(() => loadTab("layers-interior", (s) => {
+    const d = s as Partial<Interior> | null;
+    if (!d || !Number.isFinite(d.cmbDepth) || !Number.isFinite(d.icbDepth) || typeof d.solid !== "boolean") return null;
+    if ((d.cmbDepth as number) < 2700 || (d.cmbDepth as number) > 3200 || (d.icbDepth as number) < 4900 || (d.icbDepth as number) > 5400) return null;
+    return { cmbDepth: d.cmbDepth as number, icbDepth: d.icbDepth as number, solid: d.solid };
+  }) ?? { cmbDepth: 2891, icbDepth: 5150, solid: false });
+  useEffect(() => { saveTab("layers-interior", interior); }, [interior]);
   const controlsRef = useRef<OrbitControls | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   // الضغط على «شغّل» يجب أن يُظهر النتيجة: الحلقة على الكرة، والكرة قد تكون
@@ -36,6 +46,7 @@ export default function EarthLayers() {
   const select = useCallback((layer: EarthLayer | null) => {
     setSelected(layer);
     selectedRef.current = layer ? layer.id : null;
+    writeParam("layer", layer ? layer.id : null); // replaceState: انظر viewState.ts
     simState.earthLayer = layer ? layer.name : null;
     // تحديث التوهج
     matByLayer.current.forEach((mats, id) => {
@@ -201,6 +212,9 @@ export default function EarthLayers() {
       }
     };
     renderer.domElement.addEventListener("click", onClick);
+    // رابط ?layer= أو العودة: تُتحقَّق القيمة من قائمة الطبقات؛ غريبة = بلا اختيار
+    const fromLink = earthLayers.find((l) => l.id === readParam("layer"));
+    if (fromLink) select(fromLink);
 
     // المؤشّر وحده يدلّ على أن الطبقة قابلة للنقر؛ القراءة نفسها في المقطع
     const onMove = (e: PointerEvent) => {

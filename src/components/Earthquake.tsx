@@ -1,6 +1,7 @@
 import { SECTION } from "../data/copy.ts";
 import { quakeMaxMw } from "../data/content";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { loadTab, saveTab } from "../utils/viewState";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Activity, Zap, RotateCcw, ArrowRightLeft, ArrowUp, FileWarning, Gauge, Clock, ArrowDown } from "lucide-react";
@@ -159,18 +160,29 @@ function mmiFromPGA(pgaG: number): { label: string; color: string } {
   return { label: "هائل — تدمير شبه شامل", color: "#991b1b" };
 }
 
+const FAULTS: FaultType[] = ["strike", "normal", "reverse"];
+
 export default function Earthquake() {
   const mountRef = useRef<HTMLDivElement>(null);
   const [webgl, setWebgl] = useState(() => hasWebGL());
   const seismoRef = useRef<HTMLCanvasElement>(null);
-  const [mag, setMag] = useState(5.5);
-  const [depth, setDepth] = useState(15);   // كم
-  const [duration, setDuration] = useState(20); // ثانية
-  const [fault, setFault] = useState<FaultType>("strike");
+  // إعدادات المختبر في sessionStorage لا الرابط: موضع منزلق ليس رابطًا يُرسَل
+  const [saved] = useState(() => loadTab("quake", (s) => {
+    const d = s as { mag?: number; depth?: number; duration?: number; fault?: string } | null;
+    if (!d || !Number.isFinite(d.mag) || !Number.isFinite(d.depth) || !Number.isFinite(d.duration)) return null;
+    if ((d.mag as number) < 1 || (d.mag as number) > quakeMaxMw || (d.depth as number) < 5 || (d.depth as number) > 700 || (d.duration as number) < 5 || (d.duration as number) > 120) return null;
+    if (!FAULTS.includes(d.fault as FaultType)) return null;
+    return { mag: d.mag as number, depth: d.depth as number, duration: d.duration as number, fault: d.fault as FaultType };
+  }));
+  const [mag, setMag] = useState(saved?.mag ?? 5.5);
+  const [depth, setDepth] = useState(saved?.depth ?? 15);   // كم
+  const [duration, setDuration] = useState(saved?.duration ?? 20); // ثانية
+  const [fault, setFault] = useState<FaultType>(saved?.fault ?? "strike");
+  useEffect(() => { saveTab("quake", { mag, depth, duration, fault }); }, [mag, depth, duration, fault]);
   const [active, setActive] = useState(false);
   const [report, setReport] = useState<string | null>(null);
   const [pga, setPga] = useState(0);
-  const stateRef = useRef({ mag: 5.5, fault: "strike" as FaultType, depth: 15, duration: 20 });
+  const stateRef = useRef({ mag: saved?.mag ?? 5.5, fault: (saved?.fault ?? "strike") as FaultType, depth: saved?.depth ?? 15, duration: saved?.duration ?? 20 });
   const apiRef = useRef<{ trigger: () => void; reset: () => void }>({ trigger: () => {}, reset: () => {} });
 
   useEffect(() => {

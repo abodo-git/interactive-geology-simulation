@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { loadTab, saveTab } from "../utils/viewState";
 import { EPICENTERS } from "../data/seismic";
 import { Radio, Play, RotateCcw, CheckCircle2, Lightbulb, Target, Waves } from "lucide-react";
 import { PageHeader, Panel, Badge } from "./ui";
@@ -43,11 +44,22 @@ export default function SeismicLab() {
     const i = m ? EPICENTERS.findIndex((e) => e.id === m[1]) : -1;
     return i >= 0 ? i : 0;
   });
-  const [radii, setRadii] = useState<number[]>(STATIONS.map(() => 900));
-  const [checked, setChecked] = useState(false);
-  const [solved, setSolved] = useState(false);
-  const [rounds, setRounds] = useState(0);
-  const [revealed, setRevealed] = useState(false);
+  // العمل المتراكم (الجولات المحلولة وأنصاف الأقطار) في sessionStorage، والبؤرة وحدها في الرابط.
+  // أنصاف الأقطار تخصّ بؤرة بعينها: لا تُستعاد إلا إن طابقت بؤرة الرابط.
+  const [saved] = useState(() => loadTab("seismic", (s) => {
+    const d = s as { epi?: string; radii?: number[]; checked?: boolean; solved?: boolean; rounds?: number; revealed?: boolean } | null;
+    if (!d || typeof d.epi !== "string" || !Array.isArray(d.radii) || d.radii.length !== STATIONS.length) return null;
+    if (!d.radii.every((r) => Number.isFinite(r) && r >= 0 && r <= 20000)) return null;
+    if (!Number.isInteger(d.rounds) || (d.rounds as number) < 0 || typeof d.checked !== "boolean" || typeof d.solved !== "boolean" || typeof d.revealed !== "boolean") return null;
+    return d as Required<typeof d>;
+  }));
+  const sameEpi = saved !== null && saved.epi === EPICENTERS[epiIdx].id;
+  const [radii, setRadii] = useState<number[]>(sameEpi ? saved!.radii : STATIONS.map(() => 900));
+  const [checked, setChecked] = useState(sameEpi ? saved!.checked : false);
+  const [solved, setSolved] = useState(sameEpi ? saved!.solved : false);
+  const [rounds, setRounds] = useState(saved?.rounds ?? 0);
+  const [revealed, setRevealed] = useState(sameEpi ? saved!.revealed : false);
+  useEffect(() => { saveTab("seismic", { epi: EPICENTERS[epiIdx].id, radii, checked, solved, rounds, revealed }); }, [epiIdx, radii, checked, solved, rounds, revealed]);
 
   // البؤرة المختارة تصبح جزءاً من الرابط، فيعود التحديث إلى الحالة نفسها
   useEffect(() => {

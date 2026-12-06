@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { readParam, writeParam, loadTab, saveTab } from "../utils/viewState";
 import { Clock, Search, Sparkles, ArrowLeft, Layers3 } from "lucide-react";
 import { PageHeader, Panel, Badge } from "./ui";
 import { blip } from "../audio";
@@ -133,9 +134,12 @@ function scaleAt(ma: number, zoom: boolean): number {
 }
 
 export default function TimeScale() {
-  const [zoom, setZoom] = useState(false);
-  const [selected, setSelected] = useState<string>("quaternary");
-  const [age, setAge] = useState(0);
+  const [zoom, setZoom] = useState(() => loadTab("time-zoom", (s) => (typeof s === "boolean" ? s : null)) ?? false);
+  useEffect(() => { saveTab("time-zoom", zoom); }, [zoom]);
+  // ?era= : وحدة قابلة للمشاركة. قيمة غريبة تسقط إلى الافتراضي نفسه (الرباعي)، وهو اختيار التطبيق لا اختيار الرابط.
+  const linked = UNITS.find((u) => u.id === readParam("era"));
+  const [selected, setSelected] = useState<string>(linked?.id ?? "quaternary");
+  const [age, setAge] = useState(linked?.start ?? 0);
 
   const unit = UNITS.find((u) => u.id === selected) ?? UNITS[0];
 
@@ -177,6 +181,7 @@ export default function TimeScale() {
   const pick = (u: Unit) => {
     setSelected(u.id);
     setAge(u.start);
+    writeParam("era", u.id); // replaceState: انظر viewState.ts
     blip(600);
   };
 

@@ -2,7 +2,7 @@
 //   tap -> changed text: <= 300 ms; result survives leaving the page and coming back.
 // Output: per step the measured time and the before/after text, then a verdict per check.
 import { spawn, execFileSync } from "node:child_process";
-import { quiz } from "../src/data/content.ts"; // the app's own question data: the walk never keeps a copy of the answers
+import { quiz, earthLayers } from "../src/data/content.ts"; // the app's own question data: the walk never keeps a copy of the answers
 const RIGHT = new Map(quiz.map((q) => [q.q, q.opts[q.a]]));
 if (RIGHT.size !== quiz.length) { console.error("✗ duplicate question text: the walk keys answers by it"); process.exit(1); }
 const PORT_WEB = 5900 + Math.floor(Math.random() * 90), PORT = 9700 + Math.floor(Math.random() * 200);
@@ -36,7 +36,7 @@ const tap = async (finder) => {
   return { ok: true, ms: null, before, after: await ev(txt) };
 };
 const sub = async () => (await ev(`(${txt}).match(/سؤال \\d+ من \\d+/)?.[0]`)) || null;
-for (const [w, h, mobile] of [[360, 780, true], [1280, 800, false]]) {
+for (const [w, h, mobile] of process.env.WALK_ONLY === "sim" ? [] : [[360, 780, true], [1280, 800, false]]) {
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile });
   await send("Page.navigate", { url: BASE + "#/quiz" }); await sleep(2500);
   await ev("localStorage.clear();sessionStorage.clear()"); await send("Page.navigate", { url: BASE + "#/quiz" }); await send("Page.reload"); await sleep(2500);
@@ -106,6 +106,56 @@ for (const [w, h, mobile] of [[360, 780, true], [1280, 800, false]]) {
     lines.push(`${tag}: bad payload -> ${fresh}`);
     if (fresh !== "سؤال 1 من 83") failures.push(`${tag}: unusable stored run was not dropped (${fresh})`);
   }
+}
+
+// Simulator state: do the pages keep what the user did when they leave and come back?
+// Each case does a real interaction, reads the page text, leaves via the hash, presses Back, reads again.
+// WALK_CLEAR_PLANT=1 clears sessionStorage and the URL's query before Back: the page must then differ from the "after" text.
+const setSlider = (i, frac) => `(()=>{const el=document.querySelectorAll('.anim-page input[type=range]')[${i}];const lo=+el.min,hi=+el.max,st=+el.step||1;let v=lo+(hi-lo)*${frac};v=Math.round(v/st)*st;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,String(v));el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return true})()`;
+const firstChanging = async () => {
+  const n = await ev(`document.querySelectorAll('.anim-page button').length`);
+  for (let i = 0; i < n; i++) {
+    const t = await tap(`document.querySelectorAll('.anim-page button')[${i}]`);
+    if (t.ok && t.ms !== null && t.ms <= 2000) return { i, ms: t.ms };
+  }
+  return null;
+};
+const simCases = [
+  { name: "plates", page: "plates", act: async () => {
+      let L = [];
+      for (let i = 0; i < 40 && !L.length; i++) { await sleep(500); L = JSON.parse(await ev("JSON.stringify(window.__plateLabels?.()||[])")).filter((l) => l.visible && l.inside); }
+      if (!L.length) return null;
+      const cv = await ev("(()=>{const r=document.querySelector('canvas').getBoundingClientRect();return {x:r.x,y:r.y}})()");
+      await send("Input.dispatchMouseEvent", { type: "mousePressed", x: cv.x + L[0].x, y: cv.y + L[0].y, button: "left", clickCount: 1 });
+      await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: cv.x + L[0].x, y: cv.y + L[0].y, button: "left", clickCount: 1 });
+      await sleep(800); return L[0].name; },
+    read: `[...document.querySelectorAll('h3')].map(e=>e.innerText).join(' / ')` },
+  { name: "layers (selected layer)", page: "layers", act: async () => { await sleep(2500); const t = await tap(`[...document.querySelectorAll('.anim-page button')].find(b=>b.innerText.includes(${JSON.stringify(earthLayers[1].name)}) && b.parentElement.className.includes('flex-wrap'))`); return t.ok && t.ms !== null ? "ok" : null; } },
+  { name: "layers (interior lab sliders)", page: "layers", act: async () => { await sleep(2500); await ev(setSlider(0, 0.8)); await ev(setSlider(1, 0.3)); await sleep(400); return "ok"; } },
+  { name: "layers (explode slider)", page: "layers", act: async () => { await sleep(2500); await ev(setSlider(2, 0.7)); await sleep(400); return "ok"; } },
+  { name: "time (selected unit)", page: "time", act: async () => { const t = await tap(`document.querySelectorAll('.anim-page button[title*="—"]')[1]`); return t.ok && t.ms !== null ? "ok" : null; } },
+  { name: "time (zoom)", page: "time", act: async () => { const t = await tap(`[...document.querySelectorAll('.anim-page button')].find(b=>/تكبير دهر/.test(b.innerText))`); return t.ok && t.ms !== null ? "ok" : null; } },
+  { name: "rock", page: "rock", act: async () => { const f = await firstChanging(); return f ? "ok" : null; } },
+  { name: "volcano", page: "volcano", act: async () => { await sleep(1500); await ev(setSlider(0, 0.9)); await ev(setSlider(1, 0.2)); await sleep(400); return "ok"; } },
+  { name: "quake", page: "quake", act: async () => { await sleep(1500); await ev(setSlider(0, 0.8)); await ev(setSlider(1, 0.5)); await sleep(400); return "ok"; } },
+  { name: "waves", page: "waves", act: async () => { await sleep(1000); await ev(setSlider(0, 0.4)); await ev(setSlider(1, 0.7)); await sleep(400); return "ok"; } },
+];
+await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+for (const c of simCases.filter((x) => !process.env.WALK_CASE || process.env.WALK_CASE.split(",").some((k) => x.name.includes(k)))) {
+  await send("Page.navigate", { url: BASE + "#/glossary" }); await sleep(1500); await ev("sessionStorage.clear()"); await send("Page.navigate", { url: "about:blank" }); await sleep(400); await send("Page.navigate", { url: BASE + `#/${c.page}` }); await sleep(3000);
+  const read = c.read || `(document.querySelector('.anim-page')||document.body).innerText`;
+  const fresh = await ev(read);
+  const did = await c.act();
+  const changed = await ev(read);
+  if (!did || changed === fresh) { failures.push(`sim ${c.name}: the interaction did not change the page, so the case proves nothing`); continue; }
+  await send("Page.navigate", { url: BASE + "#/glossary" }); await sleep(1200);
+  if (CLEAR_PLANT) { await ev("sessionStorage.clear()"); }
+  await ev("history.back()"); await sleep(3500);
+  if (CLEAR_PLANT) { /* the query stays in the history entry: strip it as a hand-edited URL would */ await ev(`(()=>{const h=location.hash,q=h.indexOf('?');if(q>0)history.replaceState(null,'',h.slice(0,q));return 1})()`); await send("Page.reload"); await sleep(3000); }
+  const back = await ev(read);
+  const ok = back === changed;
+  lines.push(`sim ${c.name}: kept after Back: ${ok}`);
+  if (!ok) failures.push(`sim ${c.name}: state lost on leaving and returning`);
 }
 for (const l of lines) console.log("  " + l);
 if (failures.length) { console.log("✗ journey: " + failures.length + " finding(s)"); failures.forEach((f) => console.log("  ✗ " + f)); done(1); }

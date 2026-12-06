@@ -41,3 +41,12 @@ leaving the page through the quiz's own simulator link and pressing Back (questi
 an unusable stored run (wrong version, garbage) is dropped and a fresh run starts.
 First run found: quiz progress lost on leave and return (question 4 -> 1, reshuffled). Fixed by persisting the run in
 sessionStorage (versioned, validated). Plant: WALK_CLEAR_PLANT=1 clears the stored run before Back; the walk must fail (it reads question 1 and a missing result screen).
+
+### Simulator state (journey walk, 1280x800)
+Each case does a real interaction, reads the page text, leaves via the hash, presses Back, reads again; the text must be equal.
+Selection (shareable view state) lives in the URL query via replaceState: #/plates?p=pacific, #/layers?layer=crust, #/time?era=<id>.
+Hand-edited or stale values are validated against the lists and fall back to no selection (time: its own default).
+Work and lab settings live in sessionStorage with a version: rock cycle (path, log, missions), seismic lab (rounds, radii per epicentre),
+volcano and quake sliders, interior lab limits, explode slider, time zoom. Sliders are never in the URL.
+Uncovered: the interior lab's prediction/run flag, hover state, and transient animation flags are deliberately not restored.
+Plant: WALK_CLEAR_PLANT=1 clears sessionStorage and strips the query before Back; all 13 simulator cases and the quiz cases then fail.

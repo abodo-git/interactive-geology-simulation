@@ -1,5 +1,6 @@
 import { volcanoVeiMax } from "../data/content";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { loadTab, saveTab } from "../utils/viewState";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Flame, Play, Square, RotateCcw, Wind, Gauge, Beaker, AlertTriangle } from "lucide-react";
@@ -156,10 +157,18 @@ export type VolcanoStyle = "هاواي هادئ" | "سترومبولي متوس�
 export default function Volcano() {
   const mountRef = useRef<HTMLDivElement>(null);
   const [webgl, setWebgl] = useState(() => hasWebGL());
-  const [silica, setSilica] = useState(58);
-  const [gas, setGas] = useState(55);
+  // موضع المنزلقين إعداد المختبر: sessionStorage، لا الرابط (موضع منزلق ليس رابطًا يُرسَل)
+  const [saved] = useState(() => loadTab("volcano", (s) => {
+    const d = s as { silica?: number; gas?: number } | null;
+    if (!d || !Number.isInteger(d.silica) || !Number.isInteger(d.gas)) return null;
+    if ((d.silica as number) < 45 || (d.silica as number) > 78 || (d.gas as number) < 0 || (d.gas as number) > 100) return null;
+    return { silica: d.silica as number, gas: d.gas as number };
+  }));
+  const [silica, setSilica] = useState(saved?.silica ?? 58);
+  const [gas, setGas] = useState(saved?.gas ?? 55);
   const [erupting, setErupting] = useState(false);
-  const refsRef = useRef({ silica: 58, gas: 55, erupting: false });
+  const refsRef = useRef({ silica: saved?.silica ?? 58, gas: saved?.gas ?? 55, erupting: false });
+  useEffect(() => { saveTab("volcano", { silica, gas }); }, [silica, gas]);
   const resetRef = useRef<() => void>(() => {});
 
   const visc01 = useMemo(() => (silica - 45) / 33, [silica]);

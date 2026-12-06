@@ -5,6 +5,7 @@ import { Globe2, RotateCw, Tags, Gauge, Navigation2, Info } from "lucide-react";
 import { plates, boundaries, boundaryTypeAr, boundaryColors, type Plate } from "../data/content";
 import { simState } from "../store";
 import { hasWebGL } from "../utils/webgl";
+import { readParam, writeParam } from "../utils/viewState";
 import { PageHeader, Panel, Badge, NoWebGL } from "./ui";
 import earthTex from "../assets/earth.jpg";
 
@@ -244,10 +245,12 @@ export default function Plates() {
       if (!bb) return;
       if (selectedRef.current?.id === bb.id) {
         setSelected(null); selectedRef.current = null; simState.plate = null; marker.visible = false;
+        writeParam("p", null);
       } else {
         setSelected(bb); selectedRef.current = bb; simState.plate = bb.name;
         marker.position.copy(llToVec(bb.lat, bb.lon, R * 1.04));
         marker.visible = true;
+        writeParam("p", bb.id); // رابط إلى صفيحة؛ replaceState، انظر viewState.ts
       }
     };
     const onClick = (e: MouseEvent) => {
@@ -255,6 +258,9 @@ export default function Plates() {
       choose(pick(e.clientX - rect.left, e.clientY - rect.top));
     };
     renderer.domElement.addEventListener("click", onClick);
+    // العودة إلى الصفحة أو فتح رابط ?p=: الصفيحة تُتحقَّق من قائمتنا؛ قيمة غريبة = بلا اختيار، لا صفيحة افتراضية
+    const fromLink = plates.find((x) => x.id === readParam("p"));
+    if (fromLink) choose(fromLink);
 
     // صندوق التسمية بالبكسل: من الإسقاط نفسه الذي يرسمها. التسمية التي يخرج
     // صندوقها عن القماش تُطفأ ولا تُرسم — تسمية مقطوعة في منتصف كلمة تُقرأ

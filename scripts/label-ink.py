@@ -156,6 +156,40 @@ def silhouette(px, W, H, X, Y, bw, bh, trace=None, pill=None):
     return out, counts
 
 
+def fill_vs_ground(px, W, H, X, Y, bw, bh, pill):
+    """تعبئة الحبّة مقابل الأرض خلفها: الجسم هو ما يفصل التسمية عن المحيط، لا الحدّ."""
+    sx, sy = bw / 512, bh / 128
+    lx, ty = X - bw / 2, Y - bh / 2
+    pu0, pu1 = (pill["u0"], pill["u1"]) if pill else (64.0, 448.0)
+    pv0, pv1 = (pill["v0"], pill["v1"]) if pill else (26.0, 102.0)
+    def at(u, v):
+        x, y = int(round(lx + u * sx)), int(round(ty + v * sy))
+        return px[x, y] if 0 <= x < W and 0 <= y < H else None
+    N = 60
+    sides = {
+        "top": [((pu0 + 22) + (pu1 - pu0 - 44) * i / (N - 1), pv0, 0, -1) for i in range(N)],
+        "bottom": [((pu0 + 22) + (pu1 - pu0 - 44) * i / (N - 1), pv1, 0, 1) for i in range(N)],
+        "left": [(pu0, (pv0 + 22) + (pv1 - pv0 - 44) * i / (N - 1), -1, 0) for i in range(N)],
+        "right": [(pu1, (pv0 + 22) + (pv1 - pv0 - 44) * i / (N - 1), 1, 0) for i in range(N)],
+    }
+    vals, worst = [], None
+    for k, pts in sides.items():
+        for u, v, dx, dy in pts:
+            f = at(u - dx * 8, v - dy * 8)
+            g = at(u + dx * 12, v + dy * 12)
+            if f is None or g is None:
+                continue
+            r = ratio(f, g)
+            vals.append(r)
+            if worst is None or r < worst[0]:
+                worst = [round(r, 2), k, list(f), list(g)]
+    if not vals:
+        return None
+    vals.sort()
+    return {"p10": round(vals[int(len(vals) * 0.1)], 2), "median": round(vals[len(vals) // 2], 2),
+            "n": len(vals), "under": sum(1 for v in vals if v < SIL_FLOOR), "worst": worst}
+
+
 def text_extent(px, W, H, X, Y, bw, bh, pill):
     """مدى حبر النصّ مقابل مدى الحبّة: النصّ يجب أن يجلس داخل حدّه، لا فوقه."""
     sx, sy = bw / 512, bh / 128
@@ -237,6 +271,7 @@ def main():
             rec["sil_p10_min"] = min(v["p10"] for v in sil.values()) if sil else None
             rec["sil_median_min"] = min(v["median"] for v in sil.values()) if sil else None
             rec["text_vs_fill"] = text_vs_fill(px, W, H, X, Y, bw, bh)
+            rec["fill_ground"] = fill_vs_ground(px, W, H, X, Y, bw, bh, l.get("pill"))
             if l.get("pill"):
                 rec["text_extent"] = text_extent(px, W, H, X, Y, bw, bh, l["pill"])
         labels.append(rec)

@@ -314,6 +314,12 @@ for (const [w, h] of WIDE) {
       if (d < gap) { gap = d; pair = `${a.n}×${b.n}`; }
     }
     lines.push(`   ${w}×${h} @${deg}°: أصغر فراغ بين حبّتين ${Number.isFinite(gap) ? gap.toFixed(1) : "?"} بكسل (${pair}) · أعرض حبّة ${boxes.length ? Math.max(...boxes.map((b) => b.x1 - b.x0)).toFixed(1) : "?"} بكسل`);
+    // تعبئة الحبّة مقابل الأرض: الجسم هو الفاصل، والحدّ زخرفة على حافّته.
+    const fg = scored.map((l) => l.fill_ground).filter(Boolean);
+    if (fg.length) {
+      const fw = fg.reduce((a, b) => (a.p10 <= b.p10 ? a : b));
+      lines.push(`   ${w}×${h} @${deg}°: تعبئة الحبّة مقابل الأرض — أدنى مئين عاشر ${fw.p10} · وسيط ${fw.median} · الأسوأ ${fw.worst[0]}:1 على ${fw.worst[1]} · تعبئة rgb(${fw.worst[2].join(",")}) · أرض rgb(${fw.worst[3].join(",")}) · الحدّ ${ink.sil_floor}`);
+    }
     const wl = scored.reduce((a, b) => (a.sil_p10_min <= b.sil_p10_min ? a : b));
     per.push({ deg, pose, min, med, tf, truncated, wl });
     const off = pose === null ? 999 : Math.abs(((pose - deg + 540) % 360) - 180);

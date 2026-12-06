@@ -394,3 +394,37 @@ rule after seeing which samples it removes is exactly the move this file forbids
 `label-ink.py` also used to crash on a side with no border samples (it returned a bare None where a pair was expected).
 It now returns the counts with no silhouette for that side, and the gate reports the label as unmeasured rather than
 dying — a crash is not a measurement either.
+
+## Fill against ground: the rule, stated before the numbers
+
+The pill's outline is decoration on the fill's edge; what makes a label a separate object on the globe is its body against
+what is behind it. So the gate now measures the fill too, with the rule fixed before the first reading:
+
+- Samples sit on the same four sides as the border samples, at the same spacing.
+- The **fill** pixel is taken 8 units inside the drawn border path, where the body of the pill is.
+- The **ground** pixel is taken 12 units outside the border path, the same ground the border number uses.
+- The number is the 10th percentile of `ratio(fill, ground)` across all sides, with the median printed beside it, floor
+  3:1 from WCAG 1.4.11 for a non-text component. The worst sample is printed with both colours.
+
+If the fill clears 3:1 at every pose, the pill is a distinct object, the text is already at 15:1, and the border number is
+a diagnostic about decoration rather than a verdict about the label. If the fill does not clear, the pill itself is faint
+and that is the more serious defect, not the border.
+
+### First fill reading: the fill is not what separates the label
+
+```
+pose   fill p10   median   worst sample
+0°     1.00       1.02     rgb(3,3,3) on rgb(3,3,4), top
+90°    1.00       1.25     rgb(28,20,11) on rgb(17,24,8), bottom
+180°   1.00       1.02     rgb(3,3,3) on rgb(3,3,4), top
+270°   1.00       1.01     rgb(3,3,3) on rgb(3,3,3), top
+```
+
+The fill does not clear 3:1 at any pose, and the samples say why: the pill body is rgba(6,8,12,0.82) over near-black space,
+so fill and ground are both about rgb(3,3,3). The body of the pill is not what separates the label from the sky; the
+border is, and the border is what identifies the component for 1.4.11. Over the globe the fill does contrast, but the p10
+is set by the samples over empty space, and over empty space the fill is invisible by construction.
+
+So the border number stays the identifying measurement, 2.72 at 180° stands as the real figure, and closing this item by
+pointing at the fill is not available. The remaining options are the two-tone construction, which needs a geometric
+classifier before it can be measured, or accepting 2.72 with this reasoning recorded.

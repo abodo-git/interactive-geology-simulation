@@ -191,3 +191,16 @@ run: maximum 2 toggles, on "صفيحة كوكوس", right at the limit.
 Plant `LABELS_HIDE_PLANT=1` sets `window.__plateNoHide`, which disables the rule; the gate must then report a truncated
 pill and name it. It does: "1280×800 @90°: 1 حبّة مرئية ومقطوعة — «الصفيحة العربية» 73% من حدّها".
 With the rule on: truncated 0 at all four poses, 6 labels drawn at the default pose, ink coverage 100 percent.
+
+## Pending deploy
+
+`d39308d` (pill culling: overlay-panel exclusion zone, 12 px hysteresis, flicker sweep) is on `main` and is **not live**.
+Live is `index-B3rpxNK4.js`, md5 `eb99f94a01a93d133a1b7294fbf9da63`, which carries the worksheet label and the glossary
+fix but not the culling. Deploy is held on purpose: GitHub Actions is refusing jobs (account billing) and Pages is set to
+`build_type: workflow`, so a `gh-pages` branch push publishes nothing. Flipping Pages to `legacy` to force it would leave
+the setting in a state that silently stops `actions/deploy-pages` when billing returns. When CI is back: re-run the
+refused jobs, deploy through the workflow, and confirm the live bundle carries the culling.
+
+Full local pass on `d39308d`, one run in order, 2026-12-07 00:06: **green**, exit 0, 730 s wall, 121 checks passed,
+0 failed. `check:contrast` printed `BUILD-PRINT 6c0ca60a9ed542ed`, matching the committed baseline, so the rebuild is
+byte-identical to the dist the numbers were taken on.

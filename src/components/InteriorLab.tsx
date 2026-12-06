@@ -59,7 +59,7 @@ export default function InteriorLab() {
   }, [prof]);
 
   const verdict = (() => {
-    if (!ran || !pred) return null;
+    if (!ran || pred === null) return null;
     const realInterior = Math.abs(cmbDepth - 2891) <= 10 && Math.abs(icbDepth - 5150) <= 10 && !solid;
     const clashes = stations.filter((x) => x.model !== x.record).map((x) => x.d);
     if (pred === truthKey && !realInterior) {
@@ -74,12 +74,12 @@ export default function InteriorLab() {
       return {
         tone: "bad" as const,
         text: solid
-          ? `باطنك يمرّر موجات S إلى المحطة على بُعد ${ASK}°، والسجل لا يسجّل لها أثراً هناك. النواة الخارجية سائلة في الواقع، وموجات القص لا تعبر السائل، فباطنك لا يطابق ما رصدته المحطات.`
+          ? `باطنك يمرّر موجات S إلى المحطة على بُعد ${ASK}°، والسجل لا يسجّل لها أثراً هناك. النواة الخارجية سائلة في الواقع، وموجات القص لا تعبر السائل، فباطنك لا يطابق ما رصدته المحطات: الحلقتان تختلفان عند ${clashes.length} من ${stations.length} محطات، أولها ${clashes[0]}°.`
           : `باطنك لا يطابق السجل عند ${ASK}°: باطنك يعطي ${labelOf(modelKey)} والسجل يعطي ${labelOf(truthKey)}.`,
       };
     }
     if (pred !== modelKey)
-      return { tone: "warn" as const, text: `باطنك صحيح ويطابق السجل (${labelOf(truthKey)})، لكن توقّعك كان ${labelOf(pred)}. الوصول الصحيح بتوقّع خاطئ يعني أن الاستدلال لم يُفهم بعد.` };
+      return { tone: "warn" as const, text: `باطنك صحيح ويطابق السجل (${labelOf(truthKey)}) عند ${ASK}°، والحلقتان متفقتان عند ${stations.length} من ${stations.length} محطات، لكن توقّعك كان ${labelOf(pred)}. الوصول الصحيح بتوقّع خاطئ يعني أن الاستدلال لم يُفهم بعد.` };
     return { tone: "good" as const, text: `توقّعك وباطنك والسجل متفقة عند ${ASK}°: ${labelOf(truthKey)}، والحلقتان متفقتان عند ${stations.length} من ${stations.length} محطات. هذا هو الاستدلال الذي بنى خريطة الباطن قبل أن يراها أحد.` };
   })();
 
@@ -117,8 +117,8 @@ export default function InteriorLab() {
               ))}
             </div>
           </div>
-          <button disabled={!pred} onClick={() => setRan(true)}
-            className={`btn w-full ${pred ? "btn-primary" : "btn-ghost opacity-50 cursor-not-allowed"}`}>
+          <button disabled={pred === null} onClick={() => setRan(true)}
+            className={`btn w-full ${pred !== null ? "btn-primary" : "btn-ghost opacity-50 cursor-not-allowed"}`}>
             شغّل الزلزال
           </button>
         </div>
@@ -147,15 +147,13 @@ export default function InteriorLab() {
                   <g key={`${d}-${side}`}>
                     <circle cx={sx} cy={sy} r={4.5} fill={colorOf(k)} stroke="#0b1220" strokeWidth={1} />
                     <circle cx={tx} cy={ty} r={3} fill={colorOf(kt)} fillOpacity={0.85} stroke="#0b1220" strokeWidth={0.8} />
-                    {d === ASK && side === 1 && (
-                      <text x={sx + 9} y={sy + 4} fill="#e2e8f0" fontSize={9} fontWeight={700}>157°</text>
-                    )}
+
                   </g>
                 );
               });
             })}
           </svg>
-          <p data-testid="lab-ask" className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-center text-[12px] leading-relaxed text-slate-300">
+          <p data-testid="lab-ask" className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-start text-[12px] leading-relaxed text-slate-300">
             عند المحطة <span dir="ltr" className="font-bold">157°</span>: باطنك يعطي{" "}
             <span className="font-bold" style={{ color: colorOf(modelKey) }}>{labelOf(modelKey)}</span>
             {" — "}والسجل يعطي{" "}
@@ -164,7 +162,7 @@ export default function InteriorLab() {
               ? ` (متفقان؛ والمحطات ${stations.length} كلها متفقة)`
               : ` (مختلفان؛ والحلقتان تختلفان عند ${stations.filter((x) => x.model !== x.record).length} من ${stations.length} محطات)`}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10.5px] font-bold text-slate-400">
+          <div className="flex flex-wrap items-center justify-start gap-x-3 gap-y-1 text-[11px] font-bold text-slate-400">
             <span>الحلقة الداخلية: باطنك</span>
             <span>الخارجية: السجل</span>
             {(["PS", "P", "S", ""] as Key[]).map((k) => (
@@ -172,14 +170,17 @@ export default function InteriorLab() {
             ))}
           </div>
           {verdict && (
-            <p role="status" aria-live="polite" data-testid="lab-verdict"
+            <p role="status" aria-live="polite" data-testid="lab-verdict" data-tone={verdict.tone}
               className={`w-full rounded-xl border p-2.5 text-[12.5px] leading-relaxed ${verdict.tone === "bad" ? "border-red-400/30 bg-red-400/[0.08] text-red-100" : verdict.tone === "warn" ? "border-amber-400/30 bg-amber-400/[0.08] text-amber-100" : "border-emerald-400/30 bg-emerald-400/[0.08] text-emerald-100"}`}>
               {verdict.text}
             </p>
           )}
-          <p className="w-full text-[11.5px] leading-relaxed text-slate-500">
+          <div className="w-full rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2">
+            <p className="mb-1 text-[12px] font-bold text-slate-300">ما الخطوط الرقيقة التي تعبر النطاق الظلي؟</p>
+            <p className="text-[12.5px] leading-relaxed text-slate-400">
             الخطوط البنفسجية الرقيقة التي تعبر النطاق الظلي هي موجات P تعبر اللب الداخلي الصلب (PKIKP) وتصل متأخرة وضعيفة؛ وجودها لا يعني أن النطاق الظلي انتهى، لأن النطاق يُعرَّف بغياب الوصول المباشر القوي لا بغياب كل شيء.
-          </p>
+            </p>
+          </div>
         </div>
       </div>
     </Panel>

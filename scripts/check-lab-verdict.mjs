@@ -78,21 +78,26 @@ const check = async (label, expectDiffer) => {
 await send("Page.navigate", { url: BASE + "#/layers" });
 await sleep(2500);
 
-// الحالة الأولى: باطن سائل، توقّع "P فقط" → اتفاق
-if (!(await clickText("P فقط"))) fail("لم أجد رقاقة التوقّع");
-await sleep(200);
-if (!(await clickText("شغّل الزلزال"))) fail("لم أجد زر التشغيل");
-await sleep(1200);
-const a = await check("سائل", false);
+const CASES = [
+  { label: "سائل + توقّع P", solid: false, chip: "P فقط", tone: "good" },
+  { label: "صلب + توقّع P (جواب صحيح بالحظ)", solid: true, chip: "P فقط", tone: "warn" },
+  { label: "سائل + توقّع P و S (نموذج صحيح وتوقّع خاطئ)", solid: false, chip: "P و S", tone: "warn" },
+  { label: "صلب + توقّع لا شيء", solid: true, chip: "لا شيء", tone: "bad" },
+];
 
-// الحالة الثانية: باطن صلب، نفس التوقّع → اختلاف
-if (!(await clickText("صلب"))) fail("لم أجد زر الحالة الصلبة");
-await sleep(200);
-if (!(await clickText("شغّل الزلزال"))) fail("لم أجد زر التشغيل بعد تغيير الحالة");
-await sleep(1200);
-const b = await check("صلب", true);
+const toneOf = () => evaluate(`(() => { const v = document.querySelector('[data-testid="lab-verdict"]'); return v ? v.getAttribute("data-tone") : null; })()`);
 
-console.log(`✓ سائل: ${a.total} محطة، 0 اختلاف`);
-console.log(`✓ صلب: ${b.n} من ${b.total} محطة مختلفة، أولها ${b.first}° — والحكم المنقوش يذكرها`);
-console.log(`  «${b.verdict.slice(0, 120)}…»`);
+for (const c of CASES) {
+  if (!(await clickText(c.solid ? "صلب" : "سائل"))) fail(`${c.label}: لم أجد زر الحالة`);
+  await sleep(150);
+  if (!(await clickText(c.chip))) fail(`${c.label}: لم أجد رقاقة «${c.chip}»`);
+  await sleep(150);
+  if (!(await clickText("شغّل الزلزال"))) fail(`${c.label}: زر التشغيل معطّل أو مفقود`);
+  await sleep(900);
+  const tone = await toneOf();
+  if (tone !== c.tone) fail(`${c.label}: الحكم ظهر بـ«${tone}» والمتوقّع «${c.tone}»`);
+  const r = await check(c.label, c.solid);
+  console.log(`✓ ${c.label}: ${tone} · ${r.n} اختلاف من ${r.total} محطة`);
+  console.log(`  «${r.verdict.slice(0, 90)}…»`);
+}
 process.exit(0);

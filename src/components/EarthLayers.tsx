@@ -97,8 +97,10 @@ export default function EarthLayers() {
     const tex = new THREE.TextureLoader().load(earthTex);
     tex.colorSpace = THREE.SRGBColorSpace;
 
-    const PHI = Math.PI * 0.22;
-    const PLEN = Math.PI * 1.56;
+    // الوتد المقطوع يواجه الكاميرا، لا ظهره لها: الكاميرا على (17, 9, 20)،
+    // ومركز الفراغ عند φ يُرى من اتجاه π − φ. نجعل π − φ = زاوية الكاميرا.
+    const PLEN = Math.PI * 1.32;
+    const PHI = -Math.atan2(17, 20) - PLEN / 2;
 
     groupsRef.current = [];
     pickablesRef.current = [];
@@ -137,9 +139,9 @@ export default function EarthLayers() {
       // الوجه الداخلي للغلاف (لإيهام السماكة)
       const innerGeo = new THREE.SphereGeometry(rO, 64, 42, PHI, PLEN);
       const innerMat = new THREE.MeshStandardMaterial({
-        color: layer.innerColor, roughness: 1, side: THREE.BackSide,
+        color: new THREE.Color(layer.innerColor).multiplyScalar(0.55), roughness: 1, side: THREE.BackSide,
         emissive: new THREE.Color(layer.innerColor),
-        emissiveIntensity: isCore ? 0.55 : 0.12,
+        emissiveIntensity: isCore ? 0.18 : 0.04,
       });
       group.add(new THREE.Mesh(innerGeo, innerMat));
 
@@ -147,9 +149,9 @@ export default function EarthLayers() {
       if (rI > 0) {
         const ringGeo = new THREE.RingGeometry(rI, rO, 72, 1, -Math.PI / 2, Math.PI);
         const ringMat = new THREE.MeshStandardMaterial({
-          color: layer.color, roughness: 0.75, side: THREE.DoubleSide,
+          color: new THREE.Color(layer.color).lerp(new THREE.Color(0xffffff), 0.18), roughness: 0.7, side: THREE.DoubleSide,
           emissive: new THREE.Color(layer.color),
-          emissiveIntensity: isCore ? 0.6 : 0.12,
+          emissiveIntensity: isCore ? 0.32 : 0.16,
         });
         const r1 = new THREE.Mesh(ringGeo, ringMat);
         r1.rotation.y = -PHI;

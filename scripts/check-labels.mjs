@@ -146,12 +146,21 @@ for (const [w, h] of WIDE) {
     const stray = d.anchors.filter((a) => !names.has(a.p.name));
     if (stray.length) fail(`${w}×${h}: ${stray.length} مرسى باسم لا يقابل اسم تسمية — مصدران للاسم`);
     // ── حبر التسمية: القصّ عند محيط الكرة لا عند حدّ القماش ──────────────
-    const inkShot = `/tmp/labels-ink-${w}x${h}-${process.pid}.png`;
-    writeFileSync(inkShot, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
-    const inkMeta = `/tmp/labels-ink-${w}x${h}-${process.pid}.json`;
     const dsf = await ev("devicePixelRatio");
-    writeFileSync(inkMeta, JSON.stringify({ cx: d.cx, cy: d.cy, dsf, cw: d.cw, ch: d.ch, labels: d.labels }));
-    const ink = JSON.parse(execFileSync("python3", [new URL("./label-ink.py", import.meta.url).pathname, inkShot, inkMeta], { encoding: "utf8" }));
+    // التقاطان للصفحة نفسها: الأول يقيس، والثاني يشهد أن المقدّر ثابت على هذا الإطار
+    // قبل أن يُحكم على البناء. رقم يتغيّر بين التقاطين يقيس الرَستَر لا التباين.
+    const inkOf = async (tag, prev) => {
+      const shot = `/tmp/labels-ink-${w}x${h}-${process.pid}-${tag}.png`;
+      writeFileSync(shot, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
+      const metaP = `/tmp/labels-ink-${w}x${h}-${process.pid}-${tag}.json`;
+      writeFileSync(metaP, JSON.stringify({ cx: d.cx, cy: d.cy, dsf, cw: d.cw, ch: d.ch, labels: d.labels }));
+      const args = [new URL("./label-ink.py", import.meta.url).pathname, shot, metaP];
+      if (prev) args.push(prev);
+      return { shot, ink: JSON.parse(execFileSync("python3", args, { encoding: "utf8" })) };
+    };
+    const first = await inkOf("a");
+    const ink = first.ink;
+    const second = await inkOf("b", first.shot);
     if (ink.error) fail(`${w}×${h}: ${ink.error}`);
     else {
       // حكم مفقود إخفاق لا صمت: مقارنة undefined تُعطي NaN، وNaN لا تُفشل شرطًا
@@ -174,8 +183,8 @@ for (const [w, h] of WIDE) {
           if (!sil.every(num) || !med.every(num)) fail(`${w}×${h}: لم يُقَس تباين حافّة الحبّة لتسمية أو أكثر (غائب أو غير رقمي أو خارج المدى) — الغياب إخفاق`);
           else {
             const lo = Math.min(...sil), md = Math.min(...med);
-            for (const l of ink.labels) lines.push(`      ${l.name}: ${Object.entries(l.silhouette).map(([k, v]) => `${k} p10 ${v.p10}/med ${v.median}`).join(" · ")}`);
-            lines.push(`   ${w}×${h}: تباين الحافّة مع ما خلفها (كل الأضلاع، 60 عيّنة لكل ضلع): أدنى مئين عاشر ${lo} · أدنى وسيط ${md} · الحدّ ${ink.sil_floor} · الهامش ${(lo - ink.sil_floor).toFixed(2)}`);
+            for (const l of ink.labels) lines.push(`      ${l.name}: ${Object.entries(l.silhouette).map(([k, v]) => `${k} p10 ${v.p10}/med ${v.median}${v.under ? ` (تحت الحدّ ${v.under}/${v.n})` : ""}`).join(" · ")}`);
+            lines.push(`   ${w}×${h}: تباين الحافّة مع ما خلفها (كل الأضلاع، ${ink.labels[0].silhouette.top.n} عيّنة لكل ضلع): أدنى مئين عاشر ${lo} · أدنى وسيط ${md} · الحدّ ${ink.sil_floor} · الهامش ${(lo - ink.sil_floor).toFixed(2)}`);
             if (lo < ink.sil_floor) fail(`${w}×${h}: حافّة حبّة تسمية تحت ${ink.sil_floor}:1 مع خلفيتها عند المئين العاشر (${lo})`);
           }
           if (!tf.every(num)) fail(`${w}×${h}: لم يُقَس تباين نصّ التسمية مع تعبئتها لتسمية أو أكثر — الغياب إخفاق`);
@@ -184,6 +193,16 @@ for (const [w, h] of WIDE) {
             lines.push(`   ${w}×${h}: تباين النصّ مع تعبئة حبّته: أدنى ${t} (الحدّ ${ink.text_floor})`);
             if (t < ink.text_floor) fail(`${w}×${h}: نصّ تسمية تحت ${ink.text_floor}:1 مع تعبئتها (${t})`);
           }
+          // ثبات الأداة: الرقم نفسه من التقاط ثانٍ، وعدد البكسلات المختلفة بينهما
+          if (!second.ink.error) {
+            const s1 = Math.min(...ink.labels.map((l) => l.sil_p10_min));
+            const s2 = Math.min(...second.ink.labels.map((l) => l.sil_p10_min));
+            const cd = second.ink.capture_diff || {};
+            const delta = Math.abs(s1 - s2);
+            lines.push(`   ${w}×${h}: ثبات — مئين عاشر ${s1} ثم ${s2} (فرق ${delta.toFixed(2)}) · بكسلات مختلفة بين الالتقاطين ${cd.changed ?? "?"} من ${cd.total ?? "?"} · أقصى فرق قناة ${cd.max ?? "?"}`);
+            if (!Number.isFinite(s1) || !Number.isFinite(s2)) fail(`${w}×${h}: لم يُقَس الثبات — أحد التقاطين بلا رقم`);
+            else if (delta > 0.2) fail(`${w}×${h}: المقدّر غير ثابت على الإطار نفسه (${s1} ثم ${s2}) — الرقم يقيس الرَستَر لا البناء`);
+          } else fail(`${w}×${h}: الالتقاط الثاني لم يُعطِ قياسًا — لا شهادة على ثبات الأداة`);
         }
         // ratchet: farthest label centre from the disc centre, from the camera fit (fov 42), in disc radii
         {

@@ -2,13 +2,17 @@
 //   tap -> changed text: <= 300 ms; result survives leaving the page and coming back.
 // Output: per step the measured time and the before/after text, then a verdict per check.
 import { spawn, execFileSync } from "node:child_process";
-import { quiz, earthLayers } from "../src/data/content.ts"; // the app's own question data: the walk never keeps a copy of the answers
+import { quiz, earthLayers, glossary } from "../src/data/content.ts"; // the app's own question data: the walk never keeps a copy of the answers
+import { NAV } from "../src/nav.ts";
 const RIGHT = new Map(quiz.map((q) => [q.q, q.opts[q.a]]));
 if (RIGHT.size !== quiz.length) { console.error("✗ duplicate question text: the walk keys answers by it"); process.exit(1); }
 const PORT_WEB = 5900 + Math.floor(Math.random() * 90), PORT = 9700 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
 const LIMIT_MS = 300;
 const CLEAR_PLANT = process.env.WALK_CLEAR_PLANT === "1"; // proof: with the stored run cleared before Back the walk must fail
+const STALE_PLANT = process.env.WALK_STALE_PLANT === "1"; // proof: a leftover glossary search must fail the search case
+// المصطلح يُؤخذ من بيانات التطبيق، ويُشترط ألا يبدأ به اسم قسم حتى تكون نتيجة البحث الأولى مصطلحًا
+const TERM = glossary.map((g) => g.t).find((t) => !NAV.some((n) => n.label.startsWith(t))) ?? glossary[0].t;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [], lines = [];
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
@@ -163,6 +167,48 @@ for (const c of simCases.filter((x) => !process.env.WALK_CASE || process.env.WAL
   const ok = back === changed;
   lines.push(`sim ${c.name} @${vw.w}: kept after Back: ${ok}`);
   if (!ok) failures.push(`sim ${c.name} @${vw.w}: state lost on leaving and returning`);
+}
+// ── البحث الشامل ← الموسوعة: صفحة تُفتح بفلتر لم يطلبه أحد ────────────────
+// البحث يخزّن المصطلح لصفحة لم تُركَّب بعد. فإن كانت الموسوعة مفتوحة، طبّقها
+// مستمعها ويبقى المخزَّن، فتعود الموسوعة في أول زيارة تالية مفلترةً ببحث قديم.
+{
+  const tag = `${vw.w}`;
+  // تسخين بعد تبديل المقاس: أوّل تفاعل في مقاس جديد يدفع كلفة رسم لا تخصّ التطبيق
+  // (قيس 328ms على 360 بعد تمرير 1280، و47–59ms على 360 وحده). الرقم المقاس يجب
+  // أن يكون تفاعل التطبيق، لا أوّل إطار بعد تبديل المقاس.
+  await send("Page.navigate", { url: BASE + "#/glossary" }); await sleep(2500);
+  await send("Page.navigate", { url: BASE + "#/volcano" }); await sleep(1500);
+  await send("Page.navigate", { url: BASE + "#/glossary" }); await sleep(2500);
+  const all = await ev("document.querySelectorAll('article').length");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "k", modifiers: 2, code: "KeyK" });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "k", modifiers: 2, code: "KeyK" });
+  await sleep(500);
+  const opened = await ev(`!!document.querySelector('[aria-label="نص البحث"]')`);
+  if (!opened) failures.push(`${tag}: البحث الشامل لم يُفتح بـ Ctrl+K — الحالة لا تُقاس`);
+  else {
+    await send("Input.insertText", { text: TERM });
+    await sleep(500);
+    await ev(`window.__t0=performance.now();window.__chg=null;(function p(){const i=document.querySelector('input[placeholder*="ابحث عن مصطلح"]');if(i&&i.value){window.__chg=performance.now();return;}requestAnimationFrame(p)})()`);
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter" });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter" });
+    let ms = null;
+    for (let i = 0; i < 24 && ms === null; i++) { await sleep(25); const c = await ev("window.__chg"); if (c) ms = Math.round(c - (await ev("window.__t0"))); }
+    const q1 = await ev(`document.querySelector('input[placeholder*="ابحث عن مصطلح"]')?.value || ""`);
+    lines.push(`${tag}: بحث «${TERM}» ← الموسوعة على «${q1}» في ${ms}ms (الحدّ ${LIMIT_MS})`);
+    if (q1 !== TERM) failures.push(`${tag}: البحث لم يفتح المصطلح (المعروض «${q1}»)`);
+    if (ms === null || ms > LIMIT_MS) failures.push(`${tag}: فلتر الموسوعة بعد البحث ${ms}ms — الحدّ ${LIMIT_MS}`);
+    if (STALE_PLANT) await ev(`sessionStorage.setItem('geo_glossary_q', ${JSON.stringify(TERM)})`);
+    // المغادرة بمسار يغيّر الصفحة فعلًا: "#/" لا يطابق مسارًا فيبقى التطبيق على حاله،
+    // وحالة المكوّن تبقى معه — فلا تُقاس إعادة التركيب أبدًا.
+    await send("Page.navigate", { url: BASE + "#/volcano" }); await sleep(1800);
+    const left = await ev("document.querySelector('main')?.dataset.page");
+    if (left === "glossary") failures.push(`${tag}: الصفحة لم تُغادر (data-page=${left}) — الحالة لا تُقاس`);
+    await send("Page.navigate", { url: BASE + "#/glossary" }); await sleep(2500);
+    const q2 = await ev(`document.querySelector('input[placeholder*="ابحث عن مصطلح"]')?.value || ""`);
+    const cards = await ev("document.querySelectorAll('article').length");
+    lines.push(`${tag}: زيارة تالية — الحقل «${q2}» · ${cards} بطاقة (الكل ${all})`);
+    if (q2 !== "" || cards !== all) failures.push(`${tag}: الموسوعة عادت مفلترة ببحث قديم («${q2}»، ${cards} من ${all})`);
+  }
 }
 }
 for (const l of lines) console.log("  " + l);

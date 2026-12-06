@@ -25,7 +25,7 @@ import json
 import os
 import sys
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 FLOOR = 0.90   # أدنى تغطية مقبولة لضلع؛ القصّ يمحو نصف ضلع أو كلّه
 TOL = 8        # نصف نافذة البحث حول الحدّ: يستوعب خطأ نسبة الصندوق إلى النسيج
@@ -88,11 +88,16 @@ def silhouette(px, W, H, X, Y, bw, bh):
     def at(u, v):
         x, y = int(round(lx + u * sx)), int(round(ty + v * sy))
         return px[x, y] if 0 <= x < W and 0 <= y < H else None
+    # عيّنة لكل وحدة نسيج على أطول ضلع، والعدد نفسه على الأضلاع الأربعة حتى يبقى
+    # المئين العاشر مقدّرًا واحدًا على كلّها. على 60 عيّنة كان المئين العاشر السابعَ
+    # من ستّين: عيّنة واحدة تتحرّك فيتحرّك الرقم كلّه. تشغيلان على البناء نفسه
+    # أعطيا 3.22 ثم 2.81 على الحافة نفسها، والوسيط تحرّك في الاتجاه المعاكس.
+    N = max(60, int(round(max(h1 - h0, v1 - v0))) + 1)
     sides = {
-        "top": [((h0 + (h1 - h0) * i / 59), 26, 0, -1) for i in range(60)],
-        "bottom": [((h0 + (h1 - h0) * i / 59), 102, 0, 1) for i in range(60)],
-        "left": [(64, (v0 + (v1 - v0) * i / 59), -1, 0) for i in range(60)],
-        "right": [(448, (v0 + (v1 - v0) * i / 59), 1, 0) for i in range(60)],
+        "top": [((h0 + (h1 - h0) * i / (N - 1)), 26, 0, -1) for i in range(N)],
+        "bottom": [((h0 + (h1 - h0) * i / (N - 1)), 102, 0, 1) for i in range(N)],
+        "left": [(64, (v0 + (v1 - v0) * i / (N - 1)), -1, 0) for i in range(N)],
+        "right": [(448, (v0 + (v1 - v0) * i / (N - 1)), 1, 0) for i in range(N)],
     }
     out, allv = {}, []
     for k, pts in sides.items():
@@ -113,7 +118,13 @@ def silhouette(px, W, H, X, Y, bw, bh):
         if not vals:
             return None
         vals.sort()
-        out[k] = {"median": round(vals[len(vals) // 2], 2), "p10": round(vals[int(len(vals) * 0.1)], 2)}
+        # n وunder يُطبعان مع الرقم: إخفاق على حافة نصفها داكن غير إخفاق على بكسل واحد
+        out[k] = {
+            "median": round(vals[len(vals) // 2], 2),
+            "p10": round(vals[int(len(vals) * 0.1)], 2),
+            "n": len(vals),
+            "under": sum(1 for v in vals if v < SIL_FLOOR),
+        }
         allv += vals
     return out
 
@@ -146,6 +157,7 @@ def orange(p):
 
 def main():
     shot, meta_path = sys.argv[1], sys.argv[2]
+    prev_shot = sys.argv[3] if len(sys.argv) > 3 else None
     meta = json.load(open(meta_path, encoding="utf-8"))
     img = Image.open(shot).convert("RGB")
     px = img.load()
@@ -184,12 +196,35 @@ def main():
     X, Y, bw, bh = box_of(src)
     occ = edges(px, W, H, X, Y, bw, bh, (X - bw / 2 - 2, X - bw / 2 + bw * 0.40))
 
+    # فرق الالتقاطين: إن اختلف البكسل بين التقاطين على الصفحة نفسها، فالمقدّر يقيس
+    # ضجيجَ الرَستَر لا التباين — يُطبع العدد ومكانه قبل أن يُحكم على البناء.
+    diff = None
+    if prev_shot:
+        try:
+            prev = Image.open(prev_shot).convert("RGB")
+        except Exception:
+            prev = None
+        if prev is not None and prev.size == img.size:
+            d = ImageChops.difference(img, prev)
+            mx = max(c[1] for c in d.getextrema())
+            mask = d.convert("L").point(lambda v: 255 if v else 0)
+            inside = {}
+            for l in meta["labels"]:
+                X, Y, bw, bh = box_of(l)
+                box = (max(0, int(X - bw / 2)), max(0, int(Y - bh / 2)), min(W, int(X + bw / 2)), min(H, int(Y + bh / 2)))
+                if box[2] > box[0] and box[3] > box[1]:
+                    c = mask.crop(box).histogram()[255]
+                    if c:
+                        inside[l["name"]] = c
+            diff = {"changed": mask.histogram()[255], "total": W * H, "max": mx, "in_labels": inside}
+
     print(json.dumps({
         "labels": labels,
         "controls": {"clear_name": best["name"], "clear": best["worst"], "occluded": min(occ.values())},
         "floor": FLOOR,
         "sil_floor": SIL_FLOOR,
         "text_floor": TEXT_FLOOR,
+        "capture_diff": diff,
     }, ensure_ascii=False))
 
 

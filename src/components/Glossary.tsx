@@ -22,7 +22,12 @@ export default function Glossary() {
   useEffect(() => {
     const onFind = (e: Event) => {
       const term = (e as CustomEvent<string>).detail;
-      if (typeof term === "string") { setCat(ALL); setQ(term); }
+      if (typeof term === "string") {
+        setCat(ALL); setQ(term);
+        // الصفحة مفتوحة الآن، فالقيمة المخزّنة للتركيب اللاحق لم تعد لازمة. لو بقيت،
+        // عادت الموسوعة إلى هذا المصطلح في أول زيارة تالية بلا أن يطلبه أحد.
+        try { sessionStorage.removeItem("geo_glossary_q"); } catch { /* التخزين قد يكون معطلاً */ }
+      }
     };
     window.addEventListener("geo-glossary-search", onFind);
     return () => window.removeEventListener("geo-glossary-search", onFind);

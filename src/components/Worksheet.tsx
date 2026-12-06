@@ -78,12 +78,12 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
         </select>
         <span className="text-[11px] font-bold text-neutral-500">{arCount(list.length, QUESTION_FORMS)}</span>
         <div className="ms-auto flex gap-2">
-          {/* تنزيلان منفصلان: ورقة الطالب وحدها، أو الورقة ومعها المفتاح. لا يُطبع المفتاح مع ورقة الطلاب أبداً */}
-          <button onClick={() => printAs(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-[12px] font-black text-white hover:bg-neutral-700">
-            <Printer className="size-3.5" /> تنزيل الورقة
+          {/* زرّان منفصلان: ورقة الطالب وحدها، أو الورقة ومعها المفتاح. لا يُطبع المفتاح مع ورقة الطلاب أبداً.
+              الاثنان يفتحان حوار الطباعة (ومنه «حفظ كملف PDF»)، فلا يُسمّى الزر «تنزيلاً» وهو لا ينزّل ملفاً. */}          <button onClick={() => printAs(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-[12px] font-black text-white hover:bg-neutral-700">
+            <Printer className="size-3.5" /> طباعة أو حفظ PDF
           </button>
           <button onClick={() => printAs(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-[12px] font-black text-neutral-700 hover:bg-neutral-100">
-            <Printer className="size-3.5" /> تنزيل الورقة + المفتاح
+            <Printer className="size-3.5" /> طباعة أو حفظ PDF + المفتاح
           </button>
           <button onClick={onClose} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-[12px] font-black text-neutral-700 hover:bg-neutral-100">
             <X className="size-3.5" /> إغلاق

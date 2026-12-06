@@ -59,3 +59,41 @@ Bought for margin, not because the pill was failing. Same CI run, same estimator
 Gain in margin on CI's worst side: +0.24, under the 0.7 bar set before measuring, and the casing cost median on one label.
 Run-to-run spread on CI for the single-tone pill: 3.22 and 3.31 on two runs. The renderer spread to local is 0.4 to 0.7.
 Left as is. The gate verdict remains thin on CI (margin 0.2 to 0.3); the floor stays 3:1 and must not be lowered.
+
+## Silhouette estimator: 240 samples, and a stability witness (2026-12-06)
+Two CI runs on the same build (f798777, bundle unchanged) gave N.America right p10 3.22 then 2.81, while that side's
+median moved the other way, 5.71 -> 7.43. A tail that falls while the distribution rises is not measuring what the
+median measures: with 60 samples the p10 was the 7th smallest, so one sample moved the printed number.
+- Sampling is now one sample per texture unit along the longest side, and the same count on all four sides, so the p10
+  is one estimator across sides. The brightest pixel across the 2px stroke is still taken per sample.
+- Each side prints `n` and `under` (samples below 3:1), so a red says how much of the edge is dark, not just that one
+  number crossed a line.
+- The gate now captures the same page twice and prints both p10 minima plus the pixel diff between the captures. The
+  two must agree within 0.2 or the gate fails with "the estimator is not stable on this frame", because a number that
+  moves between two captures of one page is measuring the raster, not the build. Local: 3.63 then 3.63, 274122 pixels
+  differ between the captures (the globe keeps rendering), and the p10 did not move.
+- Floor unchanged at 3:1. The estimator changed, not the floor. Every plant (LABELS_SIL_PLANT and the rest) still has
+  to fail after the change.
+
+## The label edge over dark water (open)
+The binding side is now N.America right, and the crop shows why: that edge sits over near-black ocean and the pill's own
+fill is nearly the same value, so there is almost no edge to measure. A dark casing adds nothing there; the dark casing
+A/B helped on bright terrain, which is why it moved the min only 0.24. The targeted A/B is a light outer stroke, run on
+CI with the bar stated before measuring: at least +1.0 margin on CI's worst side, and no drop in text-against-fill.
+If a light stroke cannot hold both bright terrain and dark water, the answer is an opaque fill that contrasts with both,
+and that is a design decision.
+
+## Glossary: a page that opens filtered by an old search (fixed 2026-12-06)
+Searching a term from inside the glossary wrote it to sessionStorage for the case where the glossary was not mounted
+yet; the mounted page applied it through its listener and the stored copy stayed, so the next visit opened filtered by
+a search the user made in an earlier visit. Measured before the fix: stored key still present after the choice, next
+mount filtered. Fixed by clearing the key in the listener that consumes it.
+Walk case: search a term from the app's own glossary data, leave the page, come back; the field must be empty and the
+card count back to the full list. Plant `WALK_STALE_PLANT=1` puts the key back after the choice and the case fails
+(8 of 76 cards).
+Note for any future walk case: `#/` is not a route. Navigating to `#/` leaves the app on the page it was showing, so a
+case that "leaves" that way never unmounts and never measures a remount. Leave via a real page (`#/volcano`).
+
+## Worksheet buttons (wording, 2026-12-06)
+Both buttons said "download the sheet" but open the browser print dialog, where the user chooses Save as PDF. Relabeled
+to "طباعة أو حفظ PDF" and "طباعة أو حفظ PDF + المفتاح"; the icon was already a printer.

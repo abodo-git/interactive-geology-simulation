@@ -146,6 +146,9 @@ export default function Plates() {
     // أسهم الاتجاهات والتسميات
     const labelsGroup = new THREE.Group();
     labelsGroupRef.current = labelsGroup;
+    // قياس التسميات: كائنات sprite لا عناصر DOM، فلا تراها بوّابة تقرأ الصفحة.
+    // تُعرض صناديقها بالبكسل من الإسقاط نفسه الذي يرسمها، ويقرأها الفحص من هنا.
+    const labelSprites: { name: string; sprite: THREE.Sprite }[] = [];
     globe.add(labelsGroup);
     plates.forEach((p) => {
       const center = llToVec(p.lat, p.lon, R * 1.02);
@@ -163,6 +166,7 @@ export default function Plates() {
       lbl.position.copy(center.clone().normalize().multiplyScalar(R * 1.14));
       lbl.position.y += 0.9;
       labelsGroup.add(lbl);
+      labelSprites.push({ name: p.name, sprite: lbl });
     });
 
     // النقر للاختيار
@@ -193,10 +197,29 @@ export default function Plates() {
     };
     renderer.domElement.addEventListener("click", onClick);
 
+    // صندوق التسمية بالبكسل: من الإسقاط نفسه الذي يرسمها. التسمية التي يخرج
+    // صندوقها عن القماش تُطفأ ولا تُرسم — تسمية مقطوعة في منتصف كلمة تُقرأ
+    // عيبًا في الرسم، وتسمية غائبة تُقرأ تسمية غائبة.
+    const labelBox = (sprite: THREE.Sprite) => {
+      const W = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
+      const world = new THREE.Vector3().setFromMatrixPosition(sprite.matrixWorld);
+      const v = world.clone().project(camera);
+      const x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
+      const d = camera.position.distanceTo(world);
+      const px = H / (2 * Math.tan((camera.fov * Math.PI) / 180 / 2) * d);
+      const w = sprite.scale.x * px, h = sprite.scale.y * px;
+      const m = 2;
+      const inside = x - w / 2 >= m && x + w / 2 <= W - m && y - h / 2 >= m && y + h / 2 <= H - m;
+      return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), inside };
+    };
+    const labelBoxes = () => labelSprites.map(({ name, sprite }) => ({ name, ...labelBox(sprite), visible: sprite.visible }));
+    (window as unknown as { __plateLabels?: () => unknown }).__plateLabels = labelBoxes;
+
     let raf = 0;
     const animate = () => {
       raf = requestAnimationFrame(animate);
       controls.update();
+      for (const { sprite } of labelSprites) sprite.visible = labelBox(sprite).inside;
       renderer.render(scene, camera);
     };
     animate();
@@ -211,6 +234,7 @@ export default function Plates() {
 
     return () => {
       cancelAnimationFrame(raf);
+      delete (window as unknown as { __plateLabels?: () => unknown }).__plateLabels;
       ro.disconnect();
       renderer.domElement.removeEventListener("click", onClick);
       controls.dispose();

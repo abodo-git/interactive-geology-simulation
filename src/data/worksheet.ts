@@ -1,18 +1,19 @@
+import { CAT } from "./copy.ts";
 import { quiz } from "./content";
 import type { Question } from "./content";
 import type { PageId } from "../nav";
 
 /** ربط كل وحدة بفئة أسئلتها في بنك الأسئلة نفسه الذي يستخدمه الاختبار */
 export const MODULE_CAT: Partial<Record<PageId, string>> = {
-  layers: "طبقات",
-  quake: "زلازل",
-  volcano: "براكين",
-  plates: "صفائح",
-  rock: "صخور",
-  waves: "موجات",
-  time: "زمن",
-  history: "كوارث",
-  safety: "سلامة",
+  layers: CAT.layers,
+  quake: CAT.quake,
+  volcano: CAT.volcano,
+  plates: CAT.plates,
+  rock: CAT.rock,
+  waves: CAT.waves,
+  time: CAT.time,
+  history: CAT.history,
+  safety: CAT.safety,
 };
 
 /** الورقة التي تُعرض فيها فئة السؤال: تُستخدم لربط كل سؤال بالمحاكاة التي تشرحه */

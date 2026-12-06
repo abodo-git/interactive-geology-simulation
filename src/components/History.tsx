@@ -1,3 +1,4 @@
+import { ALL, CAT } from "../data/copy.ts";
 import { useMemo, useState } from "react";
 import { Flame, Activity, ScrollText, Skull, Zap, GraduationCap, Map as MapIcon, List, X } from "lucide-react";
 import { disasters, type Disaster } from "../data/content";
@@ -8,9 +9,9 @@ import worldTex from "../assets/world.png";
 type Kind = "all" | "volcano" | "quake";
 
 const FILTERS: { id: Kind; label: string }[] = [
-  { id: "all", label: "الكل" },
-  { id: "volcano", label: "براكين" },
-  { id: "quake", label: "زلازل" },
+  { id: "all", label: ALL },
+  { id: "volcano", label: CAT.volcano },
+  { id: "quake", label: CAT.quake },
 ];
 
 function DisasterCard({ d }: { d: Disaster }) {

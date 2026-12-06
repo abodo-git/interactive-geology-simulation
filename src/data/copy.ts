@@ -1,0 +1,27 @@
+// مفردات الأقسام: تُعرَّف مرة واحدة هنا، وتُستورد حيث تُستعمل.
+// القائمة تنمو بقرار: الكلمة تُضاف لأن أحدًا قرّر أنها مفردة قسم، لا لأنها وردت
+// في src. وكل كلمة هنا تُصبح محرّمة كتابتها في أي ملف آخر — يفحصها
+// scripts/check-vocab.mjs ويُفشل البناء باسم الملف والسطر.
+export const ALL = "الكل";
+
+export const CAT = {
+  layers: "طبقات",
+  quake: "زلازل",
+  volcano: "براكين",
+  plates: "صفائح",
+  rock: "صخور",
+  time: "زمن",
+  history: "كوارث",
+  waves: "موجات",
+  safety: "سلامة",
+  glossary: "الموسوعة",
+} as const;
+
+export const SECTION = {
+  layers: "طبقات الأرض",
+  quakeSim: "محاكي الزلازل",
+  rockCycle: "دورة الصخور",
+} as const;
+
+// ما يقرأه الفحص. يُبنى من التعريفات أعلاه لا من قائمة ثانية.
+export const VOCAB = [ALL, ...Object.values(CAT), ...Object.values(SECTION)];

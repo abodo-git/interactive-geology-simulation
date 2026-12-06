@@ -1,3 +1,4 @@
+import { SECTION } from "../data/copy.ts";
 import { useMemo, useState } from "react";
 import { RefreshCw, RotateCcw, CheckCircle2, Lightbulb, Footprints, Gem } from "lucide-react";
 import { PageHeader, Panel, Badge } from "./ui";
@@ -171,7 +172,7 @@ export default function RockCycle() {
     <div className="anim-page h-full overflow-y-auto">
       <PageHeader
         icon={RefreshCw}
-        title="دورة الصخور"
+        title={SECTION.rockCycle}
         sub="الصخور لا تبقى على حالها: اضغط على سهم العملية لتحويل الصخرة الحالية إلى النوع التالي، وتابع كيف تدور المادة في الأرض بلا نهاية."
         accent="#a78bfa"
       />

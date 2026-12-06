@@ -1,3 +1,4 @@
+import { ALL } from "../data/copy.ts";
 import { useMemo, useState } from "react";
 import { BrainCircuit, CheckCircle2, XCircle, RotateCcw, Trophy, Lightbulb, Shuffle, ListChecks } from "lucide-react";
 import { quiz, type Question } from "../data/content";
@@ -8,7 +9,7 @@ import { blip } from "../audio";
 
 const BEST_KEY = "geo_quiz_best";
 
-const CATS = ["الكل", ...Array.from(new Set(quiz.map((q) => q.cat)))];
+const CATS = [ALL, ...Array.from(new Set(quiz.map((q) => q.cat)))];
 
 interface Item {
   q: Question;
@@ -32,7 +33,7 @@ function shuffled<T>(list: T[]): T[] {
 
 /** يبني جولة: أسئلة القسم مخلوطة، وخيارات كل سؤال مخلوطة أيضاً */
 function makeRun(cat: string): Item[] {
-  const pool = quiz.filter((q) => cat === "الكل" || q.cat === cat);
+  const pool = quiz.filter((q) => cat === ALL || q.cat === cat);
   return shuffled(pool).map((q) => {
     const pairs = q.opts.map((o, i) => ({ o, i }));
     const sh = shuffled(pairs);
@@ -50,8 +51,8 @@ function readBest(): number {
 }
 
 export default function Quiz() {
-  const [cat, setCat] = useState("الكل");
-  const [run, setRun] = useState<Item[]>(() => makeRun("الكل"));
+  const [cat, setCat] = useState(ALL);
+  const [run, setRun] = useState<Item[]>(() => makeRun(ALL));
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -103,7 +104,7 @@ export default function Quiz() {
         <button key={c} onClick={() => start(c)}
           className={`rounded-lg border px-3 py-1.5 text-[12px] font-bold transition-all cursor-pointer ${cat === c ? "border-wave/50 bg-wave/15 text-sky-200" : "border-white/10 bg-white/[0.04] text-slate-400 hover:bg-white/[0.08]"}`}>
           {c}
-          {c !== "الكل" && <span className="ms-1 text-[13px] muted-ink">{quiz.filter((q) => q.cat === c).length}</span>}
+          {c !== ALL && <span className="ms-1 text-[13px] muted-ink">{quiz.filter((q) => q.cat === c).length}</span>}
         </button>
       ))}
       <button onClick={() => start(cat)} className="ms-auto inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12px] font-bold text-slate-300 transition-colors hover:bg-white/[0.08] cursor-pointer">
@@ -130,7 +131,7 @@ export default function Quiz() {
             {best > 0 && <p className="mb-4 text-[15px] font-bold text-ember">أفضل نتيجة لك: {best}%</p>}
             <div className="flex flex-wrap justify-center gap-2">
               <button className="btn btn-primary" onClick={() => start(cat)}><RotateCcw className="size-4" /> إعادة الاختبار</button>
-              <button className="btn btn-ghost" onClick={() => start("الكل")}><ListChecks className="size-4" /> كل الأسئلة ({quiz.length})</button>
+              <button className="btn btn-ghost" onClick={() => start(ALL)}><ListChecks className="size-4" /> كل الأسئلة ({quiz.length})</button>
             </div>
           </div>
 

@@ -1,0 +1,84 @@
+// بوّابة المفردات: كلمة قسم مكتوبة بيدها في ملف ثانٍ تُفشل البناء.
+//
+// السبب: اسم قسم يُكتب في كل مكوّن يحتاجه ينحرف في واحد منها ولا ينحرف في
+// الباقي، فيختلف عنوان الصفحة عن اسم الشريط ولا يرى ذلك أحد حتى يراه مستخدم.
+// المفردات تُعرَّف في src/data/copy.ts وحدها، وتُستورد في كل مكان آخر.
+//
+// الاستثناء الوحيد المعلن: src/utils/ar.ts — جدول صيغ العدد (مفرد/مثنى/جمع)،
+// وفيه «كوارث» صيغةُ جمعٍ لا اسمَ قسم. الاستثناء يُطبع بعدده في كل تشغيل، ولا
+// يُوسَّع بلا سطر مكتوب هنا.
+//
+// الاستخدام: node scripts/check-vocab.mjs
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+
+const SRC = "src";
+const COPY = "src/data/copy.ts";
+const EXEMPT = new Map([["src/utils/ar.ts", "جدول صيغ العدد: «كوارث» صيغة جمع لا اسم قسم"]]);
+// استثناء مُقيَّد بكلمات بعينها: عنوان صفحة ومصطلح علمي قد يتفق حرفهما وهما
+// شيئان مختلفان. موسوعة المحتوى تسمّي مصطلحات، فلا تُقيَّد بعناوين الأقسام.
+const SCOPED = new Map([["src/data/content.ts", { words: ["طبقات الأرض", "محاكي الزلازل", "دورة الصخور"], why: "مصطلحات موسوعة، لا عناوين أقسام" }]]);
+
+// ماسح بسيط: يجمع النصوص الحرفية خارج التعليقات، لأن تعليقًا يذكر كلمة ليس
+// كتابةً لها في الواجهة.
+function literals(code) {
+  const out = [];
+  let i = 0, line = 1, st = "code", buf = "", start = 0;
+  while (i < code.length) {
+    const c = code[i], n = code[i + 1];
+    if (c === "\n") line++;
+    if (st === "code") {
+      if (c === "/" && n === "/") { st = "line"; i += 2; continue; }
+      if (c === "/" && n === "*") { st = "block"; i += 2; continue; }
+      if (c === '"' || c === "'" || c === "`") { st = c; buf = ""; start = line; i++; continue; }
+      i++; continue;
+    }
+    if (st === "line") { if (c === "\n") st = "code"; i++; continue; }
+    if (st === "block") { if (c === "*" && n === "/") { st = "code"; i += 2; continue; } i++; continue; }
+    // داخل نص حرفي
+    if (c === "\\") { buf += code.slice(i, i + 2); i += 2; continue; }
+    if (c === st) { out.push({ text: buf, line: start }); st = "code"; i++; continue; }
+    buf += c; i++;
+  }
+  return out;
+}
+
+const vocab = [...new Set(literals(readFileSync(COPY, "utf8")).map((l) => l.text))];
+const vocabSet = new Set(vocab);
+if (vocab.length < 5) { console.error(`✗ المفردات: قرأت ${vocab.length} كلمة فقط من ${COPY} — القراءة نفسها معطوبة`); process.exit(1); }
+
+function walk(dir) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...walk(p));
+    else if (/\.(ts|tsx)$/.test(p)) out.push(p);
+  }
+  return out;
+}
+
+const files = walk(SRC).sort();
+const errors = [];
+let scanned = 0, exemptHits = 0;
+for (const f of files) {
+  const rel = relative(".", f).replace(/\\/g, "/");
+  if (rel === COPY) continue;
+  scanned++;
+  const ls = literals(readFileSync(f, "utf8"));
+  if (EXEMPT.has(rel)) {
+    const hits = ls.filter((l) => vocabSet.has(l.text));
+    exemptHits += hits.length;
+    continue;
+  }
+  const skip = SCOPED.get(rel);
+  for (const l of ls) if (vocabSet.has(l.text) && !(skip && skip.words.includes(l.text))) errors.push(`${rel}:${l.line}: «${l.text}» مكتوبة بيدها — استوردها من ${COPY}`);
+}
+
+console.log(`• المفردات: ${vocab.length} كلمة معرَّفة في ${COPY}؛ فُحص ${scanned} ملفًا؛ استثناء معلن: ${EXEMPT.size} (${exemptHits} إصابة)، واستثناء جزئي: ${SCOPED.size}؛ مخالفات: ${errors.length}`);
+for (const [p, why] of EXEMPT) console.log(`  - مستثنى: ${p} — ${why}`);
+for (const [p, v] of SCOPED) console.log(`  - مستثنى جزئيًا: ${p} — ${v.words.join("، ")} (${v.why})`);
+if (errors.length) {
+  console.error(`✗ المفردات: ${errors.length} كلمة قسم مكتوبة خارج ${COPY}`);
+  for (const e of errors) console.error("  - " + e);
+  process.exit(1);
+}

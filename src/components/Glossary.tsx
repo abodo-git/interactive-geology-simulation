@@ -1,9 +1,10 @@
+import { ALL, CAT } from "../data/copy.ts";
 import { useEffect, useMemo, useState } from "react";
 import { BookOpenText, Search, Quote } from "lucide-react";
 import { glossary } from "../data/content";
 import { PageHeader, Badge } from "./ui";
 
-const cats = ["الكل", "طبقات", "زلازل", "براكين", "صفائح", "كوارث", "صخور", "زمن"];
+const cats = [ALL, CAT.layers, CAT.quake, CAT.volcano, CAT.plates, CAT.history, CAT.rock, CAT.time];
 const catColor: Record<string, string> = { طبقات: "#fb923c", زلازل: "#ef4444", براكين: "#f97316", صفائح: "#38bdf8", كوارث: "#c084fc", صخور: "#a3e635", زمن: "#818cf8" };
 
 export default function Glossary() {
@@ -15,19 +16,19 @@ export default function Glossary() {
     } catch { /* لا شيء */ }
     return "";
   });
-  const [cat, setCat] = useState("الكل");
+  const [cat, setCat] = useState(ALL);
 
   // البحث الشامل يفتح المصطلح مباشرة
   useEffect(() => {
     const onFind = (e: Event) => {
       const term = (e as CustomEvent<string>).detail;
-      if (typeof term === "string") { setCat("الكل"); setQ(term); }
+      if (typeof term === "string") { setCat(ALL); setQ(term); }
     };
     window.addEventListener("geo-glossary-search", onFind);
     return () => window.removeEventListener("geo-glossary-search", onFind);
   }, []);
   const list = useMemo(() => glossary.filter((t) =>
-    (cat === "الكل" || t.cat === cat) &&
+    (cat === ALL || t.cat === cat) &&
     (q.trim() === "" || t.t.includes(q) || t.d.includes(q) || t.ex.includes(q))), [q, cat]);
 
   return (

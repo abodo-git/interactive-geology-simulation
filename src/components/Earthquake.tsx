@@ -1,3 +1,4 @@
+import { SECTION } from "../data/copy.ts";
 import { quakeMaxMw } from "../data/content";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -894,7 +895,7 @@ export default function Earthquake() {
         </>
         ) : (
           <NoWebGL
-            title="محاكي الزلازل"
+            title={SECTION.quakeSim}
             items={[
               "كل درجة في مقياس العزم Mw تعني طاقة أكبر نحو 32 ضعفاً.",
               "الموجات P أسرع الموجات وتصل أولاً، والموجات السطحية هي الأكثر تدميراً للمباني.",

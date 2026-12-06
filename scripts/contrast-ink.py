@@ -10,7 +10,13 @@
 import json
 import sys
 
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:  # pragma: no cover
+    sys.exit(
+        "✗ بوّابة التباين تحتاج Pillow لتقرأ البكسل: python3 -m pip install pillow\n"
+        "  بلا Pillow لا تُقاس الصورة، ولا يُعدّ ذلك نجاحًا."
+    )
 
 
 def lum(px):

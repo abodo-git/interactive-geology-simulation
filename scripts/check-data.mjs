@@ -4,6 +4,7 @@ import {
   earthLayers, plates, boundaries, glossary, quiz, disasters,
   quakeSafety, volcanoSafety, aiLocalAnswers, boundaryTypeAr,
 } from "../src/data/content.ts";
+import { isEpicenterId } from "../src/data/seismic.ts";
 
 const errors = [];
 const warn = (m) => errors.push(m);
@@ -167,9 +168,11 @@ function buildSheet(questions) {
   return picks;
 }
 
-// كل سؤال يسمّي محاكاة موجودة فعلاً
+// كل سؤال يسمّي محاكاة موجودة فعلاً، وحالة موجودة فعلاً داخلها
 for (const q of quiz) {
-  if (q.sim && !MODULE_CAT[q.sim]) warn(`سؤال «${q.q}»: محاكاة غير معروفة «${q.sim}»`);
+  if (!q.sim) continue;
+  if (!MODULE_CAT[q.sim.page]) warn(`سؤال «${q.q}»: محاكاة غير معروفة «${q.sim.page}»`);
+  if (q.sim.epi && !isEpicenterId(q.sim.epi)) warn(`سؤال «${q.q}»: بؤرة غير معروفة «${q.sim.epi}» في رابط المحاكاة`);
 }
 
 console.log("توزيع الحروف في أوراق العمل:");

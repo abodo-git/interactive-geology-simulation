@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { EPICENTERS } from "../data/seismic";
 import { Radio, Play, RotateCcw, CheckCircle2, Lightbulb, Target, Waves } from "lucide-react";
 import { PageHeader, Panel, Badge } from "./ui";
 import { blip } from "../audio";
@@ -22,16 +23,6 @@ const STATIONS: Station[] = [
   { id: "ankara", name: "أنقرة", lat: 39.93, lon: 32.86, color: "#fbbf24" },
 ];
 
-const EPICENTERS = [
-  { name: "وسط البحر الأحمر", lat: 20.5, lon: 38.2 },
-  { name: "جنوب تركيا (فالق شرق الأناضول)", lat: 37.2, lon: 37.0 },
-  { name: "خليج عدن", lat: 12.4, lon: 45.0 },
-  { name: "شمال العراق", lat: 36.3, lon: 43.2 },
-  { name: "الصحراء الغربية بمصر", lat: 26.5, lon: 27.5 },
-  { name: "جنوب إيران (زاغروس)", lat: 29.5, lon: 52.0 },
-  { name: "وسط الجزيرة العربية", lat: 25.5, lon: 43.5 },
-  { name: "قبرص", lat: 35.0, lon: 33.0 },
-];
 
 function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number): number {
   const R = 6371;
@@ -46,7 +37,12 @@ function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number): num
 const TOLERANCE_KM = 40;
 
 export default function SeismicLab() {
-  const [epiIdx, setEpiIdx] = useState(0);
+  // رابط مباشر إلى بؤرة محددة: #/waves?epi=red-sea
+  const [epiIdx, setEpiIdx] = useState(() => {
+    const m = window.location.hash.match(/[?&]epi=([a-z-]+)/i);
+    const i = m ? EPICENTERS.findIndex((e) => e.id === m[1]) : -1;
+    return i >= 0 ? i : 0;
+  });
   const [radii, setRadii] = useState<number[]>(STATIONS.map(() => 900));
   const [checked, setChecked] = useState(false);
   const [solved, setSolved] = useState(false);

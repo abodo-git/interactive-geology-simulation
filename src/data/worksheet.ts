@@ -20,10 +20,12 @@ export function pageForCat(cat: string): PageId | undefined {
   return (Object.keys(MODULE_CAT) as PageId[]).find((p) => MODULE_CAT[p] === cat);
 }
 
-/** المحاكاة التي يفتحها السؤال: ما سمّاه السؤال نفسه، وإلا فئة الورقة */
-export function simFor(q: Question): PageId | undefined {
-  const named = q.sim as PageId | undefined;
-  return named ?? pageForCat(q.cat);
+/** المحاكاة التي يفتحها السؤال: ما سمّاه السؤال نفسه، وإلا فئة الورقة، ومعه حالة البؤرة إن وُجدت */
+export function simFor(q: Question): { page: PageId; hash: string } | undefined {
+  const page = (q.sim?.page as PageId | undefined) ?? pageForCat(q.cat);
+  if (!page) return undefined;
+  const query = q.sim?.epi ? `?epi=${q.sim.epi}` : "";
+  return { page, hash: `#/${page}${query}` };
 }
 
 export function questionsFor(page: PageId): Question[] {

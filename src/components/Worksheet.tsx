@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 import { NAV } from "../nav";
 import type { PageId } from "../nav";
-import { modulesWithQuestions, questionsFor, MODULE_CAT, buildSheet } from "../data/worksheet";
+import { modulesWithQuestions, questionsFor, MODULE_CAT, buildSheet, simFor } from "../data/worksheet";
 import { arCount, QUESTION_FORMS } from "../utils/ar";
 
 const LETTERS = ["أ", "ب", "ج", "د"];
@@ -134,10 +134,10 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
                       <span className="grid size-6 shrink-0 place-items-center rounded-full border border-neutral-900 text-[11px] font-black">{offset + i + 1}</span>
                       <p className={`${S.q} font-black leading-relaxed text-black`}>
                         {q.q}
-                        {q.sim && q.sim !== page && (
+                        {q.sim && q.sim.page !== page && (
                           <span className="ms-1 whitespace-nowrap text-[9.5px] font-bold text-neutral-500">
-                            (المحاكاة: {NAV.find((n) => n.id === q.sim)?.label} —{" "}
-                            <span dir="ltr" className="font-black text-neutral-700">{"#/" + q.sim}</span>)
+                            (المحاكاة: {NAV.find((n) => n.id === q.sim?.page)?.label} —{" "}
+                            <span dir="ltr" className="font-black text-neutral-700">{simFor(q)?.hash}</span>)
                           </span>
                         )}
                       </p>

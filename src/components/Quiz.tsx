@@ -149,6 +149,16 @@ export default function Quiz() {
                     <p className="mb-1 text-[12px] text-slate-400">إجابتك: <span className="text-red-300">{a.item.opts[a.picked]}</span></p>
                     <p className="mb-2 text-[12px] text-slate-300">الصحيحة: <span className="font-bold text-emerald-300">{a.item.opts[a.item.a]}</span></p>
                     <p className="rounded-xl bg-wave/[0.07] px-3 py-2 text-[12px] leading-relaxed text-slate-300">{a.item.q.why}</p>
+                    {(() => {
+                      const sp = simFor(a.item.q);
+                      if (!sp) return null;
+                      const lbl = NAV.find((n) => n.id === sp.page)?.label ?? "";
+                      return (
+                        <a href={sp.hash} className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-bold text-amber-300/90 hover:text-amber-200">
+                          شاهد ذلك في المحاكاة: {lbl} ↗
+                        </a>
+                      );
+                    })()}
                   </div>
                 ))}
               </div>
@@ -173,9 +183,9 @@ export default function Quiz() {
             {(() => {
               const sp = simFor(item.q);
               if (!sp) return null;
-              const lbl = NAV.find((n) => n.id === sp)?.label ?? "";
+              const lbl = NAV.find((n) => n.id === sp.page)?.label ?? "";
               return (
-                <a href={`#/${sp}`} className="ms-auto text-[11px] font-bold text-amber-300/80 hover:text-amber-200">
+                <a href={sp.hash} className="ms-auto text-[11px] font-bold text-amber-300/80 hover:text-amber-200">
                   جرّب المحاكاة: {lbl} ↗
                 </a>
               );

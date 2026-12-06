@@ -45,4 +45,20 @@ const expect = [0.002, 0.014, 0.039, 0.092, 0.18, 0.34, 0.65, 1.24];
 if (th.length !== expect.length) fail(`عدد نطاقات الشدة ${th.length} بدل ${expect.length}`);
 th.forEach((v, i) => { if (Math.abs(v - expect[i]) > 1e-9) fail(`عتبة الشدة ${i}: ${v} بدل ${expect[i]} g`); });
 
+// ===== 3) البركان: أس اللزوجة وجدول حجم VEI =====
+const vol = readFileSync("src/components/Volcano.tsx", "utf8");
+const exp = vol.match(/const VISC_EXP = (\d+);/);
+if (!exp) fail("لم أجد VISC_EXP في Volcano.tsx");
+const e = Number(exp[1]);
+// البازلت 10² Pa·s والريولايت يصل 10¹² — الأس 8 كان يترك السقف مرتبتين تحت المنشور
+if (e !== 10) fail(`أس اللزوجة ${e} بدل 10 — السقف سيكون 10^${2 + e} لا 10¹²`);
+if (Math.pow(10, 2 + e) !== 1e12) fail("سقف اللزوجة ليس 10¹²");
+
+// حدود حجم المقذوفات وفق Newhall & Self (1982) — كل درجة عشرة أضعاف تقريباً
+const ladder = [1e3, 1e4, 1e4, 1e6, 1e6, 1e7, 1e7, 1e8, 1e8, 1e9, 1e9, 1e10, 1e10, 1e11, 1e11, 1e12, 1e12, 1e13];
+const flat = [...vol.matchAll(/\{\s*lo: ([\d.e+]+), hi: ([\d.e+]+)\s*\}/g)].flatMap((m) => [Number(m[1]), Number(m[2])]);
+if (flat.length !== ladder.length) fail(`جدول VEI فيه ${flat.length} حداً بدل ${ladder.length}`);
+flat.forEach((v, i) => { if (v !== ladder[i]) fail(`حد VEI ${i}: ${v} بدل ${ladder[i]} م³`); });
+console.log(`✓ نموذج البركان سليم: اللزوجة 10²–10¹²، وجدول VEI ${flat.length / 2} درجة على مقياس Newhall & Self`);
+
 console.log(`✓ نموذج الزلزال سليم: معاملات ${a}/${b}/${c}/${d}، ${windows.length} نقطة مرجعية، ${th.length} عتبة شدة`);

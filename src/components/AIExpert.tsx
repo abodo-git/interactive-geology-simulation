@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  Sparkles, Send, X, Settings2, KeyRound, Bot, User, Trash2, Loader2, Eye, EyeOff,
+import { Send, X, Settings2, KeyRound, Bot, User, Trash2, Loader2, Eye, EyeOff,
   CheckCircle2, AlertTriangle, RefreshCw, ExternalLink, Wifi, ArrowRight, Info,
 } from "lucide-react";
 import { aiLocalAnswers, aiFallback } from "../data/content";
@@ -46,8 +45,9 @@ function localAnswer(q: string): string {
   return aiFallback;
 }
 
-export default function AIExpert() {
-  const [open, setOpen] = useState(false);
+// الحالة تُدار من الشريط السفلي: زرّ المساعد هناك، لا زرّ عائم فوق المحتوى.
+export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const setOpen = onOpenChange;
   const [tab, setTab] = useState<"chat" | "settings">("chat");
   const [key, setKey] = useState("");
   const [model, setModel] = useState("");
@@ -150,12 +150,6 @@ export default function AIExpert() {
 
   return (
     <>
-      <button onClick={() => { setOpen(!open); blip(660); }}
-        className="no-print fixed bottom-28 left-4 z-[60] grid size-14 cursor-pointer place-items-center rounded-2xl bg-magma text-[#131010] shadow-[0_14px_40px_-8px_rgba(249,115,22,.65)] transition-transform hover:scale-105 active:scale-95 md:bottom-6"
-        title="المستشار الجيولوجي الذكي">
-        <Sparkles className="size-6" />
-      </button>
-
       {open && (
         <div className="anim-fade-up fixed bottom-[9.5rem] left-3 z-[60] flex h-[590px] max-h-[calc(100vh-120px)] w-[min(420px,calc(100vw-24px))] flex-col overflow-hidden rounded-3xl glass shadow-2xl md:bottom-24">
           {/* الرأس */}

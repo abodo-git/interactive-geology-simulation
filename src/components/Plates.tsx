@@ -30,7 +30,14 @@ function makeLabel(text: string, color: string): THREE.Sprite {
   g.fillText(text, 256, 66);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  // depthTest: false — التسمية لوحة إعلانية على سطح كرة، وجزؤها الداخلي (نحو
+  // مركز القرص) يقع خلف السطح نفسه قرب الحدّ فيُقصّ عند محيط الكرة، لا عند
+  // حدّ القماش: «صفيحة المحيط الهادئ» قُرئت «يحة المحيط الهادئ»، وحدّها الداخلي
+  // 0% تغطية في ثلاث عرضات (label-ink.py). وهذا آمن فقط لأن حجب الوجه البعيد
+  // قائم قبلها في placeLabels: تسمية بلا depthTest وبلا cull كانت تُطبع فوق
+  // الوجه القريب من الخلف. لا تُزل أحدهما دون الآخر.
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
+  s.renderOrder = 998; // فوق السطح، وتحت حلقة الاختيار (999)
   s.scale.set(6.4, 1.6, 1);
   return s;
 }
@@ -257,8 +264,12 @@ export default function Plates() {
       const world = new THREE.Vector3().setFromMatrixPosition(sprite.matrixWorld);
       const v = world.clone().project(camera);
       const x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
-      const d = camera.position.distanceTo(world);
-      const px = H / (2 * Math.tan((camera.fov * Math.PI) / 180 / 2) * d);
+      // المسافة على محور النظر، لا المسافة المستقيمة: حجم الـsprite على الشاشة
+      // يعتمد على عمقه في فضاء الكاميرا. المسافة المستقيمة إلى تسمية قرب الحدّ
+      // أطول من عمقها بنحو 15%، فكان الصندوق المبلَّغ أصغر من المرسوم: قصّه
+      // الاختبار فقرأ حبّة سليمة مفتوحة، وقاس «داخل القماش» على صندوق مقصوص.
+      const depth = -world.clone().applyMatrix4(camera.matrixWorldInverse).z;
+      const px = H / (2 * Math.tan((camera.fov * Math.PI) / 180 / 2) * Math.max(depth, 0.001));
       const w = sprite.scale.x * px, h = sprite.scale.y * px;
       const m = 2;
       const inside = x - w / 2 >= m && x + w / 2 <= W - m && y - h / 2 >= m && y + h / 2 <= H - m;

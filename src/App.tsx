@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Volume2, VolumeX, Mountain, Loader2, Search, Maximize2, Minimize2, Printer, FileText, FileKey } from "lucide-react";
+import { Volume2, VolumeX, Mountain, Loader2, Search, Maximize2, Minimize2, Printer, FileText, FileKey, Sparkles } from "lucide-react";
 import { LAB_IDS, NAV, isPageId } from "./nav";
 import type { PageId } from "./nav";
 import Home from "./components/Home";
@@ -63,6 +63,7 @@ export default function App() {
   const [focus, setFocus] = useState(false);
   // الورقة تُقرأ من الهاش بعد التركيب لا أثناء الرسم: قراءة location داخل مُهيّئ الحالة تجعل الرسم غير نقي
   const [sheet, setSheet] = useState<{ page: PageId; withKey: boolean } | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
   useEffect(() => {
     // روابط مباشرة: #/worksheet/quake (ورقة الطالب) و#/worksheet/quake/key (مع المفتاح)
     const m = window.location.hash.match(/^#\/worksheet\/([a-z]+)(\/key)?/i);
@@ -197,7 +198,7 @@ export default function App() {
             );
           })}
         </div>
-        <div className="grid grid-cols-7 gap-0 border-t border-white/[0.06] px-0.5 pb-1.5 pt-1">
+        <div className="grid grid-cols-8 gap-0 border-t border-white/[0.06] px-0.5 pb-1.5 pt-1">
           {NAV.filter((n) => !LAB_IDS.includes(n.id)).map((n) => {
             const on = page === n.id;
             return (
@@ -218,6 +219,12 @@ export default function App() {
             {muted ? <VolumeX className="size-[18px] text-slate-400" aria-hidden="true" /> : <Volume2 className="size-[18px] text-ember" aria-hidden="true" />}
             <span className="text-[11px] font-bold leading-none text-slate-400">{muted ? "صامت" : "صوت"}</span>
           </button>
+          <button onClick={() => setAiOpen((v) => !v)} aria-label="المستشار الجيولوجي" aria-expanded={aiOpen}
+            className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1">
+            <Sparkles className="size-[18px] text-magma" aria-hidden="true" />
+            <span className="text-[11px] font-bold leading-none text-slate-400">المساعد</span>
+          </button>
+
         </div>
       </nav>
 
@@ -252,7 +259,7 @@ export default function App() {
       {tour && <Tour go={go} onClose={() => setTour(false)} />}
       {search && <GlobalSearch go={go} onClose={() => setSearch(false)} />}
       {sheet && <Worksheet module={sheet.page} withKey={sheet.withKey} onClose={() => setSheet(null)} />}
-      {!focus && <AIExpert />}
+      {!focus && <AIExpert open={aiOpen} onOpenChange={setAiOpen} />}
     </div>
   );
 }

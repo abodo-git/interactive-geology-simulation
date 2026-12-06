@@ -21,6 +21,12 @@
 //   LABELS_TAP_PLANT=1      يزحزح اللمسة 90 بكسل عن مركز الصفيحة؛ عندئذ يجب أن
 //                           تفشل البوّابة، لأن اسمًا آخر (أو لا اسم) يظهر في
 //                           اللوحة — وهذا يُثبت أن التأكيد حيّ لا زينة.
+//   LABELS_INK_PLANT=1      يحجب 40% من كل حبّة تسمية على الصورة — يجب أن تُفشل.
+//
+// الحبر: التسمية تُقصّ عند محيط الكرة لا عند حدّ القماش، لأن جزأها الداخلي يقع
+// خلف السطح قرب الحدّ. تُقاس تغطية حدّ الحبّة البرتقالي على الصورة الواحدة
+// (scripts/label-ink.py)، ومعه شاهدان في كل تشغيل: حبّة سليمة تُقرأ كاملة وحبّة
+// محجوبة تُقرأ مقصوصة. أداة لا ترى القصّ لا تشهد على سلامة شيء.
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
@@ -32,6 +38,7 @@ const PLANT = process.env.LABELS_PLANT === "1";
 const PLANT_OVERLAP = process.env.LABELS_OVERLAP_PLANT === "1";
 const PLANT_TAP = process.env.LABELS_TAP_PLANT === "1";
 const PLANT_LIMB = process.env.LABELS_LIMB_PLANT === "1";
+const PLANT_INK = process.env.LABELS_INK_PLANT === "1";
 const WIDE = [[1280, 800]];
 const NARROW = [[360, 780], [360, 640]];
 const MIN_DRAWN_WIDE = 4; // المقيس اليوم 6 عند 1280×800
@@ -134,6 +141,30 @@ for (const [w, h] of WIDE) {
     const names = new Set(d.labels.map((l) => l.name));
     const stray = d.anchors.filter((a) => !names.has(a.p.name));
     if (stray.length) fail(`${w}×${h}: ${stray.length} مرسى باسم لا يقابل اسم تسمية — مصدران للاسم`);
+    // ── حبر التسمية: القصّ عند محيط الكرة لا عند حدّ القماش ──────────────
+    const inkShot = `/tmp/labels-ink-${w}x${h}-${process.pid}.png`;
+    writeFileSync(inkShot, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
+    const inkMeta = `/tmp/labels-ink-${w}x${h}-${process.pid}.json`;
+    const dsf = await ev("devicePixelRatio");
+    writeFileSync(inkMeta, JSON.stringify({ cx: d.cx, cy: d.cy, dsf, cw: d.cw, ch: d.ch, labels: d.labels }));
+    const ink = JSON.parse(execFileSync("python3", [new URL("./label-ink.py", import.meta.url).pathname, inkShot, inkMeta], { encoding: "utf8" }));
+    if (ink.error) fail(`${w}×${h}: ${ink.error}`);
+    else {
+      // حكم مفقود إخفاق لا صمت: مقارنة undefined تُعطي NaN، وNaN لا تُفشل شرطًا
+      // فتمرّ البوّابة خضراء وهي لا ترى شيئًا. تُطالب الأداة برقم لكل تسمية ولكل شاهد.
+      const noVerdict = ink.labels.filter((l) => !Number.isFinite(l.worst));
+      if (noVerdict.length || !Number.isFinite(ink.floor) || !Number.isFinite(ink.controls?.clear) || !Number.isFinite(ink.controls?.occluded)) {
+        fail(`${w}×${h}: الأداة لم تُرجع حكمًا رقميًّا (تسميات ${ink.labels.length}، شاهد سليم ${ink.controls?.clear}، شاهد محجوب ${ink.controls?.occluded}) — لا يُقرأ الغياب نجاحًا`);
+      } else {
+        const c = ink.controls;
+        const cut = ink.labels.filter((l) => l.worst < ink.floor);
+        lines.push(`   ${w}×${h}: حبر ${ink.labels.length} تسمية — أدنى تغطية لضلع ${(Math.min(...ink.labels.map((l) => l.worst)) * 100).toFixed(0)}% (الحدّ ${ink.floor * 100}%) · شاهد سليم «${c.clear_name}» ${(c.clear * 100).toFixed(0)}% · شاهد محجوب ${(c.occluded * 100).toFixed(0)}%`);
+        if (cut.length) fail(`${w}×${h}: ${cut.length} تسمية مقصوصة — ضلع من حدّ حبّتها بلا حبر: ${cut.map((l) => `«${l.name}»: ${Object.entries(l.edges).filter(([, v]) => v < ink.floor).map(([k, v]) => `${k} ${(v * 100).toFixed(0)}%`).join("، ")}`).join(" · ")}`);
+        if (c.clear < ink.floor) fail(`${w}×${h}: الشاهد السليم قُرئ ${(c.clear * 100).toFixed(0)}% — الأداة لا ترى حبّة كاملة، فلا يصحّ حكمها على غيرها`);
+        if (c.occluded >= 0.5) fail(`${w}×${h}: الشاهد المحجوب قُرئ ${(c.occluded * 100).toFixed(0)}% — الأداة لا ترى القصّ`);
+        if (PLANT_INK && !cut.length) fail(`${w}×${h}: الإثبات السالب — محوتُ 40% من يسار كل حبّة ولم تُفشل البوّابة نفسها`);
+      }
+    }
   }
 }
 
@@ -209,5 +240,5 @@ if (failures.length) {
   process.exit(1);
 }
 lines.forEach((l) => console.log(l));
-console.log(`✓ التسميات واللمس: ${WIDE.length} شاشة واسعة بتسميات سليمة، و${NARROW.length} ضيّقة بلا تسميات عائمة وبلمسة تسمّي الصفيحة`);
+console.log(`✓ التسميات واللمس: ${WIDE.length} شاشة واسعة بتسميات سليمة كاملة الحبر، و${NARROW.length} ضيّقة بلا تسميات عائمة وبلمسة تسمّي الصفيحة`);
 process.exit(0);

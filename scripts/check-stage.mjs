@@ -377,7 +377,7 @@ for (const [sw, sh] of [[360, 780], [360, 600], [1120, 900], [1120, 700], [1440,
 // ويُعاد القياس بعد تمرير النصّ إلى وسط الشاشة، فإن بقي مغطًّى فهو مغطًّى.
 const ROUTES = ["#/layers", "#/volcano", "#/quake", "#/plates", "#/waves", "#/rock", "#/time", "#/quiz", "#/glossary", "#/history", "#/safety"];
 await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
-let covered = 0;
+let covered = 0, surfaced = 0;
 for (const route of ROUTES) {
   await send("Page.navigate", { url: BASE + route });
   await sleep(1800);
@@ -387,6 +387,9 @@ for (const route of ROUTES) {
       if (cs.position !== 'fixed') return false;
       const b = el.getBoundingClientRect();
       if (b.width < 20 || b.height < 20) return false;
+      // عنصر ثابت خارج الشاشة (رابط التخطّي يقف فوق الحدّ حتى يُركَّز عليه) لا
+      // يغطّي شيئًا مرئيًا؛ قيس وهو في موضعه فظهر يغطّي بطاقة مرّت فوقه.
+      if (b.bottom <= 0 || b.top >= innerHeight) return false;
       return !(b.width > innerWidth * 0.6 || b.height > innerHeight * 0.25);
     });
     const overlaps = (rect) => floats.some((f) => {
@@ -409,11 +412,88 @@ for (const route of ROUTES) {
       if (still) hits.push({ t: t.slice(0, 22), cls: (floats[0].className || '').toString().slice(0, 20) });
       void after;
     }
-    return JSON.stringify({ floats: floats.length, hits: hits.slice(0, 4), count: hits.length });
+    // السطح لا الحبر فقط: زرّ عائم فوق بطاقة يغطّي حدّها وزاويتها ويُقرأ عيب
+    // طبقات وإن لم يغطِّ حرفًا. البطاقة: عنصر في المحتوى له استدارة 8px أو أكثر
+    // وخلفية غير شفافة وحجم معتبر. المسرح الممتدّ استثناء مكتوب: لوحة تفاعلية
+    // تملأ العمود، فأي عنصر عائم فوقها يقع داخلها بالضرورة — ويُقاس وحده
+    // بالحبر لا بالسطح.
+    const isCard = (el) => {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.1) return false;
+      const b = el.getBoundingClientRect();
+      if (b.width < 100 || b.height < 40) return false;
+      const m = (cs.backgroundColor || '').match(/rgba?\(([^)]+)\)/);
+      if (!m) return false;
+      const parts = m[1].split(',').map((v) => parseFloat(v));
+      const alpha = parts.length > 3 ? parts[3] : 1;
+      const radius = parseFloat(cs.borderTopLeftRadius || '0');
+      return alpha > 0.05 && radius >= 8 && !el.classList.contains('lab-stage');
+    };
+    const cards = [...document.querySelectorAll('main *')].filter(isCard);
+    const surf = [];
+    for (const f of floats) {
+      const fb = f.getBoundingClientRect();
+      for (const c of cards) {
+        if (f.contains(c) || c.contains(f)) continue;
+        const cb = c.getBoundingClientRect();
+        const ox = Math.min(fb.right, cb.right) - Math.max(fb.left, cb.left);
+        const oy = Math.min(fb.bottom, cb.bottom) - Math.max(fb.top, cb.top);
+        if (ox > 4 && oy > 4) {
+          surf.push({ f: (f.getAttribute('aria-label') || f.getAttribute('title') || (f.className || '').toString()).slice(0, 28), c: (c.className || '').toString().slice(0, 26), ox: Math.round(ox), oy: Math.round(oy) });
+          break;
+        }
+      }
+    }
+    return JSON.stringify({ floats: floats.length, hits: hits.slice(0, 4), count: hits.length, surf: surf.slice(0, 3), surfCount: surf.length });
   })()`));
   if (r.count) { covered += r.count; fail(`على ${route}: ${r.count} نصًّا يبقى مغطًّى بعنصر عائم بعد تمريره إلى الوسط — ${r.hits.map((h) => `«${h.t}»`).join("، ")}`); }
+  if (r.surfCount) { surfaced += r.surfCount; fail(`على ${route}: ${r.surfCount} عنصرًا عائمًا فوق بطاقة — ${r.surf.map((h) => `${h.ox}×${h.oy}px فوق «${h.c}»`).join("، ")}`); }
 }
 if (!covered) ok(`لا نصّ يبقى مغطًّى بعنصر عائم على ${ROUTES.length} مسارًا عند 360 (تُستثنى الأشرطة اللاصقة والسفلية)`);
+if (!surfaced) ok(`لا عنصر عائم يغطّي سطح بطاقة على ${ROUTES.length} مسارًا عند 360 (المسرح الممتدّ يُقاس بالحبر وحده)`);
+
+// ── 11) شريط التنقّل السفلي: هدف اللمس وعدد أهداف الصفّ الثاني ──────────────
+// 44.5×44 يمرّ بـ0.5 بكسل، وهذا داخل خطأ القياس نفسه — فيُطبع الرقم بجانب الحدّ
+// ولا يُحوَّل إلى حكم منطقيّ صامت. ويُسمّى عدد الأهداف كي لا تمرّ أداة تاسعة
+// تُقرض عرض كل هدف بصمت: أداة تاسعة تعني صفًّا أطول أو تخطيطًا آخر، لا هدفًا أصغر.
+const ROW2_TARGETS = 8;   // المسجَّل بعد ضمّ «المساعد» إلى الصفّ الثاني
+const MIN_TARGET_PX = 44; // هدف لمس على شاشة تعمل باللمس
+await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
+await send("Page.navigate", { url: BASE + "#/home" });
+await sleep(1800);
+const bar = JSON.parse(await evaluate(`(() => {
+  const n = [...document.querySelectorAll('nav')].find((x) => (x.className || '').toString().includes('bottom-0') && x.getBoundingClientRect().height > 0);
+  if (!n) return JSON.stringify({ error: 'لا شريط تنقّل سفلي — لا هدف لمس يُقاس' });
+  const rows = [...n.children].filter((c) => (c.className || '').includes('grid-cols-'));
+  return JSON.stringify({
+    h: +n.getBoundingClientRect().height.toFixed(1),
+    rows: rows.map((r) => {
+      const cls = (r.className || '').split('grid-cols-')[1] || '';
+      return {
+        cols: cls.split(' ')[0] || '?',
+        targets: [...r.querySelectorAll('button')].map((b) => {
+          const q = b.getBoundingClientRect();
+          return { w: +q.width.toFixed(1), h: +q.height.toFixed(1), l: (b.getAttribute('aria-label') || 'بلا اسم').slice(0, 18) };
+        }),
+      };
+    }),
+  });
+})()`));
+if (bar.error) fail(bar.error);
+else {
+  const r2 = bar.rows[1];
+  if (!r2) fail(`الشريط السفلي ${bar.h}px بصفّ واحد — الصفّ الثاني (مرجع وأدوات) غائب`);
+  else {
+    const minW = Math.min(...r2.targets.map((x) => x.w));
+    const minH = Math.min(...r2.targets.map((x) => x.h));
+    ok(`الشريط السفلي ${bar.h}px · الصفّ الثاني ${r2.cols} خليّة و${r2.targets.length} هدفًا · أضيق هدف ${minW}×${minH} والحدّ ${MIN_TARGET_PX}×${MIN_TARGET_PX}`);
+    if (r2.targets.length !== ROW2_TARGETS) fail(`الصفّ الثاني فيه ${r2.targets.length} هدفًا والمسجَّل ${ROW2_TARGETS} — أداة زائدة تُقرض عرض كل هدف (أضيق هدف الآن ${minW}px على ${r2.cols} خليّة)؛ تريد صفًّا أطول أو تخطيطًا آخر، لا هدفًا أصغر`);
+    const small = r2.targets.filter((x) => x.w < MIN_TARGET_PX || x.h < MIN_TARGET_PX);
+    if (small.length) fail(`الصفّ الثاني: ${small.length} هدفًا تحت ${MIN_TARGET_PX}px — ${small.map((x) => `«${x.l}» ${x.w}×${x.h}`).join('، ')}`);
+  }
+  const r1 = bar.rows[0];
+  if (r1) ok(`الصفّ الأوّل ${r1.cols} خليّة و${r1.targets.length} هدفًا · أضيق هدف ${Math.min(...r1.targets.map((x) => x.w))}×${Math.min(...r1.targets.map((x) => x.h))}`);
+}
 
 // ── الخلاصة: كل ما فُحص، وكل ما أخفق ───────────────────────────────────────
 console.log(`\nفُحص ${checks.length + failures.length} شرطًا: ${checks.length} نجح، ${failures.length} أخفق.`);

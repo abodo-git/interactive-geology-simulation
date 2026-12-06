@@ -25,6 +25,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const FLOOR = 4.5;        // نصّ عادي
 const FLOOR_LARGE = 3.0;  // نصّ كبير: 24px، أو 18.66px وأسود
 const MIN_RUNS = 5;       // مسار ينتج أقل من هذا لم يُقس، فلا يُعدّ ناجحًا
+// للإثبات وحده: يعيد covered() إلى الاختبار باللمس وحده — النموذج الخاطئ الذي
+// اتّهم تسميات دورة الصخور. يُستعمل لإثبات أنّ فحص الحبر يرفض النموذج.
+const COVER_OLD = process.env.CONTRAST_COVER_OLD === "1";
 const DSF = 2;
 
 const ALL = ["layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
@@ -172,6 +175,7 @@ const collect = `(() => {
   };
   const covered = (el, r) => {
     const pts = [[r.x + r.width / 2, r.y + r.height / 2], [r.x + 2, r.y + r.height / 2], [r.x + r.width - 2, r.y + r.height / 2]];
+    if (${COVER_OLD}) return !pts.some(([x, y]) => { const h = document.elementFromPoint(x, y); return h && (h === el || el.contains(h) || h.contains(el)); });
     return !pts.some(([x, y]) => {
       const hit = document.elementFromPoint(x, y);
       if (!hit) return true;
@@ -183,7 +187,7 @@ const collect = `(() => {
     });
   };
   const out = [];
-  const skip = { clipped: 0, covered: 0, clippedTexts: [], coveredTexts: [] };
+  const skip = { clipped: 0, covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [] };
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n;
   while ((n = w.nextNode())) {
@@ -204,7 +208,7 @@ const collect = `(() => {
     const r = rs[0];
     if (r.top < 2 || r.left < 2 || r.bottom > innerHeight - 2 || r.right > innerWidth - 2) continue;
     if (clipped(el, r)) { skip.clipped++; if (skip.clippedTexts.length < 6) skip.clippedTexts.push(t.slice(0, 22)); continue; }
-    if (covered(el, r)) { skip.covered++; if (skip.coveredTexts.length < 6) skip.coveredTexts.push(t.slice(0, 22)); continue; }
+    if (covered(el, r)) { skip.covered++; if (skip.coveredTexts.length < 6) skip.coveredTexts.push(t.slice(0, 22)); if (skip.coveredBoxes.length < 24) { const c2 = getComputedStyle(el); skip.coveredBoxes.push({ t: t.slice(0, 26), x: Math.round(r.x), y: Math.round(r.y), w: Math.ceil(r.width), h: Math.ceil(r.height), color: c2.color, fs: parseFloat(c2.fontSize) || 0, fw: parseInt(c2.fontWeight, 10) || 400 }); } continue; }
     const cs = getComputedStyle(el);
     out.push({ t: t.slice(0, 26), x: Math.round(r.x), y: Math.round(r.y), w: Math.ceil(r.width), h: Math.ceil(r.height), color: cs.color, fs: parseFloat(cs.fontSize) || 0, fw: parseInt(cs.fontWeight, 10) || 400 });
   }
@@ -248,6 +252,20 @@ for (const route of ROUTES) {
   writeFileSync(png, Buffer.from(shotData, "base64"));
   const meta = `/tmp/contrast-${slug}-${VIEW.label}-${process.pid}.json`;
   writeFileSync(meta, JSON.stringify(parsed.items));
+
+  // الحكم النهائي من البكسل لا من النموذج: إذا قال covered() إنّ نصًّا مغطّى،
+  // يُقصّ صندوقه من الصورة نفسها ويُسأل: هل فيه حبر يُقرأ؟ الحبر الظاهر يعني
+  // أنّ النصّ مرئي وأنّ النموذج أخطأ. هذا الفحص كان سيكشف تسميات دورة الصخور
+  // بلا أن ينظر إنسان إلى إطار.
+  if (sk.coveredBoxes && sk.coveredBoxes.length) {
+    const cmeta = `/tmp/covered-${slug}-${VIEW.label}-${process.pid}.json`;
+    writeFileSync(cmeta, JSON.stringify(sk.coveredBoxes));
+    const cout = execFileSync("python3", [new URL("./contrast-ink.py", import.meta.url).pathname, png, cmeta, String(DSF), "3.0", "3.0"], { encoding: "utf8" });
+    const flat = new Set(JSON.parse(cout).bad.map((b) => b.t));
+    const visible = sk.coveredBoxes.filter((b) => !flat.has(b.t));
+    if (visible.length) failures.push(`${route}: covered() قال إنّ ${visible.length} نصًّا مغطّى والحبر ظاهر في صورته — النموذج خاطئ: «${visible.map((b) => b.t).slice(0, 4).join("، ")}»`);
+    else lines.push(`   الحبر يؤكّد: ${sk.coveredBoxes.length} صندوقًا مغطّى، لا حبر ظاهر في أيٍّ منها`);
+  }
 
   const out = execFileSync("python3", [new URL("./contrast-ink.py", import.meta.url).pathname, png, meta, String(DSF), String(FLOOR), String(FLOOR_LARGE)], { encoding: "utf8" });
   const res = JSON.parse(out);

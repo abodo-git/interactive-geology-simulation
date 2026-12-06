@@ -112,7 +112,7 @@ def silhouette(px, W, H, X, Y, bw, bh, trace=None, pill=None):
     def text_ink(p):
         # حبر النصّ: قنوات ≥190 وفرق بين أعلاها وأدناها ≤25 (أبيض الحبّة وضبابه).
         return min(p[:3]) >= 190 and (max(p[:3]) - min(p[:3])) <= 25
-    counts = {"border": 0, "text": 0, "invalid": 0}
+    counts = {"border": 0, "suspicious": 0}
     out, allv = {}, []
     for k, pts in sides.items():
         vals = []
@@ -129,12 +129,10 @@ def silhouette(px, W, H, X, Y, bw, bh, trace=None, pill=None):
             if not ring or casing is None or bg is None:
                 continue
             br = max(ring, key=lambda r: ratio(r, bg))
-            if text_ink(br) and text_ink(bg):
-                counts["invalid"] += 1
-                continue
-            if text_ink(br) or text_ink(bg):
-                counts["text"] += 1
-                continue
+            # التصنيف بالموقع: كل عيّنة تقع على مسار الحدّ المرسوم. اللون فحص سلامة
+            # فقط: زوج متقارب الإضاءة ومتعادل اللون يُعدّ «مشتبهًا» ويُطبع، ولا يُحذف.
+            if abs(lum(br) - lum(bg)) < 0.05 and text_ink(br) and text_ink(bg):
+                counts["suspicious"] += 1
             counts["border"] += 1
             best = max(ratio(br, bg), ratio(casing, bg))
             vals.append(best)

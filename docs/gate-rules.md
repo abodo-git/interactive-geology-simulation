@@ -428,3 +428,29 @@ is set by the samples over empty space, and over empty space the fill is invisib
 So the border number stays the identifying measurement, 2.72 at 180° stands as the real figure, and closing this item by
 pointing at the fill is not available. The remaining options are the two-tone construction, which needs a geometric
 classifier before it can be measured, or accepting 2.72 with this reasoning recorded.
+
+## Geometric sample classification, and the decision that is fixed before E is measured
+
+Colour was a proxy for position, and it broke the moment the border stopped being saturated. With pills sized to their
+text the text no longer crosses the border (text samples are 0 on every label), so position is unambiguous and can be the
+classifier:
+
+- Every sample sits on the pill's drawn border path by construction: the four sides are the pill's own `u0`, `u1`, `v0`,
+  `v1`, taken from the geometry the renderer used to draw it.
+- A sample is therefore a **border sample** by position. Nothing is removed from the number on colour grounds.
+- Colour is a **sanity check** only: a sample whose edge and ground pixels are within 0.05 luminance of each other and both
+  near-neutral is counted and printed as *suspicious*, and it stays in the number. Suspicious samples are how a reader sees
+  that something other than the stroke was under the sampler.
+
+Bar for E, stated before measuring: 180° from 2.72 to at least 3.0, the other three poses not below 3.0, no drop in
+text-against-fill. Fallback, also fixed before measuring: if E does not clear, 2.72 is accepted and the item closes —
+two-tone is the strongest construction available for a mid-tone ground, the label's legibility comes from text at 15.03,
+and a border at 2.72 against one ground at one pose out of four is not worth more of the night.
+
+## The build print must come from a clean dist
+
+Recording the print after the padding cut produced `1d06f52e0c0e9b39`, and a clean rebuild of the same source gives
+`1d4e423a33dd9283`. The difference is stale chunk files left in `dist` by the variant builds: the print digests every file
+under `dist`, so a leftover `Plates-*.js` from an experiment changes it. A print taken on a dirty `dist` is not a property
+of the source. Always `rm -rf dist` before the build whose print is recorded, and re-measure the three contrast stages on
+that print. Done here: `1d4e423a33dd9283`, 15 of 15 routes clean at 360x780, 4 of 4 in each wide shard.

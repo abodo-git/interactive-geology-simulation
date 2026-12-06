@@ -155,7 +155,6 @@ export default function SeismicLab() {
                       <input type="range" dir="ltr" className="geo-slider cool w-full" min={100} max={2500} step={10}
                         value={radii[i]} onChange={(e) => setRadius(i, Number(e.target.value))}
                         aria-label={`مسافة محطة ${r.station.name} بالكيلومتر`} aria-valuetext={`${radii[i]} كم`} />
-                      <p className="mt-1 text-center text-[13px] font-bold text-slate-300">{radii[i]} كم</p>
                       <div className="mt-1 flex items-center justify-between text-[13px] font-bold">
                         <span className="text-slate-300">{radii[i]} كم</span>
                         {checked && (

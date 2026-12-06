@@ -239,7 +239,7 @@ export default function EarthLayers() {
         )}
 
         {/* لوحة التحكم */}
-        <div className="absolute right-3 top-3 w-[270px] max-w-[calc(100%-24px)]">
+        <div className="absolute right-3 top-3 w-[270px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">
           <Panel title="غرفة التحكم" icon={Gauge}>
             <div className="space-y-4">
               <SliderRow label="مقياس التفكيك الطبقي" value={explode} display={`${Math.round(explode * 100)}%`}
@@ -265,7 +265,7 @@ export default function EarthLayers() {
 
         {/* بطاقة معلومات الطبقة */}
         {selected && (
-          <div key={selected.id} className="anim-fade-up absolute left-3 top-3 w-[290px] max-w-[calc(100%-24px)]">
+          <div key={selected.id} className="anim-fade-up absolute left-3 top-3 w-[290px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">
             <Panel className="border-white/[0.12]">
               <div className="mb-2 flex items-center gap-2">
                 <span className="size-4 rounded-full shrink-0" style={{ background: selected.color, boxShadow: `0 0 14px ${selected.color}` }} />
@@ -289,7 +289,7 @@ export default function EarthLayers() {
         )}
 
         {!selected && (
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
+          <div className="stage-hint absolute bottom-3 left-1/2 hidden -translate-x-1/2 md:block">
             <div className="scene-tag !px-3.5 !py-2 text-[12px]">
               <MousePointerClick className="size-4 text-magma" /> انقر على أي طبقة داخل النموذج لاستكشاف خصائصها
             </div>

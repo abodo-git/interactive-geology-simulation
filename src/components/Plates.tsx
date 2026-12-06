@@ -230,7 +230,7 @@ export default function Plates() {
 
   return (
     <div className="anim-page flex h-full flex-col">
-      <PageHeader icon={Globe2} title="الصفائح التكتونية والانجراف القاري" sub="كرة أرضية تفاعلية — انقر على أي موقع لاستكشاف الصفيحة وحركتها وسرعتها" accent="#38bdf8" />
+      <PageHeader icon={Globe2} title="الصفائح التكتونية والانجراف القاري" sub="كرة أرضية تفاعلية — انقر على أي موقع لاستكشاف الصفيحة وحركتها وسرعتها، والأسهم البرتقالية تُظهر اتجاه الحركة" accent="#38bdf8" />
       <div className="lab-stage relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#04060b]">
         {webgl ? (
           <div ref={mountRef} className="absolute inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" />
@@ -279,7 +279,7 @@ export default function Plates() {
           )}
         </div>
 
-        <div className="absolute bottom-3 right-3 left-3 sm:left-auto">
+        <div className="stage-hint absolute bottom-3 right-3 left-3 hidden sm:left-auto md:block">
           <div className="scene-tag !px-3.5 !py-2 text-[12px]">
             <Navigation2 className="size-4 text-ember" /> الأسهم البرتقالية تُظهر اتجاه حركة كل صفيحة وطولها يعبّر عن السرعة
           </div>

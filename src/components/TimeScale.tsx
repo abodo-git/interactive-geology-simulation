@@ -218,8 +218,8 @@ export default function TimeScale() {
             {/* شرائط الدهور والحقب والعصور */}
             <div className="space-y-1.5">
               {((zoom
-                ? [{ key: "eons", h: "h-9", label: "الدهر" }, { key: "eras", h: "h-8", label: "الحقبة" }, { key: "periods", h: "h-7", label: "العصر" }]
-                : [{ key: "eons", h: "h-9", label: "الدهر" }]
+                ? [{ key: "eons", h: "h-[46px]", label: "الدهر" }, { key: "eras", h: "h-[46px]", label: "الحقبة" }, { key: "periods", h: "h-[46px]", label: "العصر" }]
+                : [{ key: "eons", h: "h-[46px]", label: "الدهر" }]
               ) as { key: "eons" | "eras" | "periods"; h: string; label: string }[]).map((row) => (
                 <div key={row.key} className="flex items-center gap-2">
                   <span className="w-10 shrink-0 text-[10px] font-black text-slate-500">{row.label}</span>
@@ -231,7 +231,7 @@ export default function TimeScale() {
                           style={{ width: `${w}%`, background: `${u.color}${on ? "ff" : "cc"}`, boxShadow: on ? "inset 0 0 0 2px #fff" : undefined }}
                           className="group relative h-full cursor-pointer overflow-hidden border-s border-black/40 transition-all hover:brightness-125">
                           {w > 6 && (w / 100) * barPx >= 40 && (
-                            <span className="block truncate px-1 text-[9.5px] font-black text-white/95" style={{ direction: "rtl" }}>{u.name}</span>
+                            <span className="block truncate px-1 text-[9.5px] font-black leading-none text-white/95" style={{ direction: "rtl" }}>{u.name}</span>
                           )}
                         </button>
                       );

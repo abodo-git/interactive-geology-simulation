@@ -132,7 +132,7 @@ export default function CrossSection({
         </p>
       </div>
 
-      <svg viewBox={compact ? `${CX - 212} ${CY - 212} 424 424` : "0 0 1150 470"} className={compact ? "mx-auto w-full max-w-[340px]" : "w-full"} role="group" aria-label="مقطع نصفي لطبقات الأرض — خمس طبقات، كل واحدة قابلة للاختيار بلوحة المفاتيح">
+      <svg viewBox={compact ? `${CX - 212} ${CY - 212} 424 424` : "0 0 1150 470"} className={compact ? "mx-auto w-full" : "w-full"} style={compact ? { maxWidth: "min(100%, 48vh, 480px)" } : undefined} role="group" aria-label="مقطع نصفي لطبقات الأرض — خمس طبقات، كل واحدة قابلة للاختيار بلوحة المفاتيح">
         {/* خلفية القرص: يملأ الفراغ بين الأشرطة فيبقى القرص قرصًا لا حلقات */}
         <circle cx={CX} cy={CY} r={R_PX} fill="#0b0a09" />
         {[...bands].reverse().map(ring)}

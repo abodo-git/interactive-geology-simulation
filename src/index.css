@@ -195,6 +195,17 @@ canvas { display: block; }
 @media print {
   @page { margin: 12mm; }
 
+  /* مخطط الصخور: على الورق كانت عناوين العقد بيضاء على تعبئة باهتة (1.16–1.64:1)
+     وأسماء الصخور الملوّنة 1.5–2.7:1، أي دوائر بلا أسماء. تُبيَّض التعبئات
+     ويُسوَّد النص، كما تفعل بقية الأسطح الملوّنة في الطباعة. */
+  .rock-diagram circle[fill^="url("] { fill: #fff !important; stroke: #333 !important; stroke-width: 1.2 !important; }
+  .rock-diagram text { fill: #111 !important; }
+  .rock-diagram rect { fill: #fff !important; stroke: #666 !important; }
+  /* مسارات الحواف المرئية فقط: مسار منطقة اللمس عرضه 26px وبلا لون، وتلوينه
+     يرسم أشرطة رمادية سميكة فوق المخطط. */
+  .rock-diagram path[marker-end] { stroke: #555 !important; }
+  .rock-diagram path[stroke="transparent"] { stroke: transparent !important; }
+
   /* الوضع الداكن في الصفحة يجعل خلفية الورقة سوداء — نُلغيه للطباعة */
   :root, html { color-scheme: light !important; background: #fff !important; }
 

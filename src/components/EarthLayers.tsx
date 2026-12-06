@@ -240,7 +240,7 @@ export default function EarthLayers() {
 
         {/* لوحة التحكم */}
         <div className="absolute right-3 top-3 w-[270px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">
-          <Panel title="غرفة التحكم" icon={Gauge}>
+          <Panel title="غرفة التحكم" icon={Gauge} collapsible>
             <div className="space-y-4">
               <SliderRow label="مقياس التفكيك الطبقي" value={explode} display={`${Math.round(explode * 100)}%`}
                 min={0} max={1} step={0.01} onChange={setExplode} hint="وسّع الطبقات في الفضاء لرؤية بنيتها الداخلية" />

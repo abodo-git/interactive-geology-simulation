@@ -1,6 +1,7 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ChevronDown } from "lucide-react";
 
 export function PageHeader({ icon: Icon, title, sub, accent = "#f97316" }: { icon: LucideIcon; title: string; sub: string; accent?: string }) {
   return (
@@ -62,16 +63,32 @@ export function Seg<T extends string>({ options, value, onChange, blue = false }
   );
 }
 
-export function Panel({ title, children, className = "", icon: Icon }: { title?: string; children: ReactNode; className?: string; icon?: LucideIcon }) {
+export function Panel({ title, children, className = "", icon: Icon, collapsible = false, defaultOpen = true }: {
+  title?: string; children: ReactNode; className?: string; icon?: LucideIcon; collapsible?: boolean; defaultOpen?: boolean;
+}) {
+  // collapsible: رأس ثابت أعلى اللوحة عندما تكون اللوحة داخل حاوية تمرير.
+  // بدونه كان الرأس يتمرّر مع المحتوى فيُقصّ عنوان اللوحة، ويبقى على الجوال
+  // لا سبيل لطيّ لوحة تغطي معظم القماش.
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className={`glass rounded-2xl p-4 shadow-2xl ${className}`}>
-      {title && (
+    <div className={`glass rounded-2xl p-4 shadow-2xl ${collapsible && !open ? "pb-0" : ""} ${className}`}>
+      {title && (collapsible ? (
+        <div className={`sticky top-0 z-20 -mx-4 -mt-4 flex items-center gap-2 rounded-t-2xl border-b border-white/[0.07] bg-[#0b0e14]/97 px-4 py-2.5 backdrop-blur ${open ? "mb-3" : "mb-0"}`}>
+          {Icon && <Icon className="size-4 text-magma" />}
+          <h3 className="font-display text-[13px] font-black text-slate-100">{title}</h3>
+          <button onClick={() => setOpen((v) => !v)} aria-expanded={open}
+            aria-label={open ? `طيّ ${title}` : `فتح ${title}`}
+            className="ms-auto grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.06] text-slate-300 hover:bg-white/10 hover:text-white">
+            <ChevronDown className={`size-4 transition-transform ${open ? "" : "rotate-180"}`} aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
         <div className="mb-3 flex items-center gap-2 border-b border-white/[0.07] pb-2.5">
           {Icon && <Icon className="size-4 text-magma" />}
           <h3 className="font-display text-[13px] font-black text-slate-100">{title}</h3>
         </div>
-      )}
-      {children}
+      ))}
+      {(!collapsible || open) && children}
     </div>
   );
 }

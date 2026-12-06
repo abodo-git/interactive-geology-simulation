@@ -903,7 +903,7 @@ export default function Earthquake() {
         )}
 
         {/* لوحة التحكم */}
-        <div className="order-4 mx-3 mt-3 w-auto sm:order-none sm:absolute sm:right-3 sm:top-3 sm:mx-0 sm:mt-0 sm:w-[292px] sm:max-w-[calc(100%-24px)] sm:max-h-[calc(100%-24px)] sm:overflow-y-auto">
+        <div className="order-4 mx-3 mt-3 w-auto sm:order-none sm:absolute sm:right-3 sm:top-3 sm:bottom-20 sm:mx-0 sm:mt-0 sm:w-[292px] sm:max-w-[calc(100%-24px)] sm:overflow-y-auto">
           <Panel title="غرفة التحكم الزلزالي" icon={Gauge}>
             <div className="flex flex-col gap-3">
               <div>

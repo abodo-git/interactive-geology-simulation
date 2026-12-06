@@ -196,7 +196,7 @@ export default function App() {
             </button>
           );
         })}
-        <button onClick={toggleMute} aria-label={muted ? "تشغيل الصوت" : "كتم الصوت"} aria-pressed={!muted} className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400">
+        <button onClick={toggleMute} aria-label={muted ? "تشغيل الصوت" : "كتم الصوت"} aria-pressed={!muted} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400">
           {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4 text-ember" />}
         </button>
       </nav>

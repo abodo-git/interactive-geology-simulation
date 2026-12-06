@@ -70,11 +70,23 @@ body::after {
 .btn-danger:hover { background: #ef4444; }
 
 /* ---------- Range sliders ---------- */
+/* صندوق المنزلق 44 بكسل لمساً بالإبهام، والمسار المرئي يبقى 8 بكسل.
+   الإبهام وحده كان 22 بكسل داخل صندوق 8، أي أن اللمس كان يحتاج دقة جرّاح. */
 input[type="range"].geo-slider {
   -webkit-appearance: none; appearance: none;
-  width: 100%; height: 8px; border-radius: 99px;
-  background: #232838;
+  width: 100%; height: 44px;
+  background: transparent;
   outline: none; cursor: pointer;
+  border: 0;
+}
+input[type="range"].geo-slider::-webkit-slider-runnable-track {
+  height: 8px; border-radius: 99px;
+  background: #232838;
+  border: 1px solid rgba(255,255,255,.08);
+}
+input[type="range"].geo-slider::-moz-range-track {
+  height: 8px; border-radius: 99px;
+  background: #232838;
   border: 1px solid rgba(255,255,255,.08);
 }
 input[type="range"].geo-slider::-webkit-slider-thumb {
@@ -95,6 +107,13 @@ input[type="range"].geo-slider.cool::-webkit-slider-thumb { border-color: #38bdf
 input[type="range"].geo-slider.cool::-moz-range-thumb { border-color: #38bdf8; }
 input[type="range"].geo-slider.gold::-webkit-slider-thumb { border-color: #fbbf24; box-shadow: 0 2px 14px rgba(251,191,36,.5); }
 input[type="range"].geo-slider.gold::-moz-range-thumb { border-color: #fbbf24; }
+
+/* أهداف اللمس على الهاتف: كل عنصر تفاعلي 44 بكسل على الأقل في أقصر ضلع.
+   أزرار الرقائق (نوع الفالق، الطبقات، عصور الزمن) كانت 27–32 بكسل — تُلمس بالخطأ أو لا تُلمس. */
+@media (max-width: 640px) {
+  button, [role="button"], .btn { min-height: 44px; min-width: 44px; }
+  a[href]:not(.skip-link) { min-height: 44px; }
+}
 
 /* ---------- Animations ---------- */
 @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }

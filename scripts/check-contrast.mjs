@@ -15,7 +15,8 @@
 // الاستخدام: node scripts/check-contrast.mjs [route ...]
 // للتحقق من أن البوابة تستطيع الإخفاق: CONTRAST_NEGATIVE=1 node scripts/check-contrast.mjs
 import { spawn, execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { writeFileSync, readdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 const PORT_WEB = 5700 + Math.floor(Math.random() * 150);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
@@ -28,6 +29,16 @@ const MIN_RUNS = 5;       // مسار ينتج أقل من هذا لم يُقس�
 // للإثبات وحده: يعيد covered() إلى الاختبار باللمس وحده — النموذج الخاطئ الذي
 // اتّهم تسميات دورة الصخور. يُستعمل لإثبات أنّ فحص الحبر يرفض النموذج.
 const COVER_OLD = process.env.CONTRAST_COVER_OLD === "1";
+const distPrint = () => {
+  const files = [];
+  const walk = (dir) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) walk(p); else files.push(p); } };
+  try { walk("dist"); } catch { return null; }
+  const h = createHash("sha256");
+  for (const f of files.sort()) { h.update(f.replace(/^dist\//, "")); h.update(readFileSync(f)); }
+  return h.digest("hex").slice(0, 16);
+};
+const BUILD_PRINT = distPrint();
+console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"}`);
 const DSF = 2;
 
 const ALL = ["layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
@@ -79,6 +90,10 @@ const SKIP_BASELINE = Object.fromEntries(
 // عددًا يُطبع ولا يُقارن ليس بوابة، بل سطر في سجلّ. سُجّل ما رُصد اليوم لكل
 // مسار: يتذبذب بواحد بين تشغيلين (quiz 2↔3) لأن عدد العقد التي تبدأ داخل
 // الحاوية يعتمد على لحظة الاستقرار، فالخطّ هو أعلى ما رُصد والقفزة فوقه تُخفق.
+// أسئلة الاختبار وخياراته تُخلط في كل تشغيل (makeRun)، فعدد النصوص المقصوصة
+// يتغيّر مع ما اختير لا مع الزمن: 2 مرة و3 أخرى على الشجرة نفسها. خطّ أساس
+// عليه ذرّ قمار — أُخرجت المسارات الثلاثة وأُعلنت غير مقيسة.
+const CLIP_UNMEASURED = new Set(["quiz", "quiz@answered", "quiz@review"]);
 const CLIP_BASELINE = {
   "layers@360x780": 4, "volcano@360x780": 3, "quake@360x780": 4, "plates@360x780": 0,
   "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18, "quiz@360x780": 3,
@@ -244,9 +259,10 @@ for (const route of ROUTES) {
   if (base === undefined) failures.push(`${route}: لا خطّ أساس لعدد المتخطّى عند ${VIEW.label} — المقيس الآن ${sk.covered} مغطّى و${sk.clipped} مقصوص؛ سجّله صراحةً قبل أن يُعدّ مقيسًا`);
   else if (sk.covered > base) failures.push(`${route}: تخطّى ${sk.covered} نصًّا مغطّى والخطّ ${base} — قفزة في التخطّي: «${sk.coveredTexts.join("، ")}»`);
   const clipBase = CLIP_BASELINE[key];
-  if (clipBase === undefined) failures.push(`${route}: لا خطّ أساس للمقصوص عند ${VIEW.label} — المقيس ${sk.clipped}؛ سجّله صراحةً`);
+  if (CLIP_UNMEASURED.has(route)) { /* ترتيب عشوائي: يُطبع ولا يُبوَّب */ }
+  else if (clipBase === undefined) failures.push(`${route}: لا خطّ أساس للمقصوص عند ${VIEW.label} — المقيس ${sk.clipped}؛ سجّله صراحةً`);
   else if (sk.clipped > clipBase) failures.push(`${route}: تخطّى ${sk.clipped} نصًّا مقصوصًا والخطّ ${clipBase} — قفزة في القصّ: «${sk.clippedTexts.join("، ")}»`);
-  lines.push(`⤬ ${route}: تخطّى ${sk.covered} مغطّى (الخطّ ${base ?? "—"}) و${sk.clipped} مقصوص (الخطّ ${CLIP_BASELINE[key] ?? "—"})${sk.coveredTexts.length ? ` — مغطّى: «${sk.coveredTexts.slice(0, 3).join("، ")}»` : ""}`);
+  lines.push(`⤬ ${route}: تخطّى ${sk.covered} مغطّى (الخطّ ${base ?? "—"}) و${sk.clipped} مقصوص (${CLIP_UNMEASURED.has(route) ? "غير مقيس: ترتيب عشوائي" : `الخطّ ${CLIP_BASELINE[key] ?? "—"}`})${sk.coveredTexts.length ? ` — مغطّى: «${sk.coveredTexts.slice(0, 3).join("، ")}»` : ""}`);
   const slug = route.replace("@", "-");
   const png = `/tmp/contrast-${slug}-${VIEW.label}-${process.pid}.png`;
   writeFileSync(png, Buffer.from(shotData, "base64"));

@@ -1,6 +1,7 @@
 import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass, FileText, FileKey } from "lucide-react";
 import type { PageId } from "../App";
 import { questionsFor } from "../data/worksheet";
+import { quiz } from "../data/content";
 
 const modules: { id: PageId; icon: typeof Layers; title: string; desc: string; accent: string; tag: string }[] = [
   { id: "layers", icon: Layers, title: "طبقات الأرض", desc: "كرة مقطعة تكشف النواة والوشاح مع مقياس تفكيك طبقي وبيانات حرارية حية", accent: "#fb923c", tag: "محاكاة 3D" },
@@ -10,7 +11,7 @@ const modules: { id: PageId; icon: typeof Layers; title: string; desc: string; a
   { id: "waves", icon: Radio, title: "مختبر الموجات الزلزالية", desc: "ثلاث محطات رصد وفارق زمني بين P وS — حدّد موقع البؤرة بنفسك كما تفعل شبكات الرصد", accent: "#22d3ee", tag: "تمرين تفاعلي" },
   { id: "rock", icon: RefreshCw, title: "دورة الصخور", desc: "اضغط العمليات بنفسك: صهارة تتبلور، وجبل يتفتت، ورسوبيات تتحول — دورة لا تنتهي", accent: "#a78bfa", tag: "نموذج تفاعلي" },
   { id: "time", icon: Clock, title: "المقياس الزمني", desc: "4.6 مليار سنة في شريط واحد: تنقّل بين الدهور والعصور وشاهد ما كان يحدث", accent: "#38bdf8", tag: "خط زمني" },
-  { id: "quiz", icon: BrainCircuit, title: "اختبار المفاهيم", desc: "12 سؤالاً علمياً مع شرح فوري وتقييم ذكي لمستواك", accent: "#fbbf24", tag: "تقييم" },
+  { id: "quiz", icon: BrainCircuit, title: "اختبار المفاهيم", desc: `${quiz.length} سؤالاً علمياً مع شرح فوري وتقييم ذكي لمستواك`, accent: "#fbbf24", tag: "تقييم" },
   { id: "glossary", icon: BookOpenText, title: "الموسوعة الجيولوجية", desc: "أكثر من 20 مصطلحاً علمياً مع أمثلة واقعية وبحث فوري", accent: "#4ade80", tag: "مرجع" },
   { id: "history", icon: ScrollText, title: "الكوارث التاريخية", desc: "من فيزوف إلى توهوكو — قصص الكوارث الكبرى ودروسها", accent: "#c084fc", tag: "قصص" },
   { id: "safety", icon: ShieldCheck, title: "دليل السلامة", desc: "إجراءات مثبتة تنقذ الأرواح قبل وأثناء وبعد الزلازل والبراكين", accent: "#34d399", tag: "إرشاد" },

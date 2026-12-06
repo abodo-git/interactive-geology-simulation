@@ -79,7 +79,7 @@ def ratio(a, b):
 # فمقارنتهما بأخذ الأدنى بين الأضلاع تقارن مقدّرين مختلفين.
 # ضلع فوق سطح مُنقَّش يتذبذب، والعيّنة الواحدة قد تكون الداكنة
 # الوحيدة. يُطبع الوسيط والمئين الأدنى، والحدّ يقع تحت المئين لا تحت الوسيط.
-def silhouette(px, W, H, X, Y, bw, bh):
+def silhouette(px, W, H, X, Y, bw, bh, trace=None):
     """تباين حافّة الحبّة مع الخلفية خارجها: أقصى نسبة بين (الغلاف، الحدّ الملوّن) والخلفية."""
     sx, sy = bw / 512, bh / 128
     lx, ty = X - bw / 2, Y - bh / 2
@@ -116,7 +116,11 @@ def silhouette(px, W, H, X, Y, bw, bh):
                 casing = ring[0]
             if not ring or casing is None or bg is None:
                 continue
-            vals.append(max(max(ratio(r, bg) for r in ring), ratio(casing, bg)))
+            best = max(max(ratio(r, bg) for r in ring), ratio(casing, bg))
+            vals.append(best)
+            if trace is not None:
+                br = max(ring, key=lambda r: ratio(r, bg))
+                trace.append([round(best, 2), k, [dx, dy], list(br), list(bg)])
         if not vals:
             return None
         vals.sort()
@@ -181,8 +185,12 @@ def main():
         e = edges(px, W, H, X, Y, bw, bh, band)
         rec = {"name": l["name"], "edges": e, "worst": min(e.values())}
         if not plant:
-            sil = silhouette(px, W, H, X, Y, bw, bh)
+            tr = []
+            sil = silhouette(px, W, H, X, Y, bw, bh, tr)
             rec["silhouette"] = sil
+            # أسوأ أربع عيّنات بالبكسل نفسه: النسبة والضلع والاتجاه ولون الحافّة ولون الخلفية.
+            # بلا هذا، رقم 1.06 لا يقول هل قُرئ على حدّ الحبّة أم على شيء آخر قريب منه.
+            rec["sil_low"] = sorted(tr)[:4] if tr else []
             rec["sil_p10_min"] = min(v["p10"] for v in sil.values()) if sil else None
             rec["sil_median_min"] = min(v["median"] for v in sil.values()) if sil else None
             rec["text_vs_fill"] = text_vs_fill(px, W, H, X, Y, bw, bh)

@@ -221,3 +221,27 @@ and the gate was reading before the scene mounted. Two things changed, neither o
 - `volcano`'s named count wobbles between 1 and 3 across runs (transient group nodes while the scene settles), so its
   expectation is the stable floor 1, not the 3 a lucky run prints. Expecting 3 made the gate red on a healthy page.
 - Side effect worth having: the whole stage went from ~90 s to 7-8 s, because the fixed sleeps were the cost.
+
+## The 180° silhouette sample is the pill's own text, not its border
+
+The silhouette metric now prints, for the default pose and for the worst pose, the four lowest samples with the label, the
+side, the offset, the edge colour and the background colour. First reading at 180°:
+
+```
+1280×800 @180°: أسوأ عيّنة «الصفيحة الهندية الأسترالية» 1.02:1 على right 1/0
+   · حافّة rgb(221,223,224) · خلفية rgb(220,221,222)
+```
+
+Both colours are light grey. The pill in that same frame has an orange border and white text (#f1f5f9) over dark space, so
+the sampled pair is the pill's own text and its anti-aliased edge, not the border and not the ocean. The sampler's right
+side lands on a glyph, and the "background" twelve units further out is more glyph.
+
+That kills the earlier reading, which I had recorded as fact: the 1.06 at 180° was called "the pill's edge over dark
+water". It was never the edge. Two stroke treatments (a light casing under the coloured border, then a 55 percent white
+overlay on the border) left the number at exactly 1.06 because the sample is not on the stroke at all. The A/B was
+measuring the same two text pixels three times.
+
+So: the worst-of-four silhouette number is not a statement about the border until the samples that set it are shown to
+land on the border. The next change is either to skip samples whose neighbourhood is text (a glyph behind the border is a
+text problem, already covered by the text-versus-fill check at 15.03) or to sample only offsets that the pill's own
+geometry leaves free. Until one of those is measured, 1.06 stays on the list as unidentified, not as a dark-water defect.

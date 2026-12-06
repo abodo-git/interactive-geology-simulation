@@ -209,6 +209,12 @@ for (const [w, h] of WIDE) {
           else {
             const lo = Math.min(...sil), md = Math.min(...med);
             for (const l of ink.labels) lines.push(`      ${l.name}: ${Object.entries(l.silhouette).map(([k, v]) => `${k} p10 ${v.p10}/med ${v.median}${v.under ? ` (تحت الحدّ ${v.under}/${v.n})` : ""}`).join(" · ")}`);
+            // أسوأ تسمية: تُسمّى عيّناتها الأربع الدنيا بالبكسل (النسبة، الضلع، الاتجاه، لون الحافّة، لون الخلفية)
+            // حتى يُعرف على ماذا قُرئ الرقم. رقم لا يُعرف موضعه لا يُصلَح.
+            {
+              const wl = ink.labels.reduce((a, b) => (a.sil_p10_min <= b.sil_p10_min ? a : b));
+              for (const s of (wl.sil_low || [])) lines.push(`      أسوأ عيّنة «${wl.name}»: ${s[0]}:1 على ${s[1]} ${s[2][0]}/${s[2][1]} · حافّة rgb(${s[3].join(",")}) · خلفية rgb(${s[4].join(",")})`);
+            }
             // الفرق بين المقدّرين على الإطار نفسه: الحدّ 3:1 من WCAG ولا يُغيَّر بتغيير عدد
             // العيّنات، لكن الرقم المقيس يتغيّر. يُطبع الرقمان والفرق حتى لا يمرّ تغيير
             // المقدّر كأنه تغيير في البناء.
@@ -291,7 +297,8 @@ for (const [w, h] of WIDE) {
     const min = Math.min(...scored.map((l) => l.sil_p10_min));
     const med = Math.min(...scored.map((l) => l.sil_median_min));
     const tf = Math.min(...scored.map((l) => l.text_vs_fill));
-    per.push({ deg, pose, min, med, tf, truncated });
+    const wl = scored.reduce((a, b) => (a.sil_p10_min <= b.sil_p10_min ? a : b));
+    per.push({ deg, pose, min, med, tf, truncated, wl });
     const off = pose === null ? 999 : Math.abs(((pose - deg + 540) % 360) - 180);
     if (!(off <= 5)) fail(`${w}×${h}: الوضعية المطلوبة ${deg}° والمتحقّقة ${pose}° — القياس على وضعية غير التي طُلبت`);
   }
@@ -300,6 +307,9 @@ for (const [w, h] of WIDE) {
   lines.push(`   ${w}×${h}: أربع وضعيات (زاوية مطلوبة→أدنى مئين عاشر على الحبّات السليمة): ${per.map((p) => `${p.deg}°→${p.min}`).join(" · ")}`);
   lines.push(`   ${w}×${h}: مقطوعة لكل وضعية: ${per.map((p) => `${p.deg}°→${p.truncated.length}`).join(" · ")}`);
   lines.push(`   ${w}×${h}: الأسوأ ${worst.min} عند ${worst.deg}° · الوسيط الأدنى ${worst.med} · النصّ/التعبئة ${worst.tf} · الحدّ 3 · الهامش ${(worst.min - 3).toFixed(2)}`);
+  // الرقم الأسوأ يُنسب إلى عيّنة بعينها: التسمية والضلع والاتجاه ولون الحافّة ولون
+  // الخلفية. رقم 1.06 بلا موضعه لا يُصلَح ولا يُنفى.
+  for (const s of (worst.wl?.sil_low || [])) lines.push(`   ${w}×${h} @${worst.deg}°: أسوأ عيّنة «${worst.wl.name}» ${s[0]}:1 على ${s[1]} ${s[2][0]}/${s[2][1]} · حافّة rgb(${s[3].join(",")}) · خلفية rgb(${s[4].join(",")})`);
   if (worst.min < 3) silhouette(`${w}×${h}: الأسوأ من أربع وضعيات ${worst.min} تحت 3:1 (عند ${worst.deg}°)`);
   const truncTotal = per.reduce((n, p) => n + p.truncated.length, 0);
   if (HIDE_PLANT && truncTotal === 0) fail(`${w}×${h}: الإثبات السالب — عطّلتُ قاعدة الإخفاء ولم تظهر حبّة مقطوعة`);

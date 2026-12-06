@@ -328,6 +328,27 @@ export default function Plates() {
     // متراكبتان غير مقروءتين، ولا يرى ذلك فحصُ الحدود ولا فحصُ التباين.
     // تُقبل التسمية الأكبر مساحةً أولًا (اسم الصفيحة الكبيرة أهمّ من نقطة
     // صغيرة فوقها)، وتُرفض التالية إن تقاطعت مع مقبولة.
+    // منطقة الاستبعاد: قرص الكرة المرئي + كل لوحة واجهة عائمة فوق القماش
+    // ([data-overlay-zone]). الحبّة تُخفى قبل أن يدخل أي جزء من حدّها المنطقة،
+    // وتبقى مخبوءة حتى تخرج منها بهامش HIDE_MARGIN بكسل. بلا الهامش ترفرف عند
+    // الحدّ مع كل درجة دوران، وتسمية ترمش أسوأ من تسمية مقطوعة.
+    const HIDE_MARGIN = 12;
+    const hideState = new Map<string, boolean>();
+    let zoneCache: { x: number; y: number; w: number; h: number }[] = [];
+    let zoneAt = -1e9;
+    const zonesNow = (t: number) => {
+      if (t - zoneAt < 500) return zoneCache;
+      zoneAt = t;
+      const cv = renderer.domElement.getBoundingClientRect();
+      const out: { x: number; y: number; w: number; h: number }[] = [];
+      document.querySelectorAll("[data-overlay-zone]").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) return;
+        out.push({ x: r.left - cv.left, y: r.top - cv.top, w: r.width, h: r.height });
+      });
+      zoneCache = out;
+      return out;
+    };
     const placeLabels = () => {
       // الهاتف: لا تسميات عائمة. القرص 302 بكسل في قماش 334، والتسمية 45–80
       // بكسل، فلا تدخل واحدة داخل الحدود إلا قرب المركز — والقياس أعطى صفرًا
@@ -337,7 +358,29 @@ export default function Plates() {
         return;
       }
       const boxes = labelSprites.map(({ name, sprite }) => ({ name, sprite, b: labelBox(sprite) }));
-      const cand = boxes.filter(({ b }) => b.inside && b.facing).sort((x, y) => y.b.w * y.b.h - x.b.w * x.b.h);
+      const zones = zonesNow(performance.now());
+      const noHide = (window as unknown as { __plateNoHide?: boolean }).__plateNoHide === true;
+      // داخل منطقة الاستبعاد؟ تُقاس الزوايا الأربع، ويُضاف الهامش للحبّة المخبوءة
+      // وحدها: تُخفى عند التلامس وتعود بعد أن تخرج بهامش كامل.
+      // الحدّ ليس قاطعًا: الـsprite مستوٍ، فجزؤه الذي يتجاوز محيط الكرة يُرسم على
+      // الفضاء ولا يُقطع. القاطع الوحيد المقيس هو لوحة واجهة فوق القماش، فمنطقة
+      // الاستبعاد هي مستطيلات اللوحات وحدها. (قيس ذلك: كل تسمية تجاوزت القرص كانت
+      // مرسومة كاملة، وإخفاؤها أعطى صفر تسميات عند 90°.)
+      const enters = (b: { x: number; y: number; w: number; h: number }, shrink: number) => {
+        const hw = Math.max(1, b.w / 2 - shrink), hh = Math.max(1, b.h / 2 - shrink);
+        for (const z of zones) {
+          if (Math.min(z.x + z.w, b.x + hw) - Math.max(z.x, b.x - hw) > 0 &&
+              Math.min(z.y + z.h, b.y + hh) - Math.max(z.y, b.y - hh) > 0) return true;
+        }
+        return false;
+      };
+      const blocked = (name: string, b: { x: number; y: number; w: number; h: number }) => {
+        const was = hideState.get(name) === true;
+        const hit = !noHide && enters(b, was ? HIDE_MARGIN : 0);
+        hideState.set(name, hit);
+        return hit;
+      };
+      const cand = boxes.filter(({ name, b }) => b.inside && b.facing && !blocked(name, b)).sort((x, y) => y.b.w * y.b.h - x.b.w * x.b.h);
       const kept: { x: number; y: number; w: number; h: number }[] = [];
       for (const c of boxes) c.sprite.visible = false;
       for (const c of cand) {
@@ -422,7 +465,7 @@ export default function Plates() {
           />
         )}
 
-        <div className="w-full shrink-0 space-y-1 border-t border-white/[0.06] p-1 md:space-y-3 md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[270px] md:max-w-[calc(100%-24px)] max-h-[calc(100%-190px)] overflow-y-auto md:max-h-[calc(100%-24px)] md:border-0 md:p-0">
+        <div data-overlay-zone className="w-full shrink-0 space-y-1 border-t border-white/[0.06] p-1 md:space-y-3 md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[270px] md:max-w-[calc(100%-24px)] max-h-[calc(100%-190px)] overflow-y-auto md:max-h-[calc(100%-24px)] md:border-0 md:p-0">
           <div className="flex gap-2">
             <button className={`btn flex-1 !py-1.5 text-[13px] ${spin ? "btn-primary" : "btn-ghost"}`} onClick={() => setSpin(!spin)}>
               <RotateCw className="size-4" /> دوران

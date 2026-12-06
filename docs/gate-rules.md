@@ -177,3 +177,17 @@ First measurement on the shipping build (index-B3rpxNK4, 1280x800):
   of one side sits on water of the same luminance. The dark-water case, measured at a pose that exposes it.
 - truncated: one at 90 degrees, "الصفيحة العربية", 73 percent of its border. Blocking.
 - hidden: one at 270 degrees, "صفيحة أمريكا الشمالية". Correct.
+
+## Pill exclusion zone: overlay panels only, with hysteresis (2026-12-06)
+The truncated pill at 90 degrees was cut by the legend panel drawn over the canvas, not by the limb. A sprite is a flat
+quad: the part of it that extends past the globe's silhouette is drawn over space and is not cut, so the limb is not a
+cutter. That was measured, not assumed: with a disc test added, every pose lost its labels (5 to 0 at 90 degrees) while
+every one of those pills was fully drawn.
+So the exclusion zone is the set of overlay rectangles marked `data-overlay-zone` (the plates legend panel). A pill
+hides as soon as any part of its box enters a rectangle, and stays hidden until it is clear by HIDE_MARGIN = 12 px.
+Without the margin it would toggle in and out at the panel edge, and a blinking label is worse than a cut one.
+The gate counts visibility toggles per label over a full turn at 15-degree steps (24 samples) and fails above 2. First
+run: maximum 2 toggles, on "صفيحة كوكوس", right at the limit.
+Plant `LABELS_HIDE_PLANT=1` sets `window.__plateNoHide`, which disables the rule; the gate must then report a truncated
+pill and name it. It does: "1280×800 @90°: 1 حبّة مرئية ومقطوعة — «الصفيحة العربية» 73% من حدّها".
+With the rule on: truncated 0 at all four poses, 6 labels drawn at the default pose, ink coverage 100 percent.

@@ -63,6 +63,9 @@ const silhouette = (m) => (SILHOUETTE_BLOCKING ? fail : soft)(m);
 // autoRotate). مع وضعية مثبّتة ومُتحقَّق منها رقميًّا لم يعد لازمًا: التحقّق من
 // المُدخل أرخص وأقوى. يبقى خلف راية لمن يحتاجه.
 const CAPTURE_DIFF = process.env.LABELS_CAPTURE_DIFF === "1";
+// إثبات سالب لقاعدة الإخفاء: __plateNoHide يعطّل الإخفاء، فيجب أن تظهر حبّة
+// مقطوعة ويُفشل الفحص باسمها. نبات لا يعضّ إخفاقٌ في نفسه.
+const HIDE_PLANT = process.env.LABELS_HIDE_PLANT === "1";
 const measureInk = async (d, tag, w, h, prev) => {
   const shot = `/tmp/labels-ink-${w}x${h}-${process.pid}-${tag}.png`;
   writeFileSync(shot, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
@@ -262,6 +265,7 @@ for (const [w, h] of WIDE) {
 const POSES = [0, 90, 180, 270];
 for (const [w, h] of WIDE) {
   await open(w, h);
+  if (HIDE_PLANT) await ev("window.__plateNoHide = true");
   const hasHook = await ev("typeof window.__plateSetPose === 'function'");
   if (!hasHook) { fail(`${w}×${h}: لا خطّاف وضعية — لا يمكن تثبيت زاوية القياس`); continue; }
   const per = [];
@@ -297,6 +301,25 @@ for (const [w, h] of WIDE) {
   lines.push(`   ${w}×${h}: مقطوعة لكل وضعية: ${per.map((p) => `${p.deg}°→${p.truncated.length}`).join(" · ")}`);
   lines.push(`   ${w}×${h}: الأسوأ ${worst.min} عند ${worst.deg}° · الوسيط الأدنى ${worst.med} · النصّ/التعبئة ${worst.tf} · الحدّ 3 · الهامش ${(worst.min - 3).toFixed(2)}`);
   if (worst.min < 3) silhouette(`${w}×${h}: الأسوأ من أربع وضعيات ${worst.min} تحت 3:1 (عند ${worst.deg}°)`);
+  const truncTotal = per.reduce((n, p) => n + p.truncated.length, 0);
+  if (HIDE_PLANT && truncTotal === 0) fail(`${w}×${h}: الإثبات السالب — عطّلتُ قاعدة الإخفاء ولم تظهر حبّة مقطوعة`);
+
+  // الرفرفة: تسمية ترمش عند حدّ المنطقة أسوأ من تسمية مقطوعة. دورة كاملة على
+  // 15 درجة، ويُعدّ لكل تسمية كم مرة تغيّر ظهورها. أكثر من تبديلين = الهامش صغير.
+  const toggles = new Map();
+  let prevVis = null;
+  for (let deg = 0; deg < 360; deg += 15) {
+    await ev(`window.__plateSetPose(${deg})`);
+    await sleep(90);
+    const vis = JSON.parse(await ev(`JSON.stringify(window.__plateLabels().map((l) => [l.name, !!l.visible]))`));
+    const cur = new Map(vis);
+    if (prevVis) for (const [n, v] of cur) if (prevVis.has(n) && prevVis.get(n) !== v) toggles.set(n, (toggles.get(n) || 0) + 1);
+    prevVis = cur;
+  }
+  const maxTog = Math.max(0, ...toggles.values());
+  const worstTog = [...toggles.entries()].sort((a, b) => b[1] - a[1])[0];
+  lines.push(`   ${w}×${h}: رفرفة على دورة كاملة (24 زاوية): أقصى تبديل لتسمية ${maxTog}${worstTog ? ` («${worstTog[0]}»)` : ""} · الهامش 12px · الحدّ تبديلان`);
+  if (maxTog > 2) fail(`${w}×${h}: تسمية ترمش ${maxTog} مرات في دورة — الهامش 12px صغير`);
 }
 
 // ── الشاشات الضيّقة: لا تسميات، واللمس يسمّي الصفيحة ──────────────────────

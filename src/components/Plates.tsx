@@ -21,9 +21,9 @@ function llToVec(lat: number, lon: number, r: number): THREE.Vector3 {
 // PILL_MAX يُشتقّ من أصغر فراغ بين تسميتين في الوضعيات الأربع (يُطبع في البوّابة)،
 // لأن الحبّة التي تدخل في القماش وتصطدم بجارتها لا تزال مكسورة. الحجم لا يُصغَّر
 // إلا فوق السقف، وحينها يُطبع الحجم الذي نزل إليه.
-const PILL_PAD = 28;
+const PILL_PAD = 12;
 const PILL_MIN = 240;
-const PILL_MAX = 440;
+const PILL_MAX = 508;
 function makeLabel(text: string, color: string): THREE.Sprite {
   const c = document.createElement("canvas");
   c.width = 512; c.height = 128;

@@ -350,3 +350,19 @@ four poses.
 
 The fitted pills change the built output, so the contrast skip baselines no longer describe the shipping build: the dist
 print is now 8d115b217d4a0282 and the recorded baseline was 6c0ca60a9ed542ed. Re-measure before recording the new one.
+
+## Padding was the cap problem, not the canvas
+
+The cap looked like a canvas limit: at 40 px the longest name needed about 535 units against a 512 canvas. Cutting the
+padding from 28 to 12 units a side removes it. Every label is now at 40 px with no shrinking, names unchanged, widest pill
+434.7 units, and the ink-inside-border assertion passes on every label at every pose:
+
+```
+الهادئ 420.9 · الشمالية 434.7 · الجنوبية 415.1 · نازكا 240.0 · كوكوس 298.0 · الكاريبي 295.6   (all at 40 px)
+```
+
+Minimum separation unchanged where it was already tight — 0° 34.5 (كوكوس × الكاريبي), 180° 43.3 (الأفريقية × العربية),
+90° 172.0, 270° 349.8 — because those pairs are short pills that did not grow. Widest pill on screen 225.9 px at 180°.
+
+Four poses: 0° 3.59 · 90° 3.64 · 180° 2.72 · 270° 6.60, worst 2.72 at 180°, truncated 0, text/fill 15.03. So the choice
+between a shorter name and a variable type size was never needed; it was padding.

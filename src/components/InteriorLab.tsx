@@ -22,7 +22,7 @@ const labelOf = (k: Key) => (k === "PS" ? "P و S" : k === "P" ? "P فقط" : k 
 
 export type Interior = { cmbDepth: number; icbDepth: number; solid: boolean };
 
-export default function InteriorLab(props: { interior?: Interior; onInterior?: (i: Interior) => void }) {
+export default function InteriorLab(props: { interior?: Interior; onInterior?: (i: Interior) => void; onRun?: () => void }) {
   const [local, setLocal] = useState<Interior>({ cmbDepth: 2891, icbDepth: 5150, solid: false });
   const interior = props.interior ?? local;
   const setInterior = props.onInterior ?? setLocal;
@@ -123,7 +123,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
               ))}
             </div>
           </div>
-          <button disabled={pred === null} onClick={() => setRan(true)}
+          <button disabled={pred === null} onClick={() => { setRan(true); props.onRun?.(); }}
             className={`btn w-full ${pred !== null ? "btn-primary" : "btn-ghost opacity-50 cursor-not-allowed"}`}>
             شغّل الزلزال
           </button>

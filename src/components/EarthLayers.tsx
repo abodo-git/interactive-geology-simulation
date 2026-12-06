@@ -25,6 +25,12 @@ export default function EarthLayers() {
   // الباطن الذي يبنيه الطالب في المختبر هو نفسه الذي تُرسم به الكرة — نموذج واحد لا نموذجان
   const [interior, setInterior] = useState<Interior>({ cmbDepth: 2891, icbDepth: 5150, solid: false });
   const controlsRef = useRef<OrbitControls | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  // الضغط على «شغّل» يجب أن يُظهر النتيجة: الحلقة على الكرة، والكرة قد تكون
+  // تحت حدّ الشاشة. مختبر يُشغَّل ولا يتغيّر شيء في العين معطوب في حجّته.
+  const showStage = useCallback(() => {
+    requestAnimationFrame(() => stageRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  }, []);
 
 
   const select = useCallback((layer: EarthLayer | null) => {
@@ -357,11 +363,9 @@ export default function EarthLayers() {
     <div className="anim-page flex h-full flex-col overflow-y-auto">
       <PageHeader icon={Layers} title="محاكاة طبقات الأرض" sub="كرة مقطوعة اسحبها للتدوير، ومقطع مسطّح بمقياسه الحقيقي — انقر أي طبقة لاستكشافها" />
 
-      <InteriorLab interior={interior} onInterior={setInterior} />
+      <InteriorLab interior={interior} onInterior={setInterior} onRun={showStage} />
 
-      <CrossSection selected={selected} onSelect={select} interior={interior} />
-
-      <div className="lab-stage relative min-h-[420px] flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a]">
+      <div ref={stageRef} className="lab-stage relative min-h-[420px] flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a]">
         {webgl ? (
           <>
           <div ref={mountRef} className="absolute inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" aria-describedby="viz-desc" />
@@ -437,6 +441,8 @@ export default function EarthLayers() {
         )}
 
       </div>
+
+      <CrossSection selected={selected} onSelect={select} interior={interior} />
     </div>
   );
 }

@@ -35,7 +35,7 @@ INSET = 0.15
 SIL_PLANT = os.environ.get("LABELS_SIL_PLANT") == "1"   # إزاحة عن طرفَي كل ضلع: الزوايا الدائرية ليست حدًّا مستقيمًا
 
 
-def edges(px, W, H, X, Y, bw, bh, band=None):
+def edges(px, W, H, X, Y, bw, bh, band=None, pill=None):
     def has(x, y):
         xi, yi = int(round(x)), int(round(y))
         for dy in range(-TOL, TOL + 1):
@@ -51,13 +51,17 @@ def edges(px, W, H, X, Y, bw, bh, band=None):
         return False
 
     lx, ty = X - bw / 2, Y - bh / 2
-    h0, h1 = 86 + 340 * INSET, 86 + 340 * (1 - INSET)
-    v0, v1 = 48 + 32 * INSET, 48 + 32 * (1 - INSET)
+    # الحدّ المرسوم يُقرأ من هندسة الحبّة نفسها (pill) لا من 64/448 ثابتة: الحبّة
+    # صارت بعرض نصّها، فثبات الرقم كان يقيس على حرف.
+    pu0, pu1 = (pill["u0"], pill["u1"]) if pill else (64.0, 448.0)
+    pv0, pv1 = (pill["v0"], pill["v1"]) if pill else (26.0, 102.0)
+    h0, h1 = (pu0 + 22) + (pu1 - pu0 - 44) * INSET, (pu0 + 22) + (pu1 - pu0 - 44) * (1 - INSET)
+    v0, v1 = (pv0 + 22) + (pv1 - pv0 - 44) * INSET, (pv0 + 22) + (pv1 - pv0 - 44) * (1 - INSET)
     segs = {
-        "top": [(lx + (h0 + (h1 - h0) * i / 59) / 512 * bw, ty + 26 / 128 * bh) for i in range(60)],
-        "bottom": [(lx + (h0 + (h1 - h0) * i / 59) / 512 * bw, ty + 102 / 128 * bh) for i in range(60)],
-        "left": [(lx + 64 / 512 * bw, ty + (v0 + (v1 - v0) * i / 15) / 128 * bh) for i in range(16)],
-        "right": [(lx + 448 / 512 * bw, ty + (v0 + (v1 - v0) * i / 15) / 128 * bh) for i in range(16)],
+        "top": [(lx + (h0 + (h1 - h0) * i / 59) / 512 * bw, ty + pv0 / 128 * bh) for i in range(60)],
+        "bottom": [(lx + (h0 + (h1 - h0) * i / 59) / 512 * bw, ty + pv1 / 128 * bh) for i in range(60)],
+        "left": [(lx + pu0 / 512 * bw, ty + (v0 + (v1 - v0) * i / 15) / 128 * bh) for i in range(16)],
+        "right": [(lx + pu1 / 512 * bw, ty + (v0 + (v1 - v0) * i / 15) / 128 * bh) for i in range(16)],
     }
     return {k: round(sum(1 for x, y in pts if has(x, y)) / len(pts), 3) for k, pts in segs.items()}
 
@@ -79,12 +83,16 @@ def ratio(a, b):
 # فمقارنتهما بأخذ الأدنى بين الأضلاع تقارن مقدّرين مختلفين.
 # ضلع فوق سطح مُنقَّش يتذبذب، والعيّنة الواحدة قد تكون الداكنة
 # الوحيدة. يُطبع الوسيط والمئين الأدنى، والحدّ يقع تحت المئين لا تحت الوسيط.
-def silhouette(px, W, H, X, Y, bw, bh, trace=None):
+def silhouette(px, W, H, X, Y, bw, bh, trace=None, pill=None):
     """تباين حافّة الحبّة مع الخلفية خارجها: أقصى نسبة بين (الغلاف، الحدّ الملوّن) والخلفية."""
     sx, sy = bw / 512, bh / 128
     lx, ty = X - bw / 2, Y - bh / 2
-    h0, h1 = 86 + 340 * INSET, 86 + 340 * (1 - INSET)
-    v0, v1 = 48 + 32 * INSET, 48 + 32 * (1 - INSET)
+    # الحدّ المرسوم يُقرأ من هندسة الحبّة نفسها (pill) لا من 64/448 ثابتة: الحبّة
+    # صارت بعرض نصّها، فثبات الرقم كان يقيس على حرف.
+    pu0, pu1 = (pill["u0"], pill["u1"]) if pill else (64.0, 448.0)
+    pv0, pv1 = (pill["v0"], pill["v1"]) if pill else (26.0, 102.0)
+    h0, h1 = (pu0 + 22) + (pu1 - pu0 - 44) * INSET, (pu0 + 22) + (pu1 - pu0 - 44) * (1 - INSET)
+    v0, v1 = (pv0 + 22) + (pv1 - pv0 - 44) * INSET, (pv0 + 22) + (pv1 - pv0 - 44) * (1 - INSET)
     def at(u, v):
         x, y = int(round(lx + u * sx)), int(round(ty + v * sy))
         return px[x, y] if 0 <= x < W and 0 <= y < H else None
@@ -96,10 +104,10 @@ def silhouette(px, W, H, X, Y, bw, bh, trace=None):
     # (60 عيّنة) وطباعة الفرق، فلا يُغيَّر الحدّ بلا رقم يبيّن ما غيّره تغيير المقدّر.
     N = int(os.environ.get("LABELS_SAMPLES", "0")) or max(60, int(round(max(h1 - h0, v1 - v0))) + 1)
     sides = {
-        "top": [((h0 + (h1 - h0) * i / (N - 1)), 26, 0, -1) for i in range(N)],
-        "bottom": [((h0 + (h1 - h0) * i / (N - 1)), 102, 0, 1) for i in range(N)],
-        "left": [(64, (v0 + (v1 - v0) * i / (N - 1)), -1, 0) for i in range(N)],
-        "right": [(448, (v0 + (v1 - v0) * i / (N - 1)), 1, 0) for i in range(N)],
+        "top": [((h0 + (h1 - h0) * i / (N - 1)), pv0, 0, -1) for i in range(N)],
+        "bottom": [((h0 + (h1 - h0) * i / (N - 1)), pv1, 0, 1) for i in range(N)],
+        "left": [(pu0, (v0 + (v1 - v0) * i / (N - 1)), -1, 0) for i in range(N)],
+        "right": [(pu1, (v0 + (v1 - v0) * i / (N - 1)), 1, 0) for i in range(N)],
     }
     def text_ink(p):
         # حبر النصّ: قنوات ≥190 وفرق بين أعلاها وأدناها ≤25 (أبيض الحبّة وضبابه).
@@ -144,6 +152,27 @@ def silhouette(px, W, H, X, Y, bw, bh, trace=None):
         }
         allv += vals
     return out, counts
+
+
+def text_extent(px, W, H, X, Y, bw, bh, pill):
+    """مدى حبر النصّ مقابل مدى الحبّة: النصّ يجب أن يجلس داخل حدّه، لا فوقه."""
+    sx, sy = bw / 512, bh / 128
+    lx, ty = X - bw / 2, Y - bh / 2
+    pu0, pu1 = pill["u0"], pill["u1"]
+    pv0, pv1 = pill["v0"], pill["v1"]
+    xs = []
+    for v in range(int(pv0 + 8), int(pv1 - 8) + 1, 2):
+        for u in range(int(pu0 - 30), int(pu1 + 30) + 1, 1):
+            x, y = int(round(lx + u * sx)), int(round(ty + v * sy))
+            if not (0 <= x < W and 0 <= y < H):
+                continue
+            c = px[x, y]
+            if min(c[:3]) >= 190 and (max(c[:3]) - min(c[:3])) <= 25:
+                xs.append(u)
+    if not xs:
+        return None
+    return {"ink0": round(min(xs), 1), "ink1": round(max(xs), 1), "pill0": round(pu0, 1), "pill1": round(pu1, 1),
+            "over": round(max(0.0, pu0 - min(xs), max(xs) - pu1), 1)}
 
 
 def text_vs_fill(px, W, H, X, Y, bw, bh):
@@ -193,11 +222,11 @@ def main():
             continue
         X, Y, bw, bh = box_of(l)
         band = (X - bw / 2 - 2, X - bw / 2 + bw * 0.40) if plant else None
-        e = edges(px, W, H, X, Y, bw, bh, band)
-        rec = {"name": l["name"], "edges": e, "worst": min(e.values())}
+        e = edges(px, W, H, X, Y, bw, bh, band, l.get("pill"))
+        rec = {"name": l["name"], "edges": e, "worst": min(e.values()), "pill": l.get("pill")}
         if not plant:
             tr = []
-            sil, counts = silhouette(px, W, H, X, Y, bw, bh, tr)
+            sil, counts = silhouette(px, W, H, X, Y, bw, bh, tr, l.get("pill"))
             rec["sil_counts"] = counts
             rec["silhouette"] = sil
             # أسوأ أربع عيّنات بالبكسل نفسه: النسبة والضلع والاتجاه ولون الحافّة ولون الخلفية.
@@ -206,6 +235,8 @@ def main():
             rec["sil_p10_min"] = min(v["p10"] for v in sil.values()) if sil else None
             rec["sil_median_min"] = min(v["median"] for v in sil.values()) if sil else None
             rec["text_vs_fill"] = text_vs_fill(px, W, H, X, Y, bw, bh)
+            if l.get("pill"):
+                rec["text_extent"] = text_extent(px, W, H, X, Y, bw, bh, l["pill"])
         labels.append(rec)
 
     if not labels:
@@ -216,7 +247,7 @@ def main():
     best = max(labels, key=lambda l: l["worst"])
     src = next(l for l in meta["labels"] if l["name"] == best["name"])
     X, Y, bw, bh = box_of(src)
-    occ = edges(px, W, H, X, Y, bw, bh, (X - bw / 2 - 2, X - bw / 2 + bw * 0.40))
+    occ = edges(px, W, H, X, Y, bw, bh, (X - bw / 2 - 2, X - bw / 2 + bw * 0.40), src.get("pill"))
 
     # فرق الالتقاطين: إن اختلف البكسل بين التقاطين على الصفحة نفسها، فالمقدّر يقيس
     # ضجيجَ الرَستَر لا التباين — يُطبع العدد ومكانه قبل أن يُحكم على البناء.

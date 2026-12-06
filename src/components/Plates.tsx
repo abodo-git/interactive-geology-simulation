@@ -15,18 +15,37 @@ function llToVec(lat: number, lon: number, r: number): THREE.Vector3 {
   const lam = (lon * Math.PI) / 180;
   return new THREE.Vector3(r * Math.cos(phi) * Math.cos(lam), r * Math.sin(phi), -r * Math.cos(phi) * Math.sin(lam));
 }
+// الحبّة تُقاس على نصّها: عرضها = عرض النصّ + حشوة، لا 384 ثابتة. الاسم الطويل
+// («الصفيحة الهندية الأسترالية») كان حبره يمتدّ 423 بكسل على حدّ 345 في إطار
+// 180°، أي نحو 20 بكسل خارج الحبّة من كل جانب. والتكبير لا يفتح بلا حدّ: سقف
+// PILL_MAX يُشتقّ من أصغر فراغ بين تسميتين في الوضعيات الأربع (يُطبع في البوّابة)،
+// لأن الحبّة التي تدخل في القماش وتصطدم بجارتها لا تزال مكسورة. الحجم لا يُصغَّر
+// إلا فوق السقف، وحينها يُطبع الحجم الذي نزل إليه.
+const PILL_PAD = 28;
+const PILL_MIN = 240;
+const PILL_MAX = 440;
 function makeLabel(text: string, color: string): THREE.Sprite {
   const c = document.createElement("canvas");
   c.width = 512; c.height = 128;
   const g = c.getContext("2d")!;
+  let size = 40;
+  g.font = `bold ${size}px Cairo, Tajawal, sans-serif`;
+  let tw = g.measureText(text).width;
+  let pw = Math.max(PILL_MIN, Math.min(PILL_MAX, tw + 2 * PILL_PAD));
+  while (size > 20 && tw + 2 * PILL_PAD > PILL_MAX) {
+    size -= 2;
+    g.font = `bold ${size}px Cairo, Tajawal, sans-serif`;
+    tw = g.measureText(text).width;
+    pw = Math.max(PILL_MIN, Math.min(PILL_MAX, tw + 2 * PILL_PAD));
+  }
+  const x0 = (512 - pw) / 2;
   g.fillStyle = "rgba(6,8,12,0.82)";
   g.beginPath();
-  g.roundRect(64, 26, 384, 76, 22);
+  g.roundRect(x0, 26, pw, 76, 22);
   g.fill();
   g.strokeStyle = color; g.lineWidth = 3;
-  g.beginPath(); g.roundRect(64, 26, 384, 76, 22); g.stroke();
+  g.beginPath(); g.roundRect(x0, 26, pw, 76, 22); g.stroke();
   g.fillStyle = "#f1f5f9";
-  g.font = "bold 40px Cairo, Tajawal, sans-serif";
   g.textAlign = "center"; g.textBaseline = "middle";
   g.fillText(text, 256, 66);
   const t = new THREE.CanvasTexture(c);
@@ -40,6 +59,9 @@ function makeLabel(text: string, color: string): THREE.Sprite {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
   s.renderOrder = 998; // فوق السطح، وتحت حلقة الاختيار (999)
   s.scale.set(6.4, 1.6, 1);
+  // هندسة الحبّة تُحمَل مع الـsprite: مقياس الحافّة يقيس على الحدّ المرسوم، لا على
+  // 64/448 ثابتة، وإلا قاس على حرف بعد أن صار الحدّ في موضع آخر.
+  s.userData.pill = { u0: x0, u1: x0 + pw, v0: 26, v1: 102, pw, size, tw };
   return s;
 }
 
@@ -284,7 +306,7 @@ export default function Plates() {
       const facing = world.clone().normalize().dot(camera.position.clone().sub(world)) > 0;
       return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), inside, facing };
     };
-    const labelBoxes = () => labelSprites.map(({ name, sprite }) => ({ name, ...labelBox(sprite), visible: sprite.visible }));
+    const labelBoxes = () => labelSprites.map(({ name, sprite }) => ({ name, ...labelBox(sprite), pill: sprite.userData.pill, visible: sprite.visible }));
     (window as unknown as { __plateLabels?: () => unknown }).__plateLabels = labelBoxes;
     // مراسي الصفيحة بالبكسل ونصف قطر الهدف: تقرأهما البوّابة لتلمس موضع
     // الصفيحة الحقيقي بدل تخمينه، ولتتحقّق أن الهدف ≥ 44 بكسل.

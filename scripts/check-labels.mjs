@@ -208,7 +208,7 @@ for (const [w, h] of WIDE) {
           if (!sil.every(num) || !med.every(num)) fail(`${w}×${h}: لم يُقَس تباين حافّة الحبّة لتسمية أو أكثر (غائب أو غير رقمي أو خارج المدى) — الغياب إخفاق`);
           else {
             const lo = Math.min(...sil), md = Math.min(...med);
-            for (const l of ink.labels) if (l.sil_counts) lines.push(`      عدّ العيّنات «${l.name}»: حدّ ${l.sil_counts.border} · نصّ ${l.sil_counts.text} · غير صالحة ${l.sil_counts.invalid}`);
+            for (const l of ink.labels) if (l.sil_counts) lines.push(`      عدّ العيّنات «${l.name}»: حدّ ${l.sil_counts.border} · نصّ ${l.sil_counts.text} · غير صالحة ${l.sil_counts.invalid} · عرض الحبّة ${l.pill?.pw ?? "?"} · حجم الخطّ ${l.pill?.size ?? "?"}`);
             for (const l of ink.labels) lines.push(`      ${l.name}: ${Object.entries(l.silhouette).map(([k, v]) => `${k} p10 ${v.p10}/med ${v.median}${v.under ? ` (تحت الحدّ ${v.under}/${v.n})` : ""}`).join(" · ")}`);
             // أسوأ تسمية: تُسمّى عيّناتها الأربع الدنيا بالبكسل (النسبة، الضلع، الاتجاه، لون الحافّة، لون الخلفية)
             // حتى يُعرف على ماذا قُرئ الرقم. رقم لا يُعرف موضعه لا يُصلَح.
@@ -226,6 +226,12 @@ for (const [w, h] of WIDE) {
             } catch { /* يُطبع الغياب أدناه */ }
             lines.push(`   ${w}×${h}: تباين الحافّة مع ما خلفها (كل الأضلاع، ${ink.labels[0].silhouette.top.n} عيّنة لكل ضلع): أدنى مئين عاشر ${lo} · أدنى وسيط ${md} · الحدّ ${ink.sil_floor} · الهامش ${(lo - ink.sil_floor).toFixed(2)}`);
             lines.push(`   ${w}×${h}: المقدّر القديم (60 عيّنة) على الإطار نفسه: ${old60 === null ? "لم يُقَس" : old60} · فرق المقدّرين ${old60 === null ? "?" : (old60 - lo).toFixed(2)} · الحدّ 3:1 من WCAG 1.4.11 لا يتغيّر بعدد العيّنات`);
+            // النصّ داخل حدّه: هذا هو الفحص الذي كان سيكشف النصّ الفائض قبل أن يُرى في صورة.
+            for (const l of ink.labels) {
+              const te = l.text_extent;
+              if (!te) { fail(`${w}×${h}: لم يُقَس مدى حبر «${l.name}» مقابل حدّه — الغياب إخفاق`); continue; }
+              if (te.over > 2) fail(`${w}×${h}: نصّ «${l.name}» خارج حبّته بـ${te.over} وحدة — الحبر ${te.ink0}..${te.ink1} والحدّ ${te.pill0}..${te.pill1}`);
+            }
             if (lo < ink.sil_floor) silhouette(`${w}×${h}: حافّة حبّة تسمية تحت ${ink.sil_floor}:1 مع خلفيتها عند المئين العاشر (${lo})`);
           }
           if (!tf.every(num)) fail(`${w}×${h}: لم يُقَس تباين نصّ التسمية مع تعبئتها لتسمية أو أكثر — الغياب إخفاق`);
@@ -298,6 +304,16 @@ for (const [w, h] of WIDE) {
     const min = Math.min(...scored.map((l) => l.sil_p10_min));
     const med = Math.min(...scored.map((l) => l.sil_median_min));
     const tf = Math.min(...scored.map((l) => l.text_vs_fill));
+    // أصغر فراغ بين حبّتين في هذه الوضعية: منه يُشتقّ سقف عرض الحبّة، لأن حبّة
+    // تدخل في القماش وتصطدم بجارتها لا تزال مكسورة.
+    const boxes = JSON.parse(await ev(`JSON.stringify(window.__plateLabels().filter((l) => l.visible && l.pill).map((l) => ({ n: l.name, x0: l.x - l.w / 2 + l.pill.u0 * l.w / 512, x1: l.x - l.w / 2 + l.pill.u1 * l.w / 512, y0: l.y - l.h / 2 + l.pill.v0 * l.h / 128, y1: l.y - l.h / 2 + l.pill.v1 * l.h / 128 })))`));
+    let gap = Infinity, pair = "";
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      const d = Math.max(Math.max(a.x0 - b.x1, b.x0 - a.x1), Math.max(a.y0 - b.y1, b.y0 - a.y1));
+      if (d < gap) { gap = d; pair = `${a.n}×${b.n}`; }
+    }
+    lines.push(`   ${w}×${h} @${deg}°: أصغر فراغ بين حبّتين ${Number.isFinite(gap) ? gap.toFixed(1) : "?"} بكسل (${pair}) · أعرض حبّة ${boxes.length ? Math.max(...boxes.map((b) => b.x1 - b.x0)).toFixed(1) : "?"} بكسل`);
     const wl = scored.reduce((a, b) => (a.sil_p10_min <= b.sil_p10_min ? a : b));
     per.push({ deg, pose, min, med, tf, truncated, wl });
     const off = pose === null ? 999 : Math.abs(((pose - deg + 540) % 360) - 180);

@@ -287,3 +287,40 @@ border spans 1057..1402 (345 px). The text is about 20 CSS px wider than the pil
 border and outside it. That is a visible defect on its own, and it is what put light grey pixels where the silhouette
 sampler expected a border. Fix direction: measure the text and shrink the font until it fits inside the pill, then
 re-measure both the ink extent against the border and the four poses.
+
+## Pills size to their text; the cap is now a real decision
+
+Each pill is drawn at its measured text width plus 28 units of padding, minimum 240, and the font shrinks only past the
+cap. The canvas stays 512 wide and the sprite scale is unchanged, so type size on screen is constant across labels.
+
+Measured on the built page at 1280×800, pill width in canvas units and the font each label ended at:
+
+```
+439 / 32  الهندية الأسترالية    433 / 38  المحيط الهادئ     428 / 38  الفلبين البحرية
+427 / 38  أمريكا الجنوبية       425 / 36  أمريكا الشمالية   389 / 40  الأوراسية
+375 / 40  الأفريقية             349 / 40  أنتاركتيكا        344 / 40  العربية
+330 / 40  كوكوس                 327 / 40  الكاريبي          268 / 40  نازكا
+```
+
+The cap is 440 and five labels hit it, so they are at 32-38 px while the rest are at 40. That is exactly the
+inconsistency the cap was meant to bound, and the numbers say why it happens: at 40 px the longest name needs about
+535 canvas units including padding, and the canvas is 512 wide. So at uniform 40 px the longest names do not fit the
+canvas at all, and the choice is a shorter displayed name or a wider canvas per label (which keeps type uniform but
+changes the sprite scale). That is a decision with a product answer, not a measurement.
+
+Minimum separation between pills, printed per pose, edge to edge in CSS px:
+
+```
+0°  34.5  (كوكوس × الكاريبي)      90°  172.0  (أمريكا الجنوبية × الكاريبي)
+180° 43.3 (الأفريقية × العربية)   270° 344.1  (المحيط الهادئ × الفلبين البحرية)
+```
+
+So the tightest place on the globe is 34.5 px, and it is between two of the shortest pills, not the long ones. The cap is
+therefore not gap-limited today; it is canvas-limited. Widest pill on screen 216 px at 0°.
+
+The gate now also asserts that a label's ink sits inside its own border, printing both extents when it fails. That is the
+check that would have caught the text overflow before it was seen in a still, and it passes on every label at every pose.
+
+Four poses after the fit, on border samples: 0° 3.09 · 90° 3.94 · 180° 2.30 · 270° 6.63, worst 2.30 at 180°, truncated 0
+at every pose, text-versus-fill 15.03. The 180° number moved from 1.88 to 2.30 because the pills are wider and the border
+samples now sit on different ground, not because anything was tuned.

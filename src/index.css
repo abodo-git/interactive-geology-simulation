@@ -227,7 +227,7 @@ canvas { display: block; }
   .print-only { display: block !important; }
   /* لوحة المخطط flex أفقيًا: الشرح كان يقف بجانب الرسم فيصغّره. يُرتَّب عموديًا. */
   div:has(> .rock-diagram) { flex-direction: column; }
-  .rock-diagram { max-height: 150mm !important; height: auto !important; }
+  .rock-diagram { max-height: 112mm !important; height: auto !important; }
   .glass, .glass-soft {
     background: #fff !important;
     border: 1px solid #d4d4d4 !important;

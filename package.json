@@ -13,9 +13,11 @@
     "check:print": "node scripts/check-print.mjs",
     "check:numerals": "node scripts/check-numerals.mjs",
     "check:dist": "node scripts/check-dist.mjs",
-    "verify": "npm run typecheck && npm run check:data && npm run check:model && npm run build && npm run check:dist && npm run check:numerals && npm run check:overflow && npm run check:focus",
+    "verify": "npm run verify:code && npm run verify:render",
     "check:overflow": "node scripts/check-overflow.mjs",
-    "check:focus": "node scripts/check-focus.mjs"
+    "check:focus": "node scripts/check-focus.mjs",
+    "verify:code": "npm run typecheck && npm run check:data && npm run check:model && npm run build && npm run check:dist && npm run check:numerals",
+    "verify:render": "npm run check:overflow && npm run check:focus"
   },
   "dependencies": {
     "@types/three": "^0.186.0",

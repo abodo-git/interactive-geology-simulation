@@ -33,6 +33,7 @@ export default function InteriorLab() {
   const bins = useMemo<Bin[]>(() => curve(prof) as Bin[], [prof]);
   const record = useMemo<Bin[]>(() => curve(buildProfile(3480, 1221.5, false)) as Bin[], []);
 
+  const stations = STATIONS.map((d) => ({ d, model: keyOf(arrivesAt(bins, d)), record: keyOf(arrivesAt(record, d)) }));
   const modelKey = keyOf(arrivesAt(bins, ASK));
   const truthKey = keyOf(arrivesAt(record, ASK));
 
@@ -60,13 +61,13 @@ export default function InteriorLab() {
   const verdict = (() => {
     if (!ran || !pred) return null;
     const realInterior = Math.abs(cmbDepth - 2891) <= 10 && Math.abs(icbDepth - 5150) <= 10 && !solid;
-    const clashes = STATIONS.filter((d) => keyOf(arrivesAt(bins, d)) !== keyOf(arrivesAt(record, d)));
+    const clashes = stations.filter((x) => x.model !== x.record).map((x) => x.d);
     if (pred === truthKey && !realInterior) {
       return {
         tone: "warn" as const,
         text: clashes.length
-          ? `توقّعك صحيح، لكنه ليس نتيجة نموذجك: باطنك يعطي ${labelOf(modelKey)} عند ${ASK}°، والسجل يعطي ${labelOf(truthKey)}. الحلقتان تختلفان عند ${clashes.length === 1 ? `محطة ${clashes[0]}°` : `${clashes.length} من ${STATIONS.length} محطات، أولها ${clashes[0]}°`} — عرفت الجواب من السجل لا من باطنك.`
-          : `توقّعك صحيح وباطنك ليس الباطن الحقيقي، والمحطات المرسومة لا تكشف الفرق: باطنك والسجل يتفقان عند كل محطة نعرضها. هذا حدّ الدليل الذي أمامك، لا برهان على أن نموذجك صحيح.`,
+          ? `توقّعك صحيح، لكنه ليس نتيجة نموذجك: باطنك يعطي ${labelOf(modelKey)} عند ${ASK}°، والسجل يعطي ${labelOf(truthKey)}. الحلقتان تختلفان عند ${clashes.length} من ${stations.length} محطات، أولها ${clashes[0]}° — عرفت الجواب من السجل لا من باطنك.`
+          : `توقّعك صحيح وباطنك ليس الباطن الحقيقي، والمحطات المرسومة لا تكشف الفرق: باطنك والسجل يتفقان عند ${stations.length} من ${stations.length} محطات. هذا حدّ الدليل الذي أمامك، لا برهان على أن نموذجك صحيح.`,
       };
     }
     if (modelKey !== truthKey) {
@@ -79,7 +80,7 @@ export default function InteriorLab() {
     }
     if (pred !== modelKey)
       return { tone: "warn" as const, text: `باطنك صحيح ويطابق السجل (${labelOf(truthKey)})، لكن توقّعك كان ${labelOf(pred)}. الوصول الصحيح بتوقّع خاطئ يعني أن الاستدلال لم يُفهم بعد.` };
-    return { tone: "good" as const, text: `توقّعك وباطنك والسجل متفقة عند ${ASK}°: ${labelOf(truthKey)}. هذا هو الاستدلال الذي بنى خريطة الباطن قبل أن يراها أحد.` };
+    return { tone: "good" as const, text: `توقّعك وباطنك والسجل متفقة عند ${ASK}°: ${labelOf(truthKey)}، والحلقتان متفقتان عند ${stations.length} من ${stations.length} محطات. هذا هو الاستدلال الذي بنى خريطة الباطن قبل أن يراها أحد.` };
   })();
 
   return (
@@ -123,7 +124,8 @@ export default function InteriorLab() {
         </div>
 
         <div className="flex flex-col items-center gap-2">
-          <svg viewBox={`0 0 ${SZ} ${SZ}`} className="w-full max-w-[330px]" role="img"
+          <svg viewBox={`0 0 ${SZ} ${SZ}`} className="w-full max-w-[330px]" role="img" data-testid="lab-stations"
+            data-stations={JSON.stringify(stations)}
             aria-label={`مقطع باطنك: حد اللب على عمق ${cmbDepth} كم، حد اللب الداخلي ${icbDepth} كم، اللب الخارجي ${solid ? "صلب" : "سائل"}. الحلقة الداخلية ما يسجّله باطنك، والخارجية ما يسجّله السجل.`}>
             <circle cx={C} cy={C} r={R} fill="#0b1220" stroke="#334155" strokeWidth={1} />
             <circle cx={C} cy={C} r={(rCmb / 6368) * R} fill="#7c2d12" fillOpacity={0.55} stroke="#f97316" strokeWidth={1} />
@@ -137,9 +139,7 @@ export default function InteriorLab() {
               </g>
             ))}
             <circle cx={C} cy={C - R} r={3} fill="#fbbf24" stroke="#0b1220" strokeWidth={1} />
-            {STATIONS.map((d) => {
-              const k = keyOf(arrivesAt(bins, d));
-              const kt = keyOf(arrivesAt(record, d));
+            {stations.map(({ d, model: k, record: kt }) => {
               return [1, -1].map((side) => {
                 const [sx, sy] = pt(d, 6368, side * 1.06);
                 const [tx, ty] = pt(d, 6368, side * 1.13);
@@ -155,12 +155,14 @@ export default function InteriorLab() {
               });
             })}
           </svg>
-          <p className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-center text-[12px] leading-relaxed text-slate-300">
+          <p data-testid="lab-ask" className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-center text-[12px] leading-relaxed text-slate-300">
             عند المحطة <span dir="ltr" className="font-bold">157°</span>: باطنك يعطي{" "}
-            <span className="font-bold" style={{ color: colorOf(keyOf(arrivesAt(bins, ASK))) }}>{labelOf(keyOf(arrivesAt(bins, ASK)))}</span>
+            <span className="font-bold" style={{ color: colorOf(modelKey) }}>{labelOf(modelKey)}</span>
             {" — "}والسجل يعطي{" "}
-            <span className="font-bold" style={{ color: colorOf(keyOf(arrivesAt(record, ASK))) }}>{labelOf(keyOf(arrivesAt(record, ASK)))}</span>
-            {keyOf(arrivesAt(bins, ASK)) === keyOf(arrivesAt(record, ASK)) ? " (متفقان)" : " (مختلفان)"}
+            <span className="font-bold" style={{ color: colorOf(truthKey) }}>{labelOf(truthKey)}</span>
+            {modelKey === truthKey
+              ? ` (متفقان؛ والمحطات ${stations.length} كلها متفقة)`
+              : ` (مختلفان؛ والحلقتان تختلفان عند ${stations.filter((x) => x.model !== x.record).length} من ${stations.length} محطات)`}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10.5px] font-bold text-slate-400">
             <span>الحلقة الداخلية: باطنك</span>
@@ -170,7 +172,7 @@ export default function InteriorLab() {
             ))}
           </div>
           {verdict && (
-            <p role="status" aria-live="polite"
+            <p role="status" aria-live="polite" data-testid="lab-verdict"
               className={`w-full rounded-xl border p-2.5 text-[12.5px] leading-relaxed ${verdict.tone === "bad" ? "border-red-400/30 bg-red-400/[0.08] text-red-100" : verdict.tone === "warn" ? "border-amber-400/30 bg-amber-400/[0.08] text-amber-100" : "border-emerald-400/30 bg-emerald-400/[0.08] text-emerald-100"}`}>
               {verdict.text}
             </p>

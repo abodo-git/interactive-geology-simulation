@@ -53,9 +53,10 @@ export default function CrossSection({
 
   // مقياس العمق على نصف قطر رأسي: 0 عند الحافة، 6371 في المركز
   const depthY = (depthKm: number) => CY - R_PX + depthKm * PX;
-  // 35 كم تبعد بكسلًا واحدًا عن السطح على هذا المقياس، فتُكتب وحدها بلا
-  // علامة الصفر: رقمان متلاصقان يُقرآن رقمًا واحدًا مشوّهًا.
-  const ticks = [35, 660, 2891, 5150, 6371];
+  // العلامات من نفس القيم التي تُرسم بها الأشرطة: حدّ الوشاحين من الجدول،
+  // وحدّا اللب من المختبر. علامة مكتوبة بيد وحدّ يتحرّك بمنزلق = مقياس يكذب
+  // على رسمه. (35 كم أُسقطت: تبعد 18 بكسلًا عن 660، وتخالف رسمها المضخَّم.)
+  const ticks = [660, interior.cmbDepth, interior.icbDepth, 6371];
 
   const ring = (b: Band) => {
     const rMid = ((b.drawOuter + b.drawInner) / 2) * PX;
@@ -109,6 +110,9 @@ export default function CrossSection({
         <h2 id="xs-title" className="font-display text-sm font-black text-white">مقطع الأرض بمقياسه الحقيقي</h2>
         <p className="text-[11px] font-bold text-slate-400">
           نصف القطر 6371 كم · القشرة مرسومة {crustFactor.toFixed(1)}× سماكتها الحقيقية ({crust?.rOuter ? (crust.rOuter - crust.rInner).toFixed(0) : 35} كم ← {(crust ? crust.drawOuter - crust.drawInner : 35).toFixed(0)} كم على المقياس)
+          {Math.abs(interior.cmbDepth - 2891) > 10 || Math.abs(interior.icbDepth - 5150) > 10
+            ? ` · وحدّا اللب كما ضبطتهما في المختبر: ${interior.cmbDepth} و${interior.icbDepth} كم — لا القيم المرجعية`
+            : " · حدّا اللب عند القيم المرجعية (2891 و5150 كم)"}
         </p>
       </div>
 
@@ -124,7 +128,7 @@ export default function CrossSection({
             <line x1={CX - R_PX - 26} y1={CY - R_PX} x2={CX - R_PX - 26} y2={CY} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={1} />
             {ticks.map((d) => (
               <g key={d}>
-                <line x1={CX - R_PX - 26} y1={depthY(d)} x2={CX - R_PX - 18} y2={depthY(d)} stroke="#ffffff" strokeOpacity={d === 6371 ? 0.45 : 0.3} strokeWidth={1} />
+                <line data-tick-km={d} x1={CX - R_PX - 26} y1={depthY(d)} x2={CX - R_PX - 18} y2={depthY(d)} stroke="#ffffff" strokeOpacity={d === 6371 ? 0.45 : 0.3} strokeWidth={1} />
                 <text
                   x={CX - R_PX - 31}
                   y={depthY(d) + 3.2}
@@ -163,7 +167,7 @@ export default function CrossSection({
               <li key={b.layer.id} className="flex items-center gap-2 text-[11px] font-bold">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ background: b.layer.color }} />
                 <span className="text-slate-300">{b.layer.name}</span>
-                <span className="text-slate-500">— {b.layer.temp}</span>
+                <span className="text-slate-500">— {b.layer.depthKm} · {b.layer.temp}</span>
               </li>
             ))}
           </ul>

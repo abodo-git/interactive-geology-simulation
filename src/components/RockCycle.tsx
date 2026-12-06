@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { RefreshCw, RotateCcw, CheckCircle2, Lightbulb, Footprints, Gem } from "lucide-react";
 import { PageHeader, Panel, Badge } from "./ui";
 import { blip } from "../audio";
+import { useSvgUnitsPerPx } from "../utils/svgText";
 
 // ---------- أنواع الصخور ----------
 type RockId = "magma" | "igneous" | "metamorphic" | "sedimentary";
@@ -132,6 +133,8 @@ function shortestPath(from: RockId, to: RockId): Edge[] {
 const chipW = (s: string) => Math.round(s.length * 6.9 + 20);
 
 export default function RockCycle() {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const upx = useSvgUnitsPerPx(svgRef, 900, 580);
   const [current, setCurrent] = useState<RockId>("magma");
   const [log, setLog] = useState<{ process: string; to: RockId }[]>([]);
   const [missionIdx, setMissionIdx] = useState(0);
@@ -182,7 +185,7 @@ export default function RockCycle() {
         {/* مخطط الدورة */}
         <Panel className="flex items-center justify-center !p-2 md:!p-3 min-h-[420px]">
           <p id="rock-desc" className="sr-only">أربع عقد: الصهارة، صخور نارية، صخور رسوبية، صخور متحولة، تصل بينها أسهم عمليات مثل التبلور والتجوية والانصهار. كل سهم زر ينقل الصخرة الحالية إلى النوع التالي.</p>
-          <svg viewBox="0 0 900 580" preserveAspectRatio="xMidYMid meet" className="rock-diagram h-full max-h-[calc(100vh-210px)] w-full" role="group" aria-label="مخطط دورة الصخور التفاعلي" aria-describedby="rock-desc">
+          <svg ref={svgRef} viewBox="0 0 900 580" preserveAspectRatio="xMidYMid meet" className="rock-diagram h-full max-h-[calc(100vh-210px)] w-full" role="group" aria-label="مخطط دورة الصخور التفاعلي" aria-describedby="rock-desc">
             <defs>
               {EDGES.map((e, i) => (
                 <marker key={i} id={`arw-${i}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -216,7 +219,7 @@ export default function RockCycle() {
                   <g transform={`translate(${e.lx}, ${e.ly})`} opacity={on || lit ? 1 : 0.6}>
                     <rect x={-chipW(e.process) / 2} y={-13} width={chipW(e.process)} height={26} rx={8}
                       fill="#0b0e14" stroke={lit ? "#22d3ee" : on ? `${ROCKS[e.from].color}aa` : "#334155"} strokeWidth={1.2} />
-                    <text textAnchor="middle" y={4} fontSize={12.5} fontWeight={800}
+                    <text textAnchor="middle" y={4} fontSize={12 * upx} fontWeight={800}
                       fill={lit ? "#67e8f9" : on ? "#f1f5f9" : "#94a3b8"} style={{ direction: "rtl" }}>
                       {e.process}
                     </text>
@@ -238,8 +241,8 @@ export default function RockCycle() {
                     </circle>
                   )}
                   <circle cx={n.x} cy={n.y} r={n.r} fill={`url(#rg-${n.id})`} stroke={r.color} strokeWidth={here ? 2.6 : 1.4} opacity={here ? 1 : 0.78} />
-                  <text x={n.x} y={n.y - 4} textAnchor="middle" fontSize={15} fontWeight={900} fill="#fff" style={{ direction: "rtl" }}>{r.name}</text>
-                  <text x={n.x} y={n.y + 15} textAnchor="middle" fontSize={11} fontWeight={700} fill={r.color} style={{ direction: "rtl" }}>{r.sub}</text>
+                  <text x={n.x} y={n.y - 4} textAnchor="middle" fontSize={15 * upx} fontWeight={900} fill="#fff" style={{ direction: "rtl" }}>{r.name}</text>
+                  <text x={n.x} y={n.y + 15} textAnchor="middle" fontSize={12 * upx} fontWeight={700} fill={r.color} style={{ direction: "rtl" }}>{r.sub}</text>
                 </g>
               );
             })}
@@ -258,27 +261,27 @@ export default function RockCycle() {
                 <h3 className="font-display text-lg font-black" style={{ color: rock.color }}>{rock.name}</h3>
                 <Badge color={rock.color}>{rock.sub}</Badge>
               </div>
-              <p className="mt-2 text-[12.5px] leading-[1.9] text-slate-300">{rock.how}</p>
-              <p className="mt-2 text-[11.5px] font-bold text-slate-400">أمثلة: <span className="text-slate-300">{rock.examples.join("، ")}</span></p>
-              <p className="mt-1 text-[11.5px] font-bold text-slate-500">زمن التكوّن: {rock.time}</p>
+              <p className="mt-2 text-[15px] leading-[1.9] text-slate-300">{rock.how}</p>
+              <p className="mt-2 text-[13px] font-bold text-slate-400">أمثلة: <span className="text-slate-300">{rock.examples.join("، ")}</span></p>
+              <p className="mt-1 text-[13px] font-bold text-slate-500">زمن التكوّن: {rock.time}</p>
             </div>
 
             <div className="mt-3">
-              <p className="mb-1.5 text-[11.5px] font-black text-slate-400">العمليات المتاحة من هنا</p>
-              {available.length === 0 && <p className="text-[12px] text-slate-500">لا توجد عملية — اختر مهمة جديدة.</p>}
+              <p className="mb-1.5 text-[13px] font-black text-slate-400">العمليات المتاحة من هنا</p>
+              {available.length === 0 && <p className="text-[13px] text-slate-500">لا توجد عملية — اختر مهمة جديدة.</p>}
               <div className="flex flex-col gap-1.5">
                 {available.map((e, i) => (
                   <button key={i} onClick={() => apply(e)}
                     className="flex cursor-pointer items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-right transition-colors hover:border-white/20 hover:bg-white/[0.08]">
-                    <span className="text-[12.5px] font-black text-slate-100">{e.process}</span>
-                    <span className="text-[11px] font-bold text-slate-500">← {ROCKS[e.to].name}</span>
+                    <span className="text-[13px] font-black text-slate-100">{e.process}</span>
+                    <span className="text-[12px] font-bold text-slate-500">← {ROCKS[e.to].name}</span>
                   </button>
                 ))}
               </div>
             </div>
 
             {available[0] && (
-              <p className="mt-3 rounded-xl bg-white/[0.03] px-3 py-2 text-[11.5px] leading-relaxed text-slate-400">
+              <p className="mt-3 rounded-xl bg-white/[0.03] px-3 py-2 text-[15px] leading-relaxed text-slate-400">
                 {available[0].detail}
               </p>
             )}

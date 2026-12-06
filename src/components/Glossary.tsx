@@ -57,10 +57,10 @@ export default function Glossary() {
                 <h3 className="font-display text-[15px] font-black text-white">{t.t}</h3>
                 <Badge color={catColor[t.cat] ?? "#f97316"}>{t.cat}</Badge>
               </div>
-              <p className="text-[12.5px] leading-relaxed text-slate-300 mb-2">{t.d}</p>
+              <p className="mb-2 text-[15px] leading-relaxed text-slate-300">{t.d}</p>
               <div className="flex gap-1.5 rounded-xl bg-white/[0.04] border border-white/[0.05] p-2.5">
                 <Quote className="size-3.5 shrink-0 text-wave mt-0.5" />
-                <p className="text-[11.5px] leading-relaxed text-slate-400"><span className="font-black text-sky-300">مثال: </span>{t.ex}</p>
+                <p className="text-[15px] leading-relaxed text-slate-400"><span className="font-black text-sky-300">مثال: </span>{t.ex}</p>
               </div>
             </article>
           ))}

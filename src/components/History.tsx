@@ -23,20 +23,20 @@ function DisasterCard({ d }: { d: Disaster }) {
         <Badge color={isVolcano ? "#f97316" : "#ef4444"}>{d.scale}</Badge>
         <Badge color="#94a3b8">{d.place}</Badge>
       </div>
-      <p className="mb-3 text-[13px] leading-relaxed text-slate-300">{d.story}</p>
+      <p className="mb-3 text-[15px] leading-relaxed text-slate-300">{d.story}</p>
       <div className="mb-3 grid grid-cols-2 gap-2">
         <div className="flex items-center gap-2 rounded-xl border border-white/[0.05] bg-white/[0.04] px-3 py-2">
           <Zap className="size-4 shrink-0 text-ember" />
-          <div><div className="text-[10px] font-bold text-slate-500">القوة</div><div className="text-[11.5px] font-bold text-slate-200">{d.power}</div></div>
+          <div><div className="text-[11.5px] font-bold text-slate-500">القوة</div><div className="text-[11.5px] font-bold text-slate-200">{d.power}</div></div>
         </div>
         <div className="flex items-center gap-2 rounded-xl border border-white/[0.05] bg-white/[0.04] px-3 py-2">
           <Skull className="size-4 shrink-0 text-slate-400" />
-          <div><div className="text-[10px] font-bold text-slate-500">الضحايا</div><div className="text-[11.5px] font-bold text-slate-200">{d.victims}</div></div>
+          <div><div className="text-[11.5px] font-bold text-slate-500">الضحايا</div><div className="text-[11.5px] font-bold text-slate-200">{d.victims}</div></div>
         </div>
       </div>
       <div className="flex gap-2 rounded-xl border border-leaf/20 bg-leaf/[0.05] p-3">
         <GraduationCap className="mt-0.5 size-4 shrink-0 text-leaf" />
-        <p className="text-[12px] leading-relaxed text-emerald-100/85"><span className="font-black text-leaf">الدرس المستفاد: </span>{d.lesson}</p>
+        <p className="text-[15px] leading-relaxed text-emerald-100/85"><span className="font-black text-leaf">الدرس المستفاد: </span>{d.lesson}</p>
       </div>
     </div>
   );
@@ -55,7 +55,7 @@ export default function History() {
         <button key={f.id} onClick={() => { setKind(f.id); setSelected(null); }}
           className={`rounded-lg border px-3 py-1.5 text-[12px] font-bold transition-all cursor-pointer ${kind === f.id ? "border-wave/50 bg-wave/15 text-sky-200" : "border-white/10 bg-white/[0.04] text-slate-400 hover:bg-white/[0.08]"}`}>
           {f.label}
-          <span className="ms-1 text-[10px] text-slate-500">{f.id === "all" ? disasters.length : disasters.filter((d) => d.kind === f.id).length}</span>
+          <span className="ms-1 text-[11px] text-slate-500">{f.id === "all" ? disasters.length : disasters.filter((d) => d.kind === f.id).length}</span>
         </button>
       ))}
       <div className="ms-auto flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] p-1">

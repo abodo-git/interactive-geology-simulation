@@ -132,7 +132,14 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
                   <li key={q.q} className="break-inside-avoid">
                     <div className="flex gap-2">
                       <span className="grid size-6 shrink-0 place-items-center rounded-full border border-neutral-900 text-[11px] font-black">{offset + i + 1}</span>
-                      <p className={`${S.q} font-black leading-relaxed text-black`}>{q.q}</p>
+                      <p className={`${S.q} font-black leading-relaxed text-black`}>
+                        {q.q}
+                        {q.sim && q.sim !== page && (
+                          <span className="ms-1 whitespace-nowrap text-[9.5px] font-bold text-neutral-500">
+                            (المحاكاة: {NAV.find((n) => n.id === q.sim)?.label})
+                          </span>
+                        )}
+                      </p>
                     </div>
                     <div className={`ws-cols mt-2 grid grid-cols-2 gap-x-6 ps-8 ${S.optGap}`}>
                       {opts.map((o, k) => (

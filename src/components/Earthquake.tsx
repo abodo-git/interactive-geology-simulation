@@ -878,7 +878,7 @@ export default function Earthquake() {
   return (
     <div className="anim-page flex h-full flex-col">
       <PageHeader icon={Activity} title="محاكي الزلازل والفوالق" sub="اختبر أنواع الفوالق وشدة الزلزال وشاهد استجابة المباني الواقعية للهزات" accent="#ef4444" />
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#1a2030]">
+      <div className="lab-stage relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#1a2030]">
         {webgl ? (
           <div ref={mountRef} className="absolute inset-0" role="img" aria-label="مشهد ثلاثي الأبعاد لمدينة أثناء هزة أرضية" />
         ) : (

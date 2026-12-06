@@ -10,6 +10,24 @@ import { PageHeader, SliderRow, Panel, Badge, NoWebGL } from "./ui";
 import lavaTexUrl from "../assets/lava.jpg";
 import rockTexUrl from "../assets/rock.jpg";
 
+// مدى اللزوجة المعروض: من البازلت السائل (10² Pa·s) إلى الريولايت المتخثّر (10¹²).
+// الأس 10 ضروري: بأس 8 كان السقف 10⁸، أي مرتبتين تحت أعلى الريولايت المنشور.
+const VISC_EXP = 10;
+
+// جدول VEI الرسمي (Newhall & Self 1982) — حدود حجم المقذوفات بالمتر المكعب.
+// كل درجة = عشرة أضعاف الحجم تقريباً، وهو ما يجعل VEI مقياساً لوغاريتمياً.
+const VEI_VOLUME: Record<number, { lo: number; hi: number }> = {
+  0: { lo: 1e3, hi: 1e4 },
+  1: { lo: 1e4, hi: 1e6 },
+  2: { lo: 1e6, hi: 1e7 },
+  3: { lo: 1e7, hi: 1e8 },
+  4: { lo: 1e8, hi: 1e9 },
+  5: { lo: 1e9, hi: 1e10 },
+  6: { lo: 1e10, hi: 1e11 },
+  7: { lo: 1e11, hi: 1e12 },
+  8: { lo: 1e12, hi: 1e13 },
+};
+
 /** نسيج ترابي إجرائي — يُنشأ فوراً بدون انتظار تحميل */
 function dirtTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -148,6 +166,13 @@ export default function Volcano() {
   const style: VolcanoStyle = explosivity < 0.25 ? "هاواي هادئ" : explosivity < 0.5 ? "سترومبولي متوسط" : explosivity < 0.75 ? "فولكاني عنيف" : "بليني مدمّر";
   const styleColor = explosivity < 0.25 ? "#4ade80" : explosivity < 0.5 ? "#fbbf24" : explosivity < 0.75 ? "#fb923c" : "#ef4444";
   const vei = Math.max(0, Math.round(explosivity * 7));
+
+  // جدول VEI الرسمي (Newhall & Self 1982): كل درجة تعني عشرة أضعاف الحجم تقريباً.
+  // الحدود بالمتر المكعب، وهي ما يُطبع بجانب VEI حتى يرى الطالب ماذا يعني الرقم.
+  const volume = VEI_VOLUME[Math.min(8, vei)];
+  const sup = (n: number) => String(n).replace(/[0-9]/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]);
+  const volText = `${sup(Math.log10(volume.lo))} – ${sup(Math.log10(volume.hi))} م³`;
+  const volKm = `≈ ${(volume.lo / 1e9).toLocaleString("ar-EG")} – ${(volume.hi / 1e9).toLocaleString("ar-EG")} كم³`;
 
   useEffect(() => { refsRef.current = { silica, gas, erupting }; simState.volcano = { silica, gas, erupting, style }; }, [silica, gas, erupting, style]);
 
@@ -568,7 +593,7 @@ export default function Volcano() {
   return (
     <div className="anim-page flex h-full flex-col">
       <PageHeader icon={Flame} title="محاكي البراكين والانفجارات" sub="تحكّم بخصائص الماغما وشاهد كيف يتغيّر سلوك البركان — من التدفق الهادئ إلى الانفجار البليني" />
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#07080c]">
+      <div className="lab-stage relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#07080c]">
         {webgl ? (
           <div ref={mountRef} className="absolute inset-0" role="img" aria-label="مشهد ثلاثي الأبعاد لبركان أثناء الثوران" />
         ) : (
@@ -593,12 +618,17 @@ export default function Volcano() {
               <div className="grid grid-cols-2 gap-2 border-t border-white/[0.07] pt-3">
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
                   <div className="text-[10px] font-bold text-slate-500">اللزوجة النسبية</div>
-                  <div className="font-display text-sm font-black text-ember">{(Math.pow(10, 2 + visc01 * 8)).toExponential(1)} Pa·s</div>
+                  <div className="font-display text-sm font-black text-ember">{(Math.pow(10, 2 + visc01 * VISC_EXP)).toExponential(1)} Pa·s</div>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
                   <div className="text-[10px] font-bold text-slate-500">مؤشر الانفجار VEI</div>
                   <div className="font-display text-sm font-black" style={{ color: styleColor }}>{vei}</div>
                 </div>
+              </div>
+              <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
+                <div className="text-[10px] font-bold text-slate-500">حجم المقذوفات وفق VEI</div>
+                <div className="font-display text-[13px] font-black text-ember">{volText}</div>
+                <div className="text-[10px] font-bold text-slate-500 mt-0.5">{volKm}</div>
               </div>
               <div className="rounded-xl border p-2.5 text-center" style={{ borderColor: `${styleColor}44`, background: `${styleColor}11` }}>
                 <div className="text-[10px] font-bold text-slate-400 mb-0.5">النمط المتوقع للثوران</div>

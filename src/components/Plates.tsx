@@ -231,7 +231,7 @@ export default function Plates() {
   return (
     <div className="anim-page flex h-full flex-col">
       <PageHeader icon={Globe2} title="الصفائح التكتونية والانجراف القاري" sub="كرة أرضية تفاعلية — انقر على أي موقع لاستكشاف الصفيحة وحركتها وسرعتها" accent="#38bdf8" />
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#04060b]">
+      <div className="lab-stage relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#04060b]">
         {webgl ? (
           <div ref={mountRef} className="absolute inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" />
         ) : (

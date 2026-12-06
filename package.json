@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "check:data": "node scripts/check-data.mjs",
     "check:model": "node scripts/check-model.mjs",
+    "check:print": "node scripts/check-print.mjs",
     "check:dist": "node scripts/check-dist.mjs",
     "verify": "npm run typecheck && npm run check:data && npm run check:model && npm run build && npm run check:dist"
   },

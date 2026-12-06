@@ -228,7 +228,7 @@ export default function EarthLayers() {
     <div className="anim-page flex h-full flex-col">
       <PageHeader icon={Layers} title="محاكاة طبقات الأرض" sub="نموذج مقطعي ثلاثي الأبعاد — اسحب للتدوير، وانقر على أي طبقة لاستكشافها" />
 
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a]">
+      <div className="lab-stage relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a]">
         {webgl ? (
           <div ref={mountRef} className="absolute inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" />
         ) : (

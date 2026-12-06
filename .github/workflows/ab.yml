@@ -1,0 +1,29 @@
+name: A/B label pill (branch only, never deploys)
+on:
+  push:
+    branches: [ab-casing]
+permissions:
+  contents: read
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [single-tone, casing]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
+      - name: Apply casing
+        if: matrix.variant == 'casing'
+        run: git apply ab/casing.patch
+      - run: npm run build
+      - name: Measure (variant ${{ matrix.variant }})
+        run: |
+          node scripts/check-labels.mjs 2>&1 | grep -E "p10|تباين" | tee /tmp/ab.txt || true
+          echo "VARIANT ${{ matrix.variant }}"

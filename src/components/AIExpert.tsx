@@ -49,8 +49,15 @@ function localAnswer(q: string): string {
 export default function AIExpert() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"chat" | "settings">("chat");
-  const [key, setKey] = useState(() => localStorage.getItem("geo_gemini_key") || "");
-  const [model, setModel] = useState(() => localStorage.getItem("geo_gemini_model") || "");
+  const [key, setKey] = useState("");
+  const [model, setModel] = useState("");
+  // المفتاح يُقرأ بعد التركيب: القراءة أثناء الرسم تجعل الرسم غير نقي وقد تتمزّق الحالة
+  useEffect(() => {
+    try {
+      setKey(localStorage.getItem("geo_gemini_key") || "");
+      setModel(localStorage.getItem("geo_gemini_model") || "");
+    } catch { /* التخزين قد يكون معطلاً */ }
+  }, []);
   const [showKey, setShowKey] = useState(false);
   const [status, setStatus] = useState<Status>({ phase: "idle" });
   const [msgs, setMsgs] = useState<Msg[]>([{

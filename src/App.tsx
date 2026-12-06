@@ -61,11 +61,13 @@ export default function App() {
   const [tour, setTour] = useState(false);
   const [search, setSearch] = useState(false);
   const [focus, setFocus] = useState(false);
-  const [sheet, setSheet] = useState<{ page: PageId; withKey: boolean } | null>(() => {
+  // الورقة تُقرأ من الهاش بعد التركيب لا أثناء الرسم: قراءة location داخل مُهيّئ الحالة تجعل الرسم غير نقي
+  const [sheet, setSheet] = useState<{ page: PageId; withKey: boolean } | null>(null);
+  useEffect(() => {
     // روابط مباشرة: #/worksheet/quake (ورقة الطالب) و#/worksheet/quake/key (مع المفتاح)
     const m = window.location.hash.match(/^#\/worksheet\/([a-z]+)(\/key)?/i);
-    return m && isPageId(m[1]) ? { page: m[1] as PageId, withKey: !!m[2] } : null;
-  });
+    if (m && isPageId(m[1])) setSheet({ page: m[1] as PageId, withKey: !!m[2] });
+  }, []);
 
   // التنقل عبر الهاش: زر الرجوع في المتصفح يعمل، والرابط يفتح الوحدة نفسها
   useEffect(() => {

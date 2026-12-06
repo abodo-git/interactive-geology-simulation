@@ -10,12 +10,16 @@ const fail = (m) => { failures.push(m); };
 
 // ===== 1) معادلة التوهين =====
 const eq = src.match(/const logPGA = (-?[\d.]+) \+ ([\d.]+) \* mw - ([\d.]+) \* Math\.log10\(Math\.max\(1, Rhypo\)\) - ([\d.]+) \* Rhypo/);
-if (!eq) fail("لم أجد معادلة التوهين في Earthquake.tsx — تغيّر شكلها، راجع هذه الحراسة.");
-const [a, b, c, d] = eq.slice(1).map(Number);
-const pga = (mw, depthKm) => {
+// القاعدة: قراءة فاشلة تُسجَّل ثم تُتخطّى التأكيدات التي تعتمد عليها، ولا تُسقط
+// الملف. السقوط على eq.slice(1) كان يقتل العملية قبل بقية الفحوص، فيبقى نصف
+// البوّابة كودًا لم يُشاهد — وهذا أسوأ من فحصٍ يفشل: انهيارٌ يلبس ثوب بوّابة.
+const skipped = [];
+const [a, b, c, d] = eq ? eq.slice(1).map(Number) : [];
+const pga = eq ? (mw, depthKm) => {
   const R = Math.sqrt(depthKm * depthKm + 25);
   return Math.min(2.5, Math.pow(10, a + b * mw - c * Math.log10(Math.max(1, R)) - d * R));
-};
+} : null;
+if (!pga) { fail("لم أجد معادلة التوهين في Earthquake.tsx — تغيّر شكلها، راجع هذه الحراسة."); skipped.push(`${windows.length} نقطة مرجعية للتوهين`); }
 
 // نوافذ مرجعية: PGA بالـ g لزلزال بعمق 15 كم (منحنيات Boore–Atkinson وبيانات ShakeMap)
 const windows = [
@@ -27,6 +31,7 @@ const windows = [
   { mw: 9, lo: 1.00, hi: 2.50, note: "Mw9 ضحل" },
 ];
 for (const w of windows) {
+  if (!pga) break;
   const v = pga(w.mw, 15);
   if (v < w.lo || v > w.hi) fail(`${w.note}: PGA = ${v.toFixed(3)} g خارج النافذة ${w.lo}–${w.hi} g`);
 }
@@ -49,11 +54,13 @@ th.forEach((v, i) => { if (Math.abs(v - expect[i]) > 1e-9) fail(`عتبة الش
 // ===== 3) البركان: أس اللزوجة وجدول حجم VEI =====
 const vol = readFileSync("src/components/Volcano.tsx", "utf8");
 const exp = vol.match(/const VISC_EXP = (\d+);/);
-if (!exp) fail("لم أجد VISC_EXP في Volcano.tsx");
-const e = Number(exp[1]);
-// البازلت 10² Pa·s والريولايت يصل 10¹² — الأس 8 كان يترك السقف مرتبتين تحت المنشور
-if (e !== 10) fail(`أس اللزوجة ${e} بدل 10 — السقف سيكون 10^${2 + e} لا 10¹²`);
-if (Math.pow(10, 2 + e) !== 1e12) fail("سقف اللزوجة ليس 10¹²");
+const e = exp ? Number(exp[1]) : null;
+if (e === null) { fail("لم أجد VISC_EXP في Volcano.tsx"); skipped.push("تأكيدا اللزوجة"); }
+else {
+  // البازلت 10² Pa·s والريولايت يصل 10¹² — الأس 8 كان يترك السقف مرتبتين تحت المنشور
+  if (e !== 10) fail(`أس اللزوجة ${e} بدل 10 — السقف سيكون 10^${2 + e} لا 10¹²`);
+  if (Math.pow(10, 2 + e) !== 1e12) fail("سقف اللزوجة ليس 10¹²");
+}
 
 // حدود حجم المقذوفات وفق Newhall & Self (1982) — كل درجة عشرة أضعاف تقريباً
 const ladder = [1e3, 1e4, 1e4, 1e6, 1e6, 1e7, 1e7, 1e8, 1e8, 1e9, 1e9, 1e10, 1e10, 1e11, 1e11, 1e12, 1e12, 1e13];
@@ -66,8 +73,13 @@ console.log(`✓ نموذج الزلزال سليم: معاملات ${a}/${b}/${
 
 // كل الفحوص نُفِّذت حتى آخر سطر: الإخفاقات تُجمع وتُطبع معًا. توقّف الملف
 // عند أول إخفاق كان يخفي بقية الفحوص، فيبقى نصف البوابة كودًا لم يُشاهد.
+// سطر الحصيلة: كم تأكيدًا جرى وكم تُخطّي ولماذا. التخطّي بسبب قراءة فاشلة
+// إخفاق لا تخطٍّ — وإلا صار «أفشل ثم أكمل» يعني «أفشل، وتخطَّ تسعة، واطبع
+// نجاحًا». التخطّي المُعلَّل بسبب غير القراءة يبقى تخطيًا ويُطبع باسمه.
+const ran = (pga ? windows.length : 0) + th.length + (flat.length ? 1 : 0) + (e === null ? 0 : 2);
+console.log(`• الحصيلة: ${ran} تأكيدًا جرى، ${skipped.length} مجموعة تُخطّيت${skipped.length ? ` — ${skipped.join(" · ")}` : ""}`);
 if (failures.length) {
-  console.error(`\n✗ ${failures.length} إخفاق:`);
+  console.error(`\n✗ ${failures.length} إخفاق${skipped.length ? ` (منها ${skipped.length} بسبب قراءة فاشلة — التخطّي هنا إخفاق لا تخطٍّ)` : ""}:`);
   for (const f of failures) console.error("  ✗ " + f);
   process.exit(1);
 }

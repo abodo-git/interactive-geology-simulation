@@ -169,6 +169,17 @@ const resolveLabel = (raw) => {
 const LABEL_TO_ID = Object.fromEntries([...NAV_SRC.matchAll(/\{\s*id:\s*"([a-z-]+)",\s*label:\s*([^,]+),/g)]
   .map((m) => [resolveLabel(m[2]), m[1]])
   .filter(([label]) => label));
+// قراءة ناقصة لا تمرّ: تعبير نمطي وجد تسعة مسارات بدل اثني عشر كان سينجو من
+// فحص التطابق (تسعة = تسعة)، فيُقاس جزء من التطبيق ويُقال إنه كله.
+const EXPECTED_ROUTES = 12;
+if (ROUTER_ROUTES.length !== EXPECTED_ROUTES) {
+  console.error(`route parse: قرأت ${ROUTER_ROUTES.length} مسارًا من src/nav.ts بدل ${EXPECTED_ROUTES} — التعبير النمطي لم يعد يرى الموجّه كله`);
+  process.exit(1);
+}
+if (Object.keys(LABEL_TO_ID).length !== EXPECTED_ROUTES) {
+  console.error(`label parse: قرأت ${Object.keys(LABEL_TO_ID).length} اسمًا من src/nav.ts بدل ${EXPECTED_ROUTES} — صفوف البحث لن تُطابق مساراتها`);
+  process.exit(1);
+}
 const BASE_ROUTES = [...new Set(ALL.map((r) => r.split("@")[0]))];
 {
   const missing = ROUTER_ROUTES.filter((r) => !BASE_ROUTES.includes(r));

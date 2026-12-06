@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Volume2, VolumeX, Mountain, Loader2, Search, Maximize2, Minimize2, Printer, FileText, FileKey } from "lucide-react";
-import { NAV, isPageId } from "./nav";
+import { LAB_IDS, NAV, isPageId } from "./nav";
 import type { PageId } from "./nav";
 import Home from "./components/Home";
 import Quiz from "./components/Quiz";
@@ -179,30 +179,46 @@ export default function App() {
         </button>
       </nav>
 
-      {/* شريط سفلي — الجوال */}
-      <nav aria-label="أقسام جيولاب" className={`fixed bottom-0 left-0 right-0 z-50 items-center gap-1 overflow-x-auto border-t border-white/[0.08] bg-[#0a0c11]/95 px-2 py-2 backdrop-blur-xl md:hidden ${focus ? "hidden" : "flex"}`}>
-        <button onClick={() => setSearch(true)} aria-label="بحث شامل"
-          className="flex shrink-0 cursor-pointer flex-col items-center gap-1 rounded-xl px-3 py-1.5">
-          <Search className="size-[18px] text-slate-400" />
-          <span className="text-[9px] font-bold text-slate-600">بحث</span>
-        </button>
-        {NAV.map((n) => {
-          const on = page === n.id;
-          return (
-            <button key={n.id} onClick={() => go(n.id)} aria-label={n.label} aria-current={on ? "page" : undefined}
-              className={`flex shrink-0 cursor-pointer flex-col items-center gap-1 rounded-xl px-3 py-1.5 ${on ? "bg-white/[0.09]" : ""}`}>
-              <n.icon className="size-[18px]" style={{ color: on ? n.accent : "#64748b" }} aria-hidden="true" />
-              <span className={`text-[9px] font-bold ${on ? "text-slate-200" : "text-slate-600"}`}>{n.label}</span>
-            </button>
-          );
-        })}
-        <button onClick={toggleMute} aria-label={muted ? "تشغيل الصوت" : "كتم الصوت"} aria-pressed={!muted} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400">
-          {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4 text-ember" />}
-        </button>
+      {/* شريط سفلي — الجوال: صفّان بلا تمرير أفقي. الصف الأول مختبرات، والثاني مرجع وأدوات. */}
+      <nav aria-label="أقسام جيولاب" className={`fixed bottom-0 left-0 right-0 z-50 border-t border-white/[0.08] bg-[#0a0c11]/95 backdrop-blur-xl md:hidden ${focus ? "hidden" : "block"}`}>
+        <div className="grid grid-cols-7 gap-0.5 px-1 pt-1.5">
+          {NAV.filter((n) => LAB_IDS.includes(n.id)).map((n) => {
+            const on = page === n.id;
+            return (
+              <button key={n.id} onClick={() => go(n.id)} aria-label={n.label} aria-current={on ? "page" : undefined}
+                className={`flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 ${on ? "bg-white/[0.09]" : ""}`}>
+                <n.icon className="size-[18px]" style={{ color: on ? n.accent : "#64748b" }} aria-hidden="true" />
+                <span className={`text-[9px] font-bold leading-none ${on ? "text-slate-200" : "text-slate-600"}`}>{n.short}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="grid grid-cols-7 gap-0.5 border-t border-white/[0.06] px-1 pb-1.5 pt-1">
+          {NAV.filter((n) => !LAB_IDS.includes(n.id)).map((n) => {
+            const on = page === n.id;
+            return (
+              <button key={n.id} onClick={() => go(n.id)} aria-label={n.label} aria-current={on ? "page" : undefined}
+                className={`flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 ${on ? "bg-white/[0.09]" : ""}`}>
+                <n.icon className="size-[18px]" style={{ color: on ? n.accent : "#64748b" }} aria-hidden="true" />
+                <span className={`text-[9px] font-bold leading-none ${on ? "text-slate-200" : "text-slate-600"}`}>{n.short}</span>
+              </button>
+            );
+          })}
+          <button onClick={() => setSearch(true)} aria-label="بحث شامل"
+            className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1">
+            <Search className="size-[18px] text-slate-400" aria-hidden="true" />
+            <span className="text-[9px] font-bold leading-none text-slate-600">بحث</span>
+          </button>
+          <button onClick={toggleMute} aria-label={muted ? "تشغيل الصوت" : "كتم الصوت"} aria-pressed={!muted}
+            className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg bg-white/[0.05] px-0.5 py-1">
+            {muted ? <VolumeX className="size-[18px] text-slate-400" aria-hidden="true" /> : <Volume2 className="size-[18px] text-ember" aria-hidden="true" />}
+            <span className="text-[9px] font-bold leading-none text-slate-600">{muted ? "صامت" : "صوت"}</span>
+          </button>
+        </div>
       </nav>
 
       {/* المحتوى */}
-      <main id="main-content" className={`h-full ${focus ? "" : "pb-[74px] md:pb-0 md:pr-[76px]"}`}>
+      <main id="main-content" className={`h-full ${focus ? "" : "pb-[116px] md:pb-0 md:pr-[76px]"}`}>
         <div className="h-full p-3 md:p-5" key={page}>
           <ErrorBoundary key={page}>
           <Suspense fallback={<PageFallback />}>

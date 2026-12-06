@@ -54,20 +54,43 @@ const setViewport = (w, h) => send("Emulation.setDeviceMetricsOverride", {
   width: w, height: h, deviceScaleFactor: 3, mobile: true, screenWidth: w, screenHeight: h,
 });
 
-// يُقاس داخل الصفحة: التجاوز الأفقي، أصغر هدف لمس، وعناصر تتجاوز العرض
+// يُقاس داخل الصفحة: تجاوز لكل عنصر لا للصفحة وحدها. عنصر يقصّ محتواه (overflow
+// auto/scroll/hidden و scrollWidth أكبر من clientWidth) أو يخرج عن عرض الشاشة
+// يُبلَّغ باسمه — رقم واحد للصفحة كان يخفي شريط تنقل عريضًا داخل صندوق 390.
 const MEASURE = `(() => {
   const vw = window.innerWidth;
   const docW = document.documentElement.scrollWidth;
-  const over = [];
+  const sel = (el) => {
+    const parts = [];
+    let e = el;
+    while (e && e.nodeType === 1 && parts.length < 3) {
+      let s = e.tagName.toLowerCase();
+      const c = typeof e.className === "string" ? e.className.trim() : "";
+      if (c) s += "." + c.split(/\\s+/).slice(0, 3).join(".");
+      parts.unshift(s);
+      e = e.parentElement;
+    }
+    return parts.join(" > ");
+  };
+  const clipped = [];
+  const offscreen = [];
   document.querySelectorAll("*").forEach((el) => {
+    const st = getComputedStyle(el);
+    if (st.display === "none" || st.visibility === "hidden") return;
+    const ox = st.overflowX;
+    if ((ox === "auto" || ox === "scroll" || ox === "hidden") && el.scrollWidth > el.clientWidth + 1) {
+      clipped.push({ sel: sel(el), scrollW: el.scrollWidth, clientW: el.clientWidth, over: el.scrollWidth - el.clientWidth,
+        text: (el.textContent || "").replace(/\\s+/g, " ").trim().slice(0, 40) });
+    }
     const r = el.getBoundingClientRect();
-    if (r.width > vw + 1 && r.right > vw + 1) {
-      over.push({ tag: el.tagName.toLowerCase(), cls: (el.className || "").toString().slice(0, 40), w: Math.round(r.width) });
+    if (r.width > 0 && (r.left < -1 || r.right > vw + 1)) {
+      offscreen.push({ sel: sel(el), left: Math.round(r.left), right: Math.round(r.right),
+        text: (el.getAttribute("aria-label") || el.textContent || "").replace(/\\s+/g, " ").trim().slice(0, 24) });
     }
   });
-  const sel = "button, a, input, select, textarea, [role=button], [role=slider], .btn";
+  const tsel = "button, a, input, select, textarea, [role=button], [role=slider], .btn";
   const targets = [];
-  document.querySelectorAll(sel).forEach((el) => {
+  document.querySelectorAll(tsel).forEach((el) => {
     const r = el.getBoundingClientRect();
     const st = getComputedStyle(el);
     if (r.width === 0 || r.height === 0 || st.visibility === "hidden" || st.display === "none") return;
@@ -81,7 +104,8 @@ const MEASURE = `(() => {
   targets.sort((a, b) => a.min - b.min);
   return JSON.stringify({
     vw, docW, overflowX: docW - vw,
-    overCount: over.length, over: over.slice(0, 4),
+    clippedCount: clipped.length, clipped: clipped.slice(0, 6),
+    offscreenCount: offscreen.length, offscreen: offscreen.slice(0, 6),
     targetCount: targets.length,
     smallest: targets.slice(0, 3),
     under44: targets.filter((t) => t.min < 44).length,
@@ -126,16 +150,18 @@ for (const lab of LABS) {
   await sleep(900);
   const back = JSON.parse(await evaluate(MEASURE));
 
-  writeFileSync(`${OUT}/mob-line-${lab}.json`, JSON.stringify({ lab, overflowX: m.overflowX, overCount: m.overCount, over: m.over, smallest: m.smallest[0] || null, under44: m.under44, targetCount: m.targetCount, dragScroll, landOverflowX: land.overflowX, backOverflowX: back.overflowX }));
-  console.log(lab, m.overflowX, m.under44, dragScroll, land.overflowX, back.overflowX);
+  writeFileSync(`${OUT}/mob-line-${lab}.json`, JSON.stringify({ lab, overflowX: m.overflowX, clippedCount: m.clippedCount, clipped: m.clipped, offscreenCount: m.offscreenCount, offscreen: m.offscreen, smallest: m.smallest[0] || null, under44: m.under44, targetCount: m.targetCount, dragScroll, landOverflowX: land.overflowX, backOverflowX: back.overflowX }));
+  console.log(lab, "doc", m.overflowX, "clipped", m.clippedCount, "offscreen", m.offscreenCount, "under44", m.under44, "drag", dragScroll, "land", land.overflowX, back.overflowX);
   results.push({
     lab,
-    overflowX: m.overflowX, overCount: m.overCount, over: m.over,
+    overflowX: m.overflowX, clippedCount: m.clippedCount, clipped: m.clipped,
+    offscreenCount: m.offscreenCount, offscreen: m.offscreen,
     smallest: m.smallest[0] || null, under44: m.under44, targetCount: m.targetCount,
     dragScroll,
     landOverflowX: land.overflowX,
     backOverflowX: back.overflowX,
     backSmallest: back.smallest[0]?.min ?? null,
+    backClipped: back.clippedCount, backOffscreen: back.offscreenCount,
   });
 }
 

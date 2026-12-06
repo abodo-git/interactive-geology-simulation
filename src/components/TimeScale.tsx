@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Clock, Search, Sparkles, ArrowLeft, Layers3 } from "lucide-react";
 import { PageHeader, Panel, Badge } from "./ui";
 import { blip } from "../audio";
@@ -139,6 +139,24 @@ export default function TimeScale() {
 
   const unit = UNITS.find((u) => u.id === selected) ?? UNITS[0];
 
+  // عرض شريط الوحدات بالبكسل: اسم الوحدة يُرسم فقط إن اتسع له المقطع فعلًا.
+  // الشريط نسبي (عرض المقطع = مدة الوحدة)، فعلى الهاتف يصير مقطع «الحياة الظاهرة»
+  // 43px ويُقصّ الاسم في منتصفه. الاسم الكامل يظهر في بطاقة التفاصيل عند اللمس.
+  const [barPx, setBarPx] = useState(0);
+  useEffect(() => {
+    const read = () => {
+      const el = document.querySelector<HTMLElement>("[data-timebar]");
+      if (el) setBarPx(el.clientWidth);
+    };
+    read();
+    window.addEventListener("resize", read);
+    window.addEventListener("orientationchange", read);
+    return () => {
+      window.removeEventListener("resize", read);
+      window.removeEventListener("orientationchange", read);
+    };
+  }, [zoom]);
+
   const rows = useMemo(() => {
     const vis = (u: Unit) => (zoom ? u.end <= 541 && u.start >= 0 : true);
     const clampStart = (u: Unit) => (zoom ? Math.min(u.start, 541) : u.start);
@@ -205,14 +223,14 @@ export default function TimeScale() {
               ) as { key: "eons" | "eras" | "periods"; h: string; label: string }[]).map((row) => (
                 <div key={row.key} className="flex items-center gap-2">
                   <span className="w-10 shrink-0 text-[10px] font-black text-slate-500">{row.label}</span>
-                  <div className={`flex flex-1 ${row.h} overflow-hidden rounded-lg border border-white/[0.07] bg-black/30`}>
+                  <div data-timebar className={`flex flex-1 ${row.h} overflow-hidden rounded-lg border border-white/[0.07] bg-black/30`}>
                     {(rows[row.key] as { u: Unit; w: number; vis: boolean }[]).filter((r) => r.vis && r.w > 0).map(({ u, w }) => {
                       const on = u.id === selected;
                       return (
                         <button key={u.id} onClick={() => pick(u)} title={`${u.name} — ${fmt(u.start)} إلى ${fmt(u.end)}`}
                           style={{ width: `${w}%`, background: `${u.color}${on ? "ff" : "cc"}`, boxShadow: on ? "inset 0 0 0 2px #fff" : undefined }}
                           className="group relative h-full cursor-pointer overflow-hidden border-s border-black/40 transition-all hover:brightness-125">
-                          {w > 6 && (
+                          {w > 6 && (w / 100) * barPx >= 40 && (
                             <span className="block truncate px-1 text-[9.5px] font-black text-white/95" style={{ direction: "rtl" }}>{u.name}</span>
                           )}
                         </button>

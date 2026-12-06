@@ -29,8 +29,8 @@
     "check:copy": "node scripts/check-copy.mjs",
     "check:contrast:wide:2": "node scripts/check-contrast.mjs --wide --shard 2",
     "check:text-layout:2": "node scripts/check-text-layout.mjs --shard 2",
-    "check:sim": "SIM_ONLY=volcano node scripts/check-sim.mjs",
-    "check:sim:2": "SIM_ONLY=quake node scripts/check-sim.mjs"
+    "check:sim": "node scripts/check-sim.mjs --shard 1",
+    "check:sim:2": "node scripts/check-sim.mjs --shard 2"
   },
   "dependencies": {
     "@types/three": "^0.186.0",

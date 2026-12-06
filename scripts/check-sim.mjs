@@ -112,8 +112,12 @@ const nums = (s) => (String(s || "").replace(/\u066B/g, ".").replace(/[\u066C,]/
 
 // الشريحة: التشغيل الكامل مئة ثانية، قريبًا من سقف 120. شريحتان: كل محاكٍ
 // يُقاس كاملًا، لكن على دفعتين، ولكلٍّ حكمه.
-const ONLY = process.env.SIM_ONLY || "";
-if (ONLY && !["volcano", "quake"].includes(ONLY)) { console.error(`SIM_ONLY takes volcano or quake, got ${ONLY}`); process.exit(1); }
+const SHARDS = ["volcano", "quake"];
+const shardAt = process.argv.indexOf("--shard");
+const SHARD = shardAt >= 0 ? Number(process.argv[shardAt + 1]) : 0;
+if (shardAt >= 0 && !(SHARD >= 1 && SHARD <= SHARDS.length)) { console.error(`--shard takes 1..${SHARDS.length}`); process.exit(1); }
+const ONLY = SHARD ? SHARDS[SHARD - 1] : "";
+if (SHARD) console.log(`SHARD ${SHARD}/${SHARDS.length} — ${ONLY}`);
 
 // ── 1) البركان ────────────────────────────────────────────────────────────
 if (ONLY !== "quake") {
@@ -163,16 +167,37 @@ for (const mw of [5.2, 7.2, 9.5]) {
   if (!(Math.abs(got - want) <= tol)) fail(`quake: عند Mw ${mw} الـPGA المرسوم ${pgaText} والتوقّع ${want.toFixed(4)} g`);
 }
 
-// ── 3) حدود الشدة: على جانبي كل حدّ ───────────────────────────────────────
+// ── 3) السقف: يُقاس بذاته، لا بنسبة ───────────────────────────────────────
+// أعلى درجة لا تكشف انحدارًا خاطئًا: عندها يتشبّع النموذجان عند السقف نفسه
+// فيتفقان. فالسلوك الموصوف في تعليق الشيفرة يُقاس مباشرةً: عند Mw 9.5 القيمة
+// المرسومة تساوي السقف بالضبط، وعند الدرجة التي تحته أقلّ منه قطعًا.
+{
+  const CEIL = process.env.SIM_CEILING_PLANT === "1" ? 3.0 : 2.5;
+  await setRange("مقياس ريختر (العزم)", 9.5);
+  await sleep(140);
+  const top = num(await readAfter("PGA المتوقع"));
+  await setRange("مقياس ريختر (العزم)", 9.4);
+  await sleep(140);
+  const next = num(await readAfter("PGA المتوقع"));
+  if (Math.abs(top - CEIL) > 0.0006) fail(`quake: عند Mw 9.5 الـPGA المرسوم ${top.toFixed(3)} والسقف المتوقّع ${CEIL.toFixed(3)} — إمّا السقف تغيّر أو لم يعد يُطبَّق`);
+  if (!(next < 2.5)) fail(`quake: عند Mw 9.4 الـPGA المرسوم ${next.toFixed(3)} ليس أقلّ من السقف 2.500 — السقف لا يُطبَّق عند حدّه`);
+  if (Math.abs(top - CEIL) <= 0.0006 && next < 2.5) pass(`الزلزال: السقف 2.500 مطبَّق عند Mw 9.5، وMw 9.4 يعطي ${next.toFixed(3)} تحته`);
+}
+
+// ── 4) حدود الشدة: على جانبي كل حدّ ───────────────────────────────────────
 let bandRuns = 0;
+// شبكة المنزلق نفسها: خطوة 0.1 من 1.0 إلى 9.5.
+const grid = [];
+for (let i = 10; i <= 95; i++) grid.push(Number((i / 10).toFixed(1)));
 for (const [threshold] of MMI.slice(0, 8)) {
   const mag = (Math.log10(threshold) + 1.38 + 1.25 * Math.log10(Math.sqrt(depth * depth + 25)) + 0.002 * Math.sqrt(depth * depth + 25)) / 0.35;
-  // على جانبي الحدّ بهامش درجة كاملة (نحو 8% في PGA)، لا على الحدّ نفسه:
-  // الرقم المرسوم مقرَّب إلى ثلاثة أرقام عشرية، فعند الحدّ بالضبط يستحيل على
-  // القارئ — وعلى البوّابة — أن يقول أيّ نطاق يعرضه الرقم.
-  const below = Math.max(1, Math.round(mag * 10) / 10 - 0.1);
-  const above = Math.min(9.5, Math.round(mag * 10) / 10 + 0.1);
-  if (above - below < 0.15) continue;
+  // أضيق ما يسمح به المنزلق: الدرجتان المتجاورتان اللتان تحيطان بالحدّ، لا
+  // خطوة كاملة على كل جانب. خطوة كاملة تُثبت «في النطاق» ولا تُثبت «الحدّ في
+  // موضعه»: جدول حدود مُزاح نطاقًا كاملًا يمرّ منها.
+  const below = grid.filter((m) => expectPGA(m, depth) < threshold).pop();
+  const above = grid.find((m) => expectPGA(m, depth) > threshold);
+  if (below === undefined || above === undefined) { lines.push(`   تُخطّي الحدّ ${threshold} g: لا درجتان تحيطان به`); continue; }
+  if (above - below < 0.05) continue;
   for (const mw of [below, above]) {
     await setRange("مقياس ريختر (العزم)", mw);
     await sleep(140);
@@ -181,6 +206,7 @@ for (const [threshold] of MMI.slice(0, 8)) {
     const pga = num(pgaText);
     const wantLabel = bandLabel(pga);
     bandRuns++;
+    if (Math.abs(pga - threshold) < 0.0005) { lines.push(`   تُخطّي الحدّ ${threshold} g: الرقم المرسوم ${pgaText} يساوي الحدّ بعد التقريب، فلا يُحكم من النصّ`); bandRuns--; continue; }
     if (!labelText || !labelText.includes(wantLabel)) {
       fail(`quake: عند Mw ${mw} والـPGA المرسوم ${pgaText} الوسم «${labelText}» والنطاق المتوقّع «${wantLabel}» — الحدّ ${threshold} g`);
     }

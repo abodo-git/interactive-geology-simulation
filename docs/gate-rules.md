@@ -245,3 +245,45 @@ So: the worst-of-four silhouette number is not a statement about the border unti
 land on the border. The next change is either to skip samples whose neighbourhood is text (a glyph behind the border is a
 text problem, already covered by the text-versus-fill check at 15.03) or to sample only offsets that the pill's own
 geometry leaves free. Until one of those is measured, 1.06 stays on the list as unidentified, not as a dark-water defect.
+
+## Silhouette sample classification, stated before the counts were seen
+
+A ratio between two pixels of the same glyph is not a contrast measurement. The classification rule is written here first,
+and the gate prints the three counts on every run, so a reader can check the rule against what it removes.
+
+A pixel is **text ink** when all three channels are at least 190 and the spread between the largest and smallest channel is
+at most 25 — that is the pill's own near-neutral white (#f1f5f9) and its antialiasing. The plate border is a saturated
+colour (spread far above 25) and space, ocean and land are neither.
+
+For each of the four sides, every sample takes the brightest pixel across the border (±3) and the background 12 units
+outside it:
+
+- **invalid**: both the edge pixel and the background pixel are text ink — the pair sits inside one glyph's antialiasing.
+  It is not a contrast reading of anything, and it is reported as invalid, not routed to the text check.
+- **text**: exactly one of the two is text ink — the sample straddles a glyph and the pill's edge.
+- **border**: neither is text ink. The silhouette number is derived from these samples only.
+
+The text-versus-fill check keeps its own job at 15.03. The three counts are printed per run. A label with no border samples
+on any side has no silhouette number and fails as unmeasured, which is the honest outcome: it means the pill's border is
+not where the sampler looks.
+
+### First counts under the rule, and the number that replaces 1.06
+
+Counts per label are printed every run (border / text / invalid). The long names carry most of the text samples, which is
+the text overflowing the pill (see below), not a border question. On border samples only, the four poses at 1280×800 are:
+
+```
+0°→3.03 · 90°→3.19 · 180°→1.88 · 270°→6.60     worst 1.88 at 180°, lowest median 2.76
+```
+
+The 180° sample that sets it, named by the gate: «الصفيحة الأفريقية», right side, offset 1/0, edge rgb(226,124,34) — the
+orange border — against rgb(65,112,122), a teal ocean area. So there is a real low-contrast case at 180°, it is the
+border against the ocean, and it is 1.88 rather than 1.06. The item stays open; the number it was carrying was wrong.
+
+### The label text overflows its pill
+
+Measured on the 180° frame, «الصفيحة الهندية الأسترالية»: white ink spans device x 1017..1440 (423 px) while the orange
+border spans 1057..1402 (345 px). The text is about 20 CSS px wider than the pill on each side, so it is drawn over the
+border and outside it. That is a visible defect on its own, and it is what put light grey pixels where the silhouette
+sampler expected a border. Fix direction: measure the text and shrink the font until it fits inside the pill, then
+re-measure both the ink extent against the border and the four poses.

@@ -101,6 +101,10 @@ def silhouette(px, W, H, X, Y, bw, bh, trace=None):
         "left": [(64, (v0 + (v1 - v0) * i / (N - 1)), -1, 0) for i in range(N)],
         "right": [(448, (v0 + (v1 - v0) * i / (N - 1)), 1, 0) for i in range(N)],
     }
+    def text_ink(p):
+        # حبر النصّ: قنوات ≥190 وفرق بين أعلاها وأدناها ≤25 (أبيض الحبّة وضبابه).
+        return min(p[:3]) >= 190 and (max(p[:3]) - min(p[:3])) <= 25
+    counts = {"border": 0, "text": 0, "invalid": 0}
     out, allv = {}, []
     for k, pts in sides.items():
         vals = []
@@ -116,10 +120,17 @@ def silhouette(px, W, H, X, Y, bw, bh, trace=None):
                 casing = ring[0]
             if not ring or casing is None or bg is None:
                 continue
-            best = max(max(ratio(r, bg) for r in ring), ratio(casing, bg))
+            br = max(ring, key=lambda r: ratio(r, bg))
+            if text_ink(br) and text_ink(bg):
+                counts["invalid"] += 1
+                continue
+            if text_ink(br) or text_ink(bg):
+                counts["text"] += 1
+                continue
+            counts["border"] += 1
+            best = max(ratio(br, bg), ratio(casing, bg))
             vals.append(best)
             if trace is not None:
-                br = max(ring, key=lambda r: ratio(r, bg))
                 trace.append([round(best, 2), k, [dx, dy], list(br), list(bg)])
         if not vals:
             return None
@@ -132,7 +143,7 @@ def silhouette(px, W, H, X, Y, bw, bh, trace=None):
             "under": sum(1 for v in vals if v < SIL_FLOOR),
         }
         allv += vals
-    return out
+    return out, counts
 
 
 def text_vs_fill(px, W, H, X, Y, bw, bh):
@@ -186,7 +197,8 @@ def main():
         rec = {"name": l["name"], "edges": e, "worst": min(e.values())}
         if not plant:
             tr = []
-            sil = silhouette(px, W, H, X, Y, bw, bh, tr)
+            sil, counts = silhouette(px, W, H, X, Y, bw, bh, tr)
+            rec["sil_counts"] = counts
             rec["silhouette"] = sil
             # أسوأ أربع عيّنات بالبكسل نفسه: النسبة والضلع والاتجاه ولون الحافّة ولون الخلفية.
             # بلا هذا، رقم 1.06 لا يقول هل قُرئ على حدّ الحبّة أم على شيء آخر قريب منه.

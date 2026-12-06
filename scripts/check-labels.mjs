@@ -208,6 +208,7 @@ for (const [w, h] of WIDE) {
           if (!sil.every(num) || !med.every(num)) fail(`${w}×${h}: لم يُقَس تباين حافّة الحبّة لتسمية أو أكثر (غائب أو غير رقمي أو خارج المدى) — الغياب إخفاق`);
           else {
             const lo = Math.min(...sil), md = Math.min(...med);
+            for (const l of ink.labels) if (l.sil_counts) lines.push(`      عدّ العيّنات «${l.name}»: حدّ ${l.sil_counts.border} · نصّ ${l.sil_counts.text} · غير صالحة ${l.sil_counts.invalid}`);
             for (const l of ink.labels) lines.push(`      ${l.name}: ${Object.entries(l.silhouette).map(([k, v]) => `${k} p10 ${v.p10}/med ${v.median}${v.under ? ` (تحت الحدّ ${v.under}/${v.n})` : ""}`).join(" · ")}`);
             // أسوأ تسمية: تُسمّى عيّناتها الأربع الدنيا بالبكسل (النسبة، الضلع، الاتجاه، لون الحافّة، لون الخلفية)
             // حتى يُعرف على ماذا قُرئ الرقم. رقم لا يُعرف موضعه لا يُصلَح.

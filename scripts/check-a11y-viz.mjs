@@ -15,7 +15,7 @@ for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.error(`
 
 
 let server = null;
-if (!process.env.A11Y_BASE) server = spawn("npx", ["vite", "preview", "--port", String(PORT_WEB), "--strictPort"], { stdio: "ignore" });
+if (!process.env.A11Y_BASE) server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 process.on("exit", () => { try { server?.kill("SIGKILL"); } catch { /* انتهى */ } });
 
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"]
@@ -23,7 +23,7 @@ const chrome = ["google-chrome", "google-chrome-stable", "chromium"]
 if (!chrome) { console.error("✗ لا Chrome"); process.exit(1); }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-for (let i = 0; i < 40; i++) {
+for (let i = 0; i < 200; i++) {
   try { const r = await fetch(BASE); if (r.ok) break; } catch { /* لم يجهز */ }
   await sleep(300);
 }
@@ -31,7 +31,7 @@ for (let i = 0; i < 40; i++) {
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`,
   "--user-data-dir=/tmp/cdp-a11yviz", "about:blank"], { stdio: "ignore" });
 let page;
-for (let i = 0; i < 40; i++) {
+for (let i = 0; i < 200; i++) {
   try {
     const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
     page = list.find((t) => t.type === "page");

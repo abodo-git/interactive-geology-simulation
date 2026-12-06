@@ -35,7 +35,7 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const up = async () => {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 200; i++) {
     try {
       const res = await fetch(ORIGIN + "/", { signal: AbortSignal.timeout(1500) });
       if (res.ok) return true;
@@ -45,7 +45,7 @@ const up = async () => {
   return false;
 };
 
-const preview = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "ignore" });
+const preview = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 
 try {
   if (!(await up())) { console.error("✗ لم يقم خادم المعاينة على " + ORIGIN); process.exit(1); }

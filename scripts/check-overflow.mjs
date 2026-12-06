@@ -17,7 +17,7 @@ const ROUTES = ["home", "layers", "volcano", "quake", "plates", "waves", "rock",
 // يشغّل خادم المعاينة بنفسه إن لم يُمرَّر OVERFLOW_BASE، حتى يعمل داخل npm run verify.
 let server = null;
 if (!process.env.OVERFLOW_BASE) {
-  server = spawn("npx", ["vite", "preview", "--port", String(PORT_WEB), "--strictPort"], { stdio: "ignore" });
+  server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 }
 
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"]
@@ -28,11 +28,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const stop = () => { try { server?.kill("SIGKILL"); } catch { /* انتهى */ } };
 process.on("exit", stop);
 async function waitPort() {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 200; i++) {
     try { const r = await fetch(BASE); if (r.ok) return; } catch { /* لم يجهز */ }
     await sleep(300);
   }
-  throw new Error(`لم يجهز ${BASE}`);
+  throw new Error(`لم يجهز ${BASE} — خادم المعاينة لم يقلع`);
 }
 await waitPort();
 
@@ -40,7 +40,7 @@ const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `
   "--user-data-dir=/tmp/cdp-overflow", "about:blank"], { stdio: "ignore" });
 
 async function firstPage() {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 200; i++) {
     try {
       const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
       const p = list.find((t) => t.type === "page");

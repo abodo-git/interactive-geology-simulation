@@ -7,7 +7,7 @@ const PORT_WEB = 4700 + Math.floor(Math.random() * 300);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
 const PORT = 9341;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT_WEB), "--strictPort"], { stdio: "ignore" });
+const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 const stop = () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } };
 process.on("exit", stop);
 const fail = (m) => { console.error("✗ " + m); process.exit(1); };
@@ -16,7 +16,7 @@ const chrome = ["google-chrome", "google-chrome-stable", "chromium"]
   .find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 if (!chrome) fail("لا Chrome لقراءة الصفحة");
 
-for (let i = 0; i < 40; i++) {
+for (let i = 0; i < 200; i++) {
   try { const r = await fetch(BASE); if (r.ok) break; } catch { /* لم يجهز */ }
   await sleep(300);
 }

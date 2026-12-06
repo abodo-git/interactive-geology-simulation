@@ -60,11 +60,15 @@ const TRUE_KM = { "inner-core": [0, 1220], "outer-core": [1220, 3480], "lower-ma
 const readBands = () => evaluate(`(() => JSON.stringify([...document.querySelectorAll('[data-band-id]')].map((g) => {
   const c = g.querySelector('circle');
   const bb = c.getBoundingClientRect();
+  const cx = Number(c.getAttribute('cx')), cyA = Number(c.getAttribute('cy'));
+  const rA = Number(c.getAttribute('r')), wA = Number(c.getAttribute('stroke-width'));
+  const m = c.getScreenCTM();
+  const pt = (yy) => new DOMPoint(cx, yy).matrixTransform(m).y;
   return { id: g.dataset.bandId, label: g.getAttribute('aria-label') || '', role: g.getAttribute('role') || '',
     tabindex: g.getAttribute('tabindex'), pressed: g.getAttribute('aria-pressed'),
     outer: Number(g.dataset.rOuterKm), inner: Number(g.dataset.rInnerKm),
     tOuter: Number(g.dataset.trueOuterKm), tInner: Number(g.dataset.trueInnerKm),
-    r: Number(c.getAttribute('r')), w: Number(c.getAttribute('stroke-width')),
+    r: rA, w: wA, cx, cyA, screenCy: pt(cyA), screenOuter: pt(cyA - (rA + wA / 2)),
     bb: { left: bb.left, top: bb.top, width: bb.width, height: bb.height } };
 })))()`);
 await evaluate(`(() => { const el = document.querySelector('[data-band-id]'); if (el) el.closest('section').scrollIntoView({ block: "center" }); return 1; })()`);
@@ -106,12 +110,12 @@ ok(`الهندسة المرسومة تطابق البيانات لكل شريط 
 // العلامات على المقياس مقابل الحدود المرسومة نفسها: فحصان منفصلان، كل منهما
 // متّسق مع الجدول، لا يقولان شيئًا عن اتفاقهما مع بعضهما. علامة تقول 2891
 // وحدّ مرسوم عند 3237 تمرّ من كليهما. هذا الفحص يقرن الاثنين في بكسل واحد.
-const ticks = JSON.parse(await evaluate(`(() => JSON.stringify([...document.querySelectorAll('[data-tick-km]')].map((l) => { const b = l.getBoundingClientRect(); return { km: Number(l.dataset.tickKm), y: b.top + b.height / 2 }; })))()`));
+const ticks = JSON.parse(await evaluate(`(() => JSON.stringify([...document.querySelectorAll('[data-tick-km]')].map((l) => { const y1 = Number(l.getAttribute('y1')); const p = new DOMPoint(Number(l.getAttribute('x1')), y1).matrixTransform(l.getScreenCTM()); return { km: Number(l.dataset.tickKm), y: p.y }; })))()`));
 if (ticks.length !== 4) fail(`المقياس يرسم ${ticks.length} علامة والمطلوب 4 (660، حد اللب، حد اللب الداخلي، 6371)`);
 const crustC = bands.find((b) => b.id === "crust");
-const cy = crustC.bb.top + crustC.bb.height / 2;
+const cy = crustC.screenCy;
 // حدود مرسومة فعلًا: حافة كل شريط كما هي على الشاشة، بالكيلومتر وبالبكسل
-const drawn = bands.map((b) => ({ id: b.id, km: 6371 - b.outer, y: cy - (b.r + b.w / 2) })).concat([{ id: "المركز", km: 6371, y: cy }]);
+const drawn = bands.map((b) => ({ id: b.id, km: 6371 - b.outer, y: b.screenOuter })).concat([{ id: "المركز", km: 6371, y: cy }]);
 for (const t of ticks) {
   const near = drawn.reduce((a, b) => (Math.abs(b.km - t.km) < Math.abs(a.km - t.km) ? b : a));
   if (Math.abs(near.km - t.km) > 1) fail(`علامة ${t.km} كم لا يقابلها حدّ مرسوم — أقرب حدّ «${near.id}» عند ${near.km.toFixed(0)} كم`);

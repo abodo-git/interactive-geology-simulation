@@ -10,9 +10,13 @@ import type { Interior } from "./InteriorLab";
 const R_KM = 6371;
 const CRUST_EXTRA_KM = 191; // 0.3 من وحدة نصف القطر (10 وحدات = 6371 كم)
 const R_PX = 185;
-const CX = 352;
-const CY = 230;
+const CX = 820;
+const CY = 235;
 const PX = R_PX / R_KM;
+const LEGEND_RIGHT = 524;
+const LEGEND_Y = 146;
+// نقطة على حافة القشرة عند 150°: أعلى يسار القرص، حيث يخرج الخط الدالّ
+const CRUST_ANCHOR: [number, number] = [CX - R_PX * 0.866, CY - R_PX * 0.5];
 
 type Band = { layer: EarthLayer; rOuter: number; rInner: number; drawOuter: number; drawInner: number };
 
@@ -116,62 +120,71 @@ export default function CrossSection({
         </p>
       </div>
 
-      <div className="grid items-center gap-4 md:mx-auto md:max-w-[940px] md:grid-cols-[minmax(0,560px)_minmax(0,340px)]">
-        <svg viewBox="0 0 560 460" className="w-full" role="group" aria-label="مقطع نصفي لطبقات الأرض — خمس طبقات، كل واحدة قابلة للاختيار بلوحة المفاتيح">
-          {/* خلفية القرص: يملأ الفراغ بين الأشرطة فيبقى القرص قرصًا لا حلقات */}
-          <circle cx={CX} cy={CY} r={R_PX} fill="#0b0a09" />
-          {[...bands].reverse().map(ring)}
-          <circle cx={CX} cy={CY} r={R_PX} fill="none" stroke="#ffffff" strokeOpacity={0.18} strokeWidth={1} />
+      <svg viewBox="0 0 1150 470" className="w-full" role="group" aria-label="مقطع نصفي لطبقات الأرض — خمس طبقات، كل واحدة قابلة للاختيار بلوحة المفاتيح">
+        {/* خلفية القرص: يملأ الفراغ بين الأشرطة فيبقى القرص قرصًا لا حلقات */}
+        <circle cx={CX} cy={CY} r={R_PX} fill="#0b0a09" />
+        {[...bands].reverse().map(ring)}
+        <circle cx={CX} cy={CY} r={R_PX} fill="none" stroke="#ffffff" strokeOpacity={0.18} strokeWidth={1} />
 
-          {/* مقياس العمق: نصف قطر رأسي خارج القرص، بعلامات عند الحدود الحقيقية */}
-          <g aria-hidden="true">
-            <line x1={CX - R_PX - 26} y1={CY - R_PX} x2={CX - R_PX - 26} y2={CY} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={1} />
-            {ticks.map((d) => (
-              <g key={d}>
-                <line data-tick-km={d} x1={CX - R_PX - 26} y1={depthY(d)} x2={CX - R_PX - 18} y2={depthY(d)} stroke="#ffffff" strokeOpacity={d === 6371 ? 0.45 : 0.3} strokeWidth={1} />
-                <text
-                  x={CX - R_PX - 31}
-                  y={depthY(d) + 3.2}
-                  textAnchor="end"
-                  className="fill-slate-400 text-[10px] font-bold"
-                  style={{ fontVariantNumeric: "tabular-nums" }}
-                >
-                  {d === 6371 ? "6371 كم" : String(d)}
+        {/* مقياس العمق: نصف قطر رأسي خارج القرص، بعلامات عند الحدود الحقيقية */}
+        <g aria-hidden="true">
+          <line x1={CX - R_PX - 26} y1={CY - R_PX} x2={CX - R_PX - 26} y2={CY} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={1} />
+          {ticks.map((d) => (
+            <g key={d}>
+              <line data-tick-km={d} x1={CX - R_PX - 26} y1={depthY(d)} x2={CX - R_PX - 18} y2={depthY(d)} stroke="#ffffff" strokeOpacity={d === 6371 ? 0.45 : 0.3} strokeWidth={1} />
+              <text
+                x={CX - R_PX - 31}
+                y={depthY(d) + 3.2}
+                textAnchor="end"
+                className="fill-slate-400 text-[10px] font-bold"
+                style={{ fontVariantNumeric: "tabular-nums" }}
+              >
+                {d === 6371 ? "6371 كم" : String(d)}
+              </text>
+            </g>
+          ))}
+        </g>
+
+        {/* أسطورة داخل المخطط: الصفوف جزء من الرسم لا عمود منفصل عنه، وخط دالّ
+            يصل القشرة بصفها. aria-hidden: الأشرطة نفسها تحمل الاسم والعمق
+            والحرارة والحالة، فالقارئ الصوتي يسمعها مرة واحدة لا مرتين. */}
+        <g aria-hidden="true">
+          <line x1={CRUST_ANCHOR[0]} y1={CRUST_ANCHOR[1]} x2={LEGEND_RIGHT + 16} y2={LEGEND_Y - 3} stroke="#ffffff" strokeOpacity={0.3} strokeWidth={1} />
+          <circle cx={CRUST_ANCHOR[0]} cy={CRUST_ANCHOR[1]} r={2.2} fill="#ffffff" fillOpacity={0.5} />
+          {bands.map((b, i) => {
+            const y = LEGEND_Y + i * 42;
+            return (
+              <g key={b.layer.id}>
+                <rect x={LEGEND_RIGHT} y={y - 9} width={9} height={9} rx={2} fill={b.layer.color} />
+                <text x={LEGEND_RIGHT - 14} y={y} textAnchor="start" direction="rtl" className="fill-slate-200 text-[12px] font-black">{b.layer.name}</text>
+                {/* المدى سطر مستقلّ باتجاه LTR: خلطه بنص عربي في سطر واحد
+                    يعيد ترتيبه فيُقرأ «35–0» بدل «0–35» */}
+                <text data-row-depth={`${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`} x={LEGEND_RIGHT - 14} y={y + 13} textAnchor="start" direction="ltr" className="fill-slate-400 text-[10.5px] font-bold" style={{ fontVariantNumeric: "tabular-nums" }}>
+                  {Math.round(R_KM - b.rOuter)}–{Math.round(R_KM - b.rInner)} km
                 </text>
               </g>
-            ))}
-          </g>
-        </svg>
+            );
+          })}
+        </g>
+      </svg>
 
-        <div className="min-h-[92px]">
-          <div
-            data-testid="stage-hover"
-            className="rounded-xl border border-white/10 bg-[#0b0d12]/95 px-3 py-2 text-[12px] leading-relaxed"
-          >
-            {shown ? (
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="inline-block size-2.5 rounded-full" style={{ background: shown.color }} />
-                <b className="font-black text-white">{shown.name}</b>
-                <span className="text-slate-300">العمق {shown.depthKm}</span>
-                <span className="text-slate-500">·</span>
-                <span className="text-slate-300">حرارة {shown.temp}</span>
-                <span className="text-slate-500">·</span>
-                <span className="text-slate-300">{shown.state}</span>
-              </span>
-            ) : (
-              <span className="text-slate-400">مرّر على شريط أو انتقل إليه بلوحة المفاتيح لقراءته؛ انقر لاختياره.</span>
-            )}
-          </div>
-          <ul className="mt-2 space-y-1">
-            {bands.map((b) => (
-              <li key={b.layer.id} className="flex items-center gap-2 text-[11px] font-bold">
-                <span className="size-2.5 shrink-0 rounded-full" style={{ background: b.layer.color }} />
-                <span className="text-slate-300">{b.layer.name}</span>
-                <span className="text-slate-500" data-row-depth={`${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`}>— {Math.round(R_KM - b.rOuter)}–{Math.round(R_KM - b.rInner)} كم · {b.layer.temp}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <div
+        data-testid="stage-hover"
+        className="mt-1 rounded-xl border border-white/10 bg-[#0b0d12]/95 px-3 py-2 text-[12px] leading-relaxed"
+      >
+        {shown ? (
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="inline-block size-2.5 rounded-full" style={{ background: shown.color }} />
+            <b className="font-black text-white">{shown.name}</b>
+            <span className="text-slate-300">العمق {shown.depthKm}</span>
+            <span className="text-slate-500">·</span>
+            <span className="text-slate-300">حرارة {shown.temp}</span>
+            <span className="text-slate-500">·</span>
+            <span className="text-slate-300">{shown.state}</span>
+          </span>
+        ) : (
+          <span className="text-slate-400">مرّر على شريط أو انتقل إليه بلوحة المفاتيح لقراءته؛ انقر لاختياره.</span>
+        )}
       </div>
     </section>
   );

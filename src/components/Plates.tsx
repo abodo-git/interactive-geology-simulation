@@ -18,12 +18,14 @@ function makeLabel(text: string, color: string): THREE.Sprite {
   const c = document.createElement("canvas");
   c.width = 512; c.height = 128;
   const g = c.getContext("2d")!;
-  g.fillStyle = "rgba(6,8,12,0.82)";
-  g.beginPath();
-  g.roundRect(64, 26, 384, 76, 22);
-  g.fill();
-  g.strokeStyle = color; g.lineWidth = 3;
-  g.beginPath(); g.roundRect(64, 26, 384, 76, 22); g.stroke();
+  // حبّة بنغمتين: غلاف داكن معتم حول الحدّ الملوّن. فوق الكوكب الفاتح يرسم الغلاف
+  // الحافّة، وفوق الفضاء الأسود يرسمها الحدّ الملوّن؛ لا لون واحد يحدّ الحبّة على
+  // الخلفيتين. التعبئة معتمة فتباين النص معها لا يتبع ما وراءها. كل هذا داخل
+  // هامش القماش (64 و26 وحدة) فلا يتغيّر صندوق الـsprite المقيس.
+  const rr = () => { g.beginPath(); g.roundRect(64, 26, 384, 76, 22); };
+  g.strokeStyle = "#04070e"; g.lineWidth = 16; rr(); g.stroke();
+  g.fillStyle = "#070a10"; rr(); g.fill();
+  g.strokeStyle = color; g.lineWidth = 3; rr(); g.stroke();
   g.fillStyle = "#f1f5f9";
   g.font = "bold 40px Cairo, Tajawal, sans-serif";
   g.textAlign = "center"; g.textBaseline = "middle";

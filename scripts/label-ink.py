@@ -29,7 +29,10 @@ from PIL import Image
 
 FLOOR = 0.90   # أدنى تغطية مقبولة لضلع؛ القصّ يمحو نصف ضلع أو كلّه
 TOL = 8        # نصف نافذة البحث حول الحدّ: يستوعب خطأ نسبة الصندوق إلى النسيج
-INSET = 0.15   # إزاحة عن طرفَي كل ضلع: الزوايا الدائرية ليست حدًّا مستقيمًا
+SIL_FLOOR = 3.0   # WCAG 1.4.11 للمكوّنات غير النصية: تحت المئين العاشر لا الوسيط
+TEXT_FLOOR = 4.5  # WCAG 1.4.3 للنص العادي
+INSET = 0.15
+SIL_PLANT = os.environ.get("LABELS_SIL_PLANT") == "1"   # إزاحة عن طرفَي كل ضلع: الزوايا الدائرية ليست حدًّا مستقيمًا
 
 
 def edges(px, W, H, X, Y, bw, bh, band=None):
@@ -59,6 +62,81 @@ def edges(px, W, H, X, Y, bw, bh, band=None):
     return {k: round(sum(1 for x, y in pts if has(x, y)) / len(pts), 3) for k, pts in segs.items()}
 
 
+def lum(p):
+    def c(v):
+        v /= 255.0
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * c(p[0]) + 0.7152 * c(p[1]) + 0.0722 * c(p[2])
+
+
+def ratio(a, b):
+    la, lb = lum(a), lum(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+# عدد عيّنات كل ضلع: ضلع فوق سطح مُنقَّش يتذبذب، والعيّنة الواحدة قد تكون الداكنة
+# الوحيدة. يُطبع الوسيط والمئين الأدنى، والحدّ يقع تحت المئين لا تحت الوسيط.
+def silhouette(px, W, H, X, Y, bw, bh):
+    """تباين حافّة الحبّة مع الخلفية خارجها: أقصى نسبة بين (الغلاف، الحدّ الملوّن) والخلفية."""
+    sx, sy = bw / 512, bh / 128
+    lx, ty = X - bw / 2, Y - bh / 2
+    h0, h1 = 86 + 340 * INSET, 86 + 340 * (1 - INSET)
+    v0, v1 = 48 + 32 * INSET, 48 + 32 * (1 - INSET)
+    def at(u, v):
+        x, y = int(round(lx + u * sx)), int(round(ty + v * sy))
+        return px[x, y] if 0 <= x < W and 0 <= y < H else None
+    sides = {
+        "top": [((h0 + (h1 - h0) * i / 59), 26, 0, -1) for i in range(60)],
+        "bottom": [((h0 + (h1 - h0) * i / 59), 102, 0, 1) for i in range(60)],
+        "left": [(64, (v0 + (v1 - v0) * i / 15), -1, 0) for i in range(16)],
+        "right": [(448, (v0 + (v1 - v0) * i / 15), 1, 0) for i in range(16)],
+    }
+    out, allv = {}, []
+    for k, pts in sides.items():
+        vals = []
+        for u, v, dx, dy in pts:
+            # الحدّ خطّ بسُمك بكسلين: عيّنة واحدة عند مركزه الاسمي تقع أحيانًا على حافته
+            # المصقولة الخافتة، فتُقرأ أدنى مما يراه الناظر. نأخذ أسطع بكسل عبره (±3 وحدات).
+            bg = at(u + dx * 12, v + dy * 12)
+            casing = at(u + dx * 5, v + dy * 5)
+            ring = [at(u + dx * o, v + dy * o) for o in (-3, -2, -1, 0, 1, 2, 3)]
+            ring = [r for r in ring if r is not None]
+            if SIL_PLANT:
+                ring = [at(u - dx * 30, v - dy * 30)]  # الإثبات السالب: الحافّة تُقاس على التعبئة الداكنة
+                casing = ring[0]
+            if not ring or casing is None or bg is None:
+                continue
+            vals.append(max(max(ratio(r, bg) for r in ring), ratio(casing, bg)))
+        if not vals:
+            return None
+        vals.sort()
+        out[k] = {"median": round(vals[len(vals) // 2], 2), "p10": round(vals[int(len(vals) * 0.1)], 2)}
+        allv += vals
+    return out
+
+
+def text_vs_fill(px, W, H, X, Y, bw, bh):
+    sx, sy = bw / 512, bh / 128
+    lx, ty = X - bw / 2, Y - bh / 2
+    fills, texts = [], []
+    for i in range(40):
+        u = 120 + 280 * i / 39
+        x, y = int(round(lx + u * sx)), int(round(ty + 33 * sy))
+        if 0 <= x < W and 0 <= y < H:
+            fills.append(px[x, y])
+    for yy in range(int(round(ty + 48 * sy)), int(round(ty + 84 * sy)) + 1):
+        for xx in range(int(round(lx + 90 * sx)), int(round(lx + 420 * sx)) + 1):
+            if 0 <= xx < W and 0 <= yy < H:
+                texts.append(px[xx, yy])
+    if not fills or not texts:
+        return None
+    fills.sort(key=lum)
+    fill = fills[len(fills) // 2]
+    txt = max(texts, key=lum)
+    return round(ratio(txt, fill), 2)
+
+
 def orange(p):
     r, g, b = p[0], p[1], p[2]
     return r >= 80 and (r - b) >= 40 and (r - g) >= 18
@@ -85,7 +163,14 @@ def main():
         X, Y, bw, bh = box_of(l)
         band = (X - bw / 2 - 2, X - bw / 2 + bw * 0.40) if plant else None
         e = edges(px, W, H, X, Y, bw, bh, band)
-        labels.append({"name": l["name"], "edges": e, "worst": min(e.values())})
+        rec = {"name": l["name"], "edges": e, "worst": min(e.values())}
+        if not plant:
+            sil = silhouette(px, W, H, X, Y, bw, bh)
+            rec["silhouette"] = sil
+            rec["sil_p10_min"] = min(v["p10"] for v in sil.values()) if sil else None
+            rec["sil_median_min"] = min(v["median"] for v in sil.values()) if sil else None
+            rec["text_vs_fill"] = text_vs_fill(px, W, H, X, Y, bw, bh)
+        labels.append(rec)
 
     if not labels:
         print(json.dumps({"error": "لا تسمية مرسومة — لا حبر يُقاس"}, ensure_ascii=False))
@@ -101,6 +186,8 @@ def main():
         "labels": labels,
         "controls": {"clear_name": best["name"], "clear": best["worst"], "occluded": min(occ.values())},
         "floor": FLOOR,
+        "sil_floor": SIL_FLOOR,
+        "text_floor": TEXT_FLOOR,
     }, ensure_ascii=False))
 
 

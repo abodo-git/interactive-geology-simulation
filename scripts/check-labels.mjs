@@ -167,6 +167,23 @@ for (const [w, h] of WIDE) {
         if (c.clear < ink.floor) fail(`${w}×${h}: الشاهد السليم قُرئ ${(c.clear * 100).toFixed(0)}% — الأداة لا ترى حبّة كاملة، فلا يصحّ حكمها على غيرها`);
         if (c.occluded >= 0.5) fail(`${w}×${h}: الشاهد المحجوب قُرئ ${(c.occluded * 100).toFixed(0)}% — الأداة لا ترى القصّ`);
         let far0 = NaN;
+        // legibility: two checks, kept apart so a failure says which broke
+        if (!PLANT_INK) {
+          const num = (v) => typeof v === "number" && Number.isFinite(v) && v > 0 && v < 25;
+          const sil = ink.labels.map((l) => l.sil_p10_min), med = ink.labels.map((l) => l.sil_median_min), tf = ink.labels.map((l) => l.text_vs_fill);
+          if (!sil.every(num) || !med.every(num)) fail(`${w}×${h}: لم يُقَس تباين حافّة الحبّة لتسمية أو أكثر (غائب أو غير رقمي أو خارج المدى) — الغياب إخفاق`);
+          else {
+            const lo = Math.min(...sil), md = Math.min(...med);
+            lines.push(`   ${w}×${h}: تباين الحافّة مع ما خلفها (كل الأضلاع، 60/16 عيّنة): أدنى مئين عاشر ${lo} · أدنى وسيط ${md} · الحدّ ${ink.sil_floor} · الهامش ${(lo - ink.sil_floor).toFixed(2)}`);
+            if (lo < ink.sil_floor) fail(`${w}×${h}: حافّة حبّة تسمية تحت ${ink.sil_floor}:1 مع خلفيتها عند المئين العاشر (${lo})`);
+          }
+          if (!tf.every(num)) fail(`${w}×${h}: لم يُقَس تباين نصّ التسمية مع تعبئتها لتسمية أو أكثر — الغياب إخفاق`);
+          else {
+            const t = Math.min(...tf);
+            lines.push(`   ${w}×${h}: تباين النصّ مع تعبئة حبّته: أدنى ${t} (الحدّ ${ink.text_floor})`);
+            if (t < ink.text_floor) fail(`${w}×${h}: نصّ تسمية تحت ${ink.text_floor}:1 مع تعبئتها (${t})`);
+          }
+        }
         // ratchet: farthest label centre from the disc centre, from the camera fit (fov 42), in disc radii
         {
           const hv = (21 * Math.PI) / 180, hh = Math.atan(Math.tan(hv) * (d.cw / d.ch));

@@ -10,6 +10,24 @@
 //
 // الاستخدام: node scripts/check-copy.mjs [ملف ...]
 import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+
+// القاعدة متعلّقة بخطّ بعينه لا بالعربية: هذا خطأ في Tajawal، فلا بدّ من تسجيل
+// الملف الذي قيس عليه. لو تغيّر الملف (تبديل خطّ أو تقليمه) تسقط القاعدة مع
+// سببها، فيُطلب القياس من جديد بدل أن تبقى قاعدة قديمة تعمل بلا معنى.
+const FONT = process.argv.includes("--font")
+  ? process.argv[process.argv.indexOf("--font") + 1]
+  : "public/fonts/tajawal-400-arabic.woff2";
+const FONT_SHA = "6c9081fd00db08800850fa7d214593aa94992be5159e97557aa60197252cb95a";
+if (existsSync(FONT)) {
+  const got = createHash("sha256").update(readFileSync(FONT)).digest("hex");
+  if (got !== FONT_SHA) {
+    console.error(`✗ الخطّ تغيّر: ${FONT}\n  قيس عليه: ${FONT_SHA}\n  الموجود:  ${got}\n  القاعدة (فتحة على راء تبتلع المسافة) لا تُصدَّق على خطّ آخر — أعد القياس ثم حدّث البصمة.`);
+    process.exit(1);
+  }
+} else {
+  console.error(`✗ لا ملفّ خطّ في ${FONT}: القاعدة لا تُتحقّق بلا الخطّ الذي قيست عليه`); process.exit(1);
+}
 
 const BAD = /\u0631\u064E/g;
 const targets = process.argv.slice(2).length

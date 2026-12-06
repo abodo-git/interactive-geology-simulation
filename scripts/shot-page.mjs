@@ -54,6 +54,9 @@ const stateOf = () => evaluate(`(() => JSON.stringify({
   bands: [...document.querySelectorAll('[data-band-id]')].map((g) => g.dataset.bandId),
   ticks: [...document.querySelectorAll('[data-tick-km]')].map((l) => l.dataset.tickKm),
   explode: document.querySelector('input[type=range][max="1"]')?.value || "",
+  // نصّ الصفحة نفسه: نسخة تتغيّر تحت الكاميرا تُنتج إطارًا صحيحًا هندسيًا
+  // وكاذبًا نصًّا. بصمة بسيطة تكفي لكشف التغيّر.
+  text: (() => { const t = document.body.innerText.replace(/\\s+/g, " ").trim(); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return t.length + ":" + h; })(),
 }))()`);
 
 if (SEL) { await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(SEL)}); if (el) el.scrollIntoView({ block: "center" }); return 1; })()`); await sleep(600); }

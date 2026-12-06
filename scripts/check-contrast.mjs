@@ -39,6 +39,12 @@ const distPrint = () => {
 };
 const BUILD_PRINT = distPrint();
 console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"}`);
+const BASELINE_PRINT = "2eebcea77476ffde";
+if (BUILD_PRINT !== BASELINE_PRINT) {
+  console.error(`re-measure: build changed - recorded ${BASELINE_PRINT}, current ${BUILD_PRINT}`);
+  console.error("the skip baselines were measured on a different build; re-measure, then record the new print");
+  process.exit(1);
+}
 const DSF = 2;
 
 const ALL = ["layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];

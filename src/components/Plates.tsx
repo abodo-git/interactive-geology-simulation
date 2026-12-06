@@ -233,10 +233,13 @@ export default function Plates() {
   return (
     <div className="anim-page flex h-full flex-col">
       <PageHeader icon={Globe2} title="الصفائح التكتونية والانجراف القاري" sub="كرة أرضية تفاعلية — انقر على أي موقع لاستكشاف الصفيحة وحركتها وسرعتها، والأسهم البرتقالية تُظهر اتجاه الحركة" accent="#38bdf8" />
-      <div className="lab-stage relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#04060b]">
+      {/* على الهاتف تُحجز لوحة التحكّم أسفل القماش لا فوقه: كانت بعرض 270px تغطّي
+          وسط قماش عرضه 334px، فيقع الإصبع على زرّ بدل الكرة. على الشاشات
+          الواسعة يبقى الترتيب كما هو: اللوحة إلى يمين القماش فوقه. */}
+      <div className="lab-stage relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#04060b] md:block">
         {webgl ? (
           <>
-          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" aria-describedby="viz-desc" />
+          <div ref={mountRef} className="relative min-h-[200px] flex-1 md:absolute md:inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" aria-describedby="viz-desc" />
           <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: ${selected.kind}، السرعة ${selected.speed}` : "لم تُختر صفيحة بعد. انقر أي موقع على الكرة."}</p>
           <p id="viz-desc" className="sr-only">كرة أرضية عليها حدود الصفائح وأسهم اتجاه حركتها. النقر على موقع يعرض اسم الصفيحة وسرعتها ونوع الحدود.</p>
         </>
@@ -247,7 +250,15 @@ export default function Plates() {
           />
         )}
 
-        <div className="absolute right-3 top-3 w-[270px] max-w-[calc(100%-24px)] space-y-3 max-h-[calc(100%-24px)] overflow-y-auto">
+        <div className="w-full shrink-0 space-y-3 border-t border-white/[0.06] p-2 md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[270px] md:max-w-[calc(100%-24px)] md:overflow-y-auto md:border-0 md:p-0">
+          <div className="flex gap-2">
+            <button className={`btn flex-1 ${spin ? "btn-primary" : "btn-ghost"}`} onClick={() => setSpin(!spin)}>
+              <RotateCw className="size-4" /> دوران
+            </button>
+            <button className={`btn flex-1 ${labels ? "btn-primary" : "btn-ghost"}`} onClick={() => setLabels(!labels)}>
+              <Tags className="size-4" /> الأسماء
+            </button>
+          </div>
           <Panel title="أنواع الحدود" icon={Navigation2}>
             <div className="space-y-2">
               {(Object.keys(boundaryTypeAr) as (keyof typeof boundaryTypeAr)[]).map((k) => (
@@ -261,14 +272,6 @@ export default function Plates() {
               ))}
             </div>
           </Panel>
-          <div className="flex gap-2">
-            <button className={`btn flex-1 ${spin ? "btn-primary" : "btn-ghost"}`} onClick={() => setSpin(!spin)}>
-              <RotateCw className="size-4" /> دوران
-            </button>
-            <button className={`btn flex-1 ${labels ? "btn-primary" : "btn-ghost"}`} onClick={() => setLabels(!labels)}>
-              <Tags className="size-4" /> الأسماء
-            </button>
-          </div>
           {selected && (
             <div className="anim-fade-up" role="status" aria-live="polite">
               <Panel className="border-sky-400/20">

@@ -366,3 +366,31 @@ Minimum separation unchanged where it was already tight — 0° 34.5 (كوكوس
 
 Four poses: 0° 3.59 · 90° 3.64 · 180° 2.72 · 270° 6.60, worst 2.72 at 180°, truncated 0, text/fill 15.03. So the choice
 between a shorter name and a variable type size was never needed; it was padding.
+
+## Casing variants against the two-sided bar, and where the rule stops
+
+Bar, stated before measuring on the current geometry: 180° from 2.72 to at least 3.0, the other three poses not below 3.0,
+no drop in text-against-fill.
+
+```
+variant                         0°     90°    180°   270°   text/fill   verdict
+A  colour stroke (shipping)     3.59   3.64   2.72   6.60   15.03       baseline
+D  dark casing 10 + colour      3.69   3.64   2.82   6.69   15.18       fails, 0.18 short at 180°
+E  dark casing 10 + light        —      —      —      —      —           could not be measured
+```
+
+D is deterministic: two runs gave 3.69 / 3.64 / 2.82 / 6.69 exactly, so 2.82 is not raster noise and the noise rule does
+not apply. The 180° sample under D is «الصفيحة العربية», right side, orange stroke rgb(237,135,39) against brown ground
+rgb(107,82,50) at 2.81. That ground is mid-tone, so a near-black casing on it lands at about the same ratio as the orange
+stroke does: widening the casing cannot help when the ground sits between the two candidates in luminance.
+
+E, a dark casing with a light stroke, is the construction that should clear a mid-tone ground. It could not be measured,
+and the reason matters: the classification rule defines text ink as near-neutral light (all channels ≥190, spread ≤25), so
+a light border is classified as text, every border sample on a side becomes a text sample, and the side has no border
+samples at all. The rule assumes a saturated border. That assumption is now explicit; a light-border variant needs the
+rule extended (for example, text ink limited to the text band plus a shape test) before it can be judged, and extending a
+rule after seeing which samples it removes is exactly the move this file forbids without saying so first.
+
+`label-ink.py` also used to crash on a side with no border samples (it returned a bare None where a pair was expected).
+It now returns the counts with no silhouette for that side, and the gate reports the label as unmeasured rather than
+dying — a crash is not a measurement either.

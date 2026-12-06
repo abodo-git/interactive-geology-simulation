@@ -141,7 +141,9 @@ def silhouette(px, W, H, X, Y, bw, bh, trace=None, pill=None):
             if trace is not None:
                 trace.append([round(best, 2), k, [dx, dy], list(br), list(bg)])
         if not vals:
-            return None
+            # ضلع بلا عيّنة حدّ واحدة (كلّها نصّ أو غير صالحة): لا رقم له. يُعاد None
+            # مع العدّادات، لأن الانهيار ليس قياسًا — والغياب يُحكم عليه في البوّابة.
+            return None, counts
         vals.sort()
         # n وunder يُطبعان مع الرقم: إخفاق على حافة نصفها داكن غير إخفاق على بكسل واحد
         out[k] = {

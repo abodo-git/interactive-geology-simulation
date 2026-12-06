@@ -108,6 +108,10 @@ input[type="range"].geo-slider.cool::-moz-range-thumb { border-color: #38bdf8; }
 input[type="range"].geo-slider.gold::-webkit-slider-thumb { border-color: #fbbf24; box-shadow: 0 2px 14px rgba(251,191,36,.5); }
 input[type="range"].geo-slider.gold::-moz-range-thumb { border-color: #fbbf24; }
 
+/* حلقة تركيز للمنزلق: المتصفح يرسمها للأزرار والروابط ولا يرسمها لـ input[type=range]،
+   فكان المنزلق العنصر الوحيد الذي لا يُعرف موضعه بلوحة المفاتيح. */
+input[type="range"]:focus-visible { outline: 2px solid #fbbf24 !important; outline-offset: 6px; border-radius: 9999px; }
+
 /* أهداف اللمس على الهاتف: كل عنصر تفاعلي 44 بكسل على الأقل في أقصر ضلع.
    أزرار الرقائق (نوع الفالق، الطبقات، عصور الزمن) كانت 27–32 بكسل — تُلمس بالخطأ أو لا تُلمس. */
 @media (max-width: 640px) {

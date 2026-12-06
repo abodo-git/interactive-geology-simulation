@@ -145,17 +145,17 @@ export default function SeismicLab() {
                           <span className="size-2.5 rounded-full" style={{ background: r.station.color }} />
                           {r.station.name}
                         </span>
-                        <Badge color={r.station.color}><span dir="ltr">Δt = {r.dt.toFixed(1)} ث</span></Badge>
+                        <Badge color={r.station.color}>Δt = {r.dt.toFixed(1)} ث</Badge>
                       </div>
                       <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-bold text-slate-400">
-                        <span><span dir="ltr">P: {r.tP.toFixed(1)} ث</span></span>
-                        <span><span dir="ltr">S: {r.tS.toFixed(1)} ث</span></span>
+                        <span>P: {r.tP.toFixed(1)} ث</span>
+                        <span>S: {r.tS.toFixed(1)} ث</span>
                         <span className="text-slate-500">d ≈ Δt × 8.4</span>
                       </div>
                       <input type="range" dir="ltr" className="geo-slider cool w-full" min={100} max={2500} step={10}
                         value={radii[i]} onChange={(e) => setRadius(i, Number(e.target.value))}
                         aria-label={`مسافة محطة ${r.station.name} بالكيلومتر`} aria-valuetext={`${radii[i]} كم`} />
-                      <p className="mt-1 text-center text-[13px] font-bold text-slate-300"><span dir="ltr">{radii[i]} كم</span></p>
+                      <p className="mt-1 text-center text-[13px] font-bold text-slate-300">{radii[i]} كم</p>
                       <div className="mt-1 flex items-center justify-between text-[13px] font-bold">
                         <span className="text-slate-300">{radii[i]} كم</span>
                         {checked && (

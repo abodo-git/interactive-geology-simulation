@@ -148,7 +148,7 @@ export default function App() {
                 className={`group relative grid size-12 w-full place-items-center rounded-xl transition-all duration-200 cursor-pointer ${on ? "bg-white/[0.08]" : "hover:bg-white/[0.05]"}`}>
                 <n.icon className="size-[18px] transition-transform duration-200 group-hover:scale-110" style={{ color: on ? n.accent : "#64748b" }} aria-hidden="true" />
                 {on && <span className="absolute right-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-full" style={{ background: n.accent, boxShadow: `0 0 10px ${n.accent}` }} />}
-                <span className={`mt-1 text-[8.5px] font-bold leading-none ${on ? "text-slate-200" : "text-slate-600"}`}>{n.label}</span>
+                <span className={`mt-1 text-[8.5px] font-bold leading-none ${on ? "text-slate-200" : "text-slate-400"}`}>{n.label}</span>
               </button>
             );
           })}
@@ -188,7 +188,7 @@ export default function App() {
               <button key={n.id} onClick={() => go(n.id)} aria-label={n.label} aria-current={on ? "page" : undefined}
                 className={`flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 ${on ? "bg-white/[0.09]" : ""}`}>
                 <n.icon className="size-[18px]" style={{ color: on ? n.accent : "#64748b" }} aria-hidden="true" />
-                <span className={`text-[9px] font-bold leading-none ${on ? "text-slate-200" : "text-slate-600"}`}>{n.short}</span>
+                <span className={`text-[9px] font-bold leading-none ${on ? "text-slate-200" : "text-slate-400"}`}>{n.short}</span>
               </button>
             );
           })}
@@ -200,19 +200,19 @@ export default function App() {
               <button key={n.id} onClick={() => go(n.id)} aria-label={n.label} aria-current={on ? "page" : undefined}
                 className={`flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 ${on ? "bg-white/[0.09]" : ""}`}>
                 <n.icon className="size-[18px]" style={{ color: on ? n.accent : "#64748b" }} aria-hidden="true" />
-                <span className={`text-[9px] font-bold leading-none ${on ? "text-slate-200" : "text-slate-600"}`}>{n.short}</span>
+                <span className={`text-[9px] font-bold leading-none ${on ? "text-slate-200" : "text-slate-400"}`}>{n.short}</span>
               </button>
             );
           })}
           <button onClick={() => setSearch(true)} aria-label="بحث شامل"
             className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1">
             <Search className="size-[18px] text-slate-400" aria-hidden="true" />
-            <span className="text-[9px] font-bold leading-none text-slate-600">بحث</span>
+            <span className="text-[9px] font-bold leading-none text-slate-400">بحث</span>
           </button>
           <button onClick={toggleMute} aria-label={muted ? "تشغيل الصوت" : "كتم الصوت"} aria-pressed={!muted}
             className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1">
             {muted ? <VolumeX className="size-[18px] text-slate-400" aria-hidden="true" /> : <Volume2 className="size-[18px] text-ember" aria-hidden="true" />}
-            <span className="text-[9px] font-bold leading-none text-slate-600">{muted ? "صامت" : "صوت"}</span>
+            <span className="text-[9px] font-bold leading-none text-slate-400">{muted ? "صامت" : "صوت"}</span>
           </button>
         </div>
       </nav>

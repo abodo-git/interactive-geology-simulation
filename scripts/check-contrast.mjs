@@ -72,7 +72,9 @@ if (process.env.CONTRAST_NEGATIVE === "1") {
   await send("Page.addScriptToEvaluateOnNewDocument", {
     source: `document.addEventListener('DOMContentLoaded', () => {
       const st = document.createElement('style');
-      st.textContent = '.muted-ink { color: #64748b !important; }';
+      // التحقّق السلبي يغطّي النطاقين: نصّ الصفحة (muted-ink) ونصّ الشريط
+      // الثابت، فالشريط كان خارج كل قياس قبل أن يمشي الفحص على body.
+      st.textContent = '.muted-ink { color: #64748b !important; } nav .text-slate-400 { color: #475569 !important; }';
       document.head.append(st);
     });`,
   });
@@ -92,8 +94,18 @@ const collect = `(() => {
     }
     return false;
   };
+  // النصّ الذي يغطّيه عنصر آخر لا يُرى: عنصر ثابت فوقه (شريط سفلي) أو بطاقة
+  // فوق بطاقة. يُسأل المتصفح نفسه: ما الذي يُصاب عند نقطة من صندوق النصّ؟
+  // إن لم يكن النصّ أو أحد أسلافه أو أحد أبنائه، فالحبر المفحوص ليس حبره.
+  const covered = (el, r) => {
+    const pts = [[r.x + r.width / 2, r.y + r.height / 2], [r.x + 2, r.y + r.height / 2], [r.x + r.width - 2, r.y + r.height / 2]];
+    return !pts.some(([x, y]) => {
+      const hit = document.elementFromPoint(x, y);
+      return hit && (hit === el || el.contains(hit) || hit.contains(el));
+    });
+  };
   const out = [];
-  const w = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n;
   while ((n = w.nextNode())) {
     const t = (n.textContent || '').trim();
@@ -113,6 +125,7 @@ const collect = `(() => {
     const r = rs[0];
     if (r.top < 2 || r.left < 2 || r.bottom > innerHeight - 2 || r.right > innerWidth - 2) continue;
     if (clipped(el, r)) continue;
+    if (covered(el, r)) continue;
     const cs = getComputedStyle(el);
     out.push({ t: t.slice(0, 26), x: Math.round(r.x), y: Math.round(r.y), w: Math.ceil(r.width), h: Math.ceil(r.height), color: cs.color, fs: parseFloat(cs.fontSize) || 0, fw: parseInt(cs.fontWeight, 10) || 400 });
   }

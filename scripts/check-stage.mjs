@@ -90,24 +90,38 @@ for (let i = 0; i < bands.length; i++) {
 if (worst.d < MIN_PAIR) fail(`«${worst.a}» و«${worst.b}» لا يتمايزان: فرق الإضاءة ${worst.d.toFixed(1)} < ${MIN_PAIR}`);
 console.log(`✓ كل زوج من الطبقات متمايز: أضيق فرق ${worst.d.toFixed(1)} بين «${worst.a}» و«${worst.b}»`);
 
-// 4) سطح الأرض مقروء أمام المخطط
+// 4) هل يُقرأ السطح كوكبًا؟ ثلاثة قياسات مباشرة بدل نسبة إلى المخطط:
+//    المحيط مقابل الفضاء (الكوكب ليس فراغًا)، اليابسة مقابل المحيط (القارات
+//    تُرى)، ونسبة إلى المخطط كأرضية ناعمة فقط (الأرض لا تختفي بجانبه).
 const surfaceCells = cellsOf.get("surface");
 if (surfaceCells.length < 200) fail(`سطح الأرض شبه غائب: ${surfaceCells.length} خلية`);
-const surfaceL = surfaceCells.map((i) => luma(grid[i])).sort((a, b) => a - b);
-const pct = (p) => surfaceL[Math.min(surfaceL.length - 1, Math.floor(surfaceL.length * p))];
-const planetMedian = pct(0.5);
-const planetTop = pct(0.9);
+const surface = surfaceCells.map((i) => ({ rgb: grid[i], luma: luma(grid[i]) }));
+const land = surface.filter((c) => c.rgb[1] >= c.rgb[2]);
+const ocean = surface.filter((c) => c.rgb[1] < c.rgb[2]);
+if (land.length < 30) fail(`لا يابسة مرئية: ${land.length} خلية`);
+if (ocean.length < 30) fail(`لا محيط مرئي: ${ocean.length} خلية`);
+const spaceCells = [];
+for (let i = 0; i < mask.length; i++) {
+  const matched = Object.values(MASK).some((rgb) => dist(mask[i], rgb) <= 12);
+  if (!matched && luma(grid[i]) < 14) spaceCells.push(i);
+}
+if (spaceCells.length < 300) fail(`لا خلفية فضاء للقياس: ${spaceCells.length} خلية`);
+const spaceL = median(spaceCells.map((i) => luma(grid[i])));
+const landL = median(land.map((c) => c.luma));
+const oceanL = median(ocean.map((c) => c.luma));
 const diagramL = median(bands.map((b) => b.luma));
-// المخطط أسطع ما في الجسم، والأرض أسفله — لكن لا كرة داكنة. قياسان:
-// الوسيط يقول إن النصف الظاهر ليس ظلامًا، والشريحة العليا تقول إن اليابسة
-// والسحب تُقرأ من مسافة. المحيط ليلًا داكن بطبيعته، فلا يُقاس به.
-const FLOOR = 0.28;
-const TOP = 1.0;
-if (planetMedian < diagramL * FLOOR) fail(`نصف الأرض الظاهر داكن: وسيطه ${planetMedian.toFixed(1)} والمخطط ${diagramL.toFixed(1)} (المطلوب ≥ ${(diagramL * FLOOR).toFixed(1)})`);
-if (planetTop < diagramL * TOP) fail(`اليابسة لا تُقرأ: أعلى شريحة ${planetTop.toFixed(1)} والمخطط ${diagramL.toFixed(1)} (المطلوب ≥ ${(diagramL * TOP).toFixed(1)})`);
-console.log(`✓ سطح الأرض مقابل المخطط: وسيط ${planetMedian.toFixed(1)} (≥ ${(diagramL * FLOOR).toFixed(0)}) · أعلى شريحة ${planetTop.toFixed(1)} (≥ ${(diagramL * TOP).toFixed(0)}) · المخطط ${diagramL.toFixed(1)}`);
 
-// 4) ألوان الأشرطة هي ألوان الأسطورة في غرفة التحكم
+const OCEAN_OVER_SPACE = 12;
+if (oceanL - spaceL < OCEAN_OVER_SPACE) fail(`المحيط لا يفترق عن الفضاء: ${oceanL.toFixed(1)} مقابل ${spaceL.toFixed(1)} (المطلوب فرق ≥ ${OCEAN_OVER_SPACE})`);
+const LAND_OVER_OCEAN = 1.5;
+if (landL < oceanL * LAND_OVER_OCEAN) fail(`اليابسة لا تفترق عن المحيط: ${landL.toFixed(1)} مقابل ${oceanL.toFixed(1)} (المطلوب ≥ ${(oceanL * LAND_OVER_OCEAN).toFixed(1)})`);
+const SOFT = 0.15;
+if (median(surface.map((c) => c.luma)) < diagramL * SOFT) fail(`الأرض تكاد تختفي بجانب المخطط: ${median(surface.map((c) => c.luma)).toFixed(1)} مقابل ${diagramL.toFixed(1)}`);
+console.log(`✓ السطح يُقرأ كوكبًا: محيط ${oceanL.toFixed(0)} مقابل فضاء ${spaceL.toFixed(0)} · يابسة ${landL.toFixed(0)} مقابل محيط ${oceanL.toFixed(0)} · الأرض ${median(surface.map((c) => c.luma)).toFixed(0)} مقابل المخطط ${diagramL.toFixed(0)}`);
+
+const pal = colors.map((c) => ({ id: c.id, rgb: hex(c.color) }));
+
+// 5) ألوان الأشرطة هي ألوان الأسطورة في غرفة التحكم
 const legend = await evaluate(`(() => JSON.stringify([...document.querySelectorAll('[data-legend-layer]')].map((s) => ({ id: s.getAttribute('data-legend-layer'), color: getComputedStyle(s).backgroundColor }))))()`);
 if (!legend) fail("لم أجد أسطورة الطبقات في الصفحة");
 const swatches = JSON.parse(legend);

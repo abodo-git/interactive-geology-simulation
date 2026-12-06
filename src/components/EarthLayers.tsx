@@ -71,16 +71,18 @@ export default function EarthLayers() {
     controlsRef.current = controls;
 
     // إضاءة
-    scene.add(new THREE.AmbientLight(0x9fb0cf, 1.75));
-    const key = new THREE.DirectionalLight(0xfff2dd, 2.4);
-    key.position.set(14, 10, 18);
+    scene.add(new THREE.AmbientLight(0x9fb0cf, 1.15));
+    // الشمس خلف الكاميرا: النصف الذي نراه هو نصف النهار، والحدّ الفاصل عند
+    // الحافة أو بعدها. هذا اختيار لجهة الكوكب التي ننظر إليها، لا خدعة إضاءة.
+    const key = new THREE.DirectionalLight(0xfff2dd, 2.6);
+    key.position.set(38, 20, 46);
     scene.add(key);
     const rim = new THREE.DirectionalLight(0x3b6ea5, 1.1);
     rim.position.set(-16, 4, -14);
     scene.add(rim);
     // ضوء تعبئة من اتجاه الكاميرا: نصف الكرة الظاهر يجب أن يُقرأ أرضًا،
     // لا كرة داكنة بجانب مخطط مضيء
-    const fill = new THREE.DirectionalLight(0xffffff, 2.2);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.55);
     fill.position.set(17, 9, 20);
     scene.add(fill);
 
@@ -132,12 +134,11 @@ export default function EarthLayers() {
       const outerMat = new THREE.MeshStandardMaterial({
         color: layer.id === "crust" ? 0xffffff : layer.color,
         map: layer.id === "crust" ? tex : null,
-        // القشرة تُضيء ببقعتها نفسها: القارات والسحب يجب أن تُقرأ بجانب
-        // مخطط مسطّح بلا إضاءة، والخريطة الليلية وحدها تُبقيها داكنة
-        emissiveMap: layer.id === "crust" ? tex : null,
         roughness: 0.72, metalness: 0.05, side: THREE.FrontSide,
-        emissive: new THREE.Color(layer.id === "crust" ? 0xffffff : layer.color),
-        emissiveIntensity: layer.id === "crust" ? 0.95 : isCore ? (layer.id === "inner-core" ? 0.7 : 0.45) : 0.05,
+        // الكرة لا تُضيء نفسها: الإضاءة الذاتية تُفقدها التظليل الذي يقول إنها
+        // كرويّة. النهار يأتي من موضع الشمس لا من emissive.
+        emissive: new THREE.Color(layer.color),
+        emissiveIntensity: isCore ? (layer.id === "inner-core" ? 0.7 : 0.45) : 0.05,
       });
       const outer = new THREE.Mesh(outerGeo, outerMat);
       outer.userData.layerId = layer.id;

@@ -194,7 +194,12 @@ const SKIP_BASELINE = Object.fromEntries(
 // ترتيب الأسئلة والخيارات، فالترتيب معروف ويُقاس. أُعيد القياس ثلاث مرات
 // بالبذرة نفسها فأعطى 2 و3 و5 في كل مرة، فسُجّلت خطوطًا.
 const CLIP_UNMEASURED = new Set([]);
+// البذرة جزء من خطّ الأساس لا تفصيل في العنوان: كل عدد أدناه قيس بترتيب
+// أنتجته هذه البذرة. تغييرها يعني أن الأعداد تصف صفحة أخرى، فيُفشل البناء
+// بدل أن يُعاد القياس بصمت.
+const CLIP_SEED = "20261206";
 const CLIP_BASELINE = {
+  __seed: "20261206",
   "home@360x780": 4, "home@search@360x780": 3,
   "layers@360x780": 4, "volcano@360x780": 3, "quake@360x780": 4, "plates@360x780": 0,
   "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18,
@@ -203,6 +208,12 @@ const CLIP_BASELINE = {
   "home@1440x900": 0, "home@search@1440x900": 0, "layers@1440x900": 2, "volcano@1440x900": 1, "quake@1440x900": 4,
   "plates@1440x900": 1, "waves@1440x900": 2, "rock@1440x900": 2,
 };
+if (CLIP_BASELINE.__seed !== CLIP_SEED) {
+  console.error(`re-measure: seed changed - lines were measured with ${CLIP_BASELINE.__seed}, gate now uses ${CLIP_SEED}`);
+  console.error("every clip line below describes a different order; re-measure them, then record the new seed");
+  process.exit(1);
+}
+
 const args = process.argv.slice(2);
 const WIDE = args.includes("--wide");
 const shardAt = args.indexOf("--shard");
@@ -368,7 +379,7 @@ for (const route of ROUTES) {
   const [pageId, stateName] = route.split("@");
   // بذرة ثابتة: مسارات الاختبار تخلط الأسئلة والخيارات، فبلا بذرة يقيس الفحص
   // ترتيبًا جديدًا كل مرة ويسمّي اختلافه عيبًا. بالبذرة يصير الترتيب معروفًا.
-  await send("Page.navigate", { url: BASE + `?contrast=${route}&seed=20261206#/${pageId}` });
+  await send("Page.navigate", { url: BASE + `?contrast=${route}&seed=${CLIP_SEED}#/${pageId}` });
   await sleep(3600);
   if (stateName) {
     const problem = await STATES[stateName]();

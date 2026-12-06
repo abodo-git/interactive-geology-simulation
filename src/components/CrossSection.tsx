@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { earthLayers, type EarthLayer } from "../data/content";
 import type { Interior } from "./InteriorLab";
 
@@ -30,6 +30,16 @@ export default function CrossSection({
   interior: Interior;
 }) {
   const [active, setActive] = useState<EarthLayer | null>(null);
+  // على شاشة ضيّقة يُقصّ الإطار حول القرص وحده، وتُعرض الصفوف نصًّا عاديًا:
+  // رسم بعرض 1150 داخل 320 بكسل يجعل النصّ 4 بكسل، والخط الدالّ خطًّا باهتًا.
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const on = () => setCompact(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   const bands = useMemo<Band[]>(() => {
     // نفس النموذج الذي ترسمه الكرة: ما يبنيه الطالب في المختبر يغيّر الحدّين
@@ -120,14 +130,14 @@ export default function CrossSection({
         </p>
       </div>
 
-      <svg viewBox="0 0 1150 470" className="w-full" role="group" aria-label="مقطع نصفي لطبقات الأرض — خمس طبقات، كل واحدة قابلة للاختيار بلوحة المفاتيح">
+      <svg viewBox={compact ? `${CX - 212} ${CY - 212} 424 424` : "0 0 1150 470"} className="w-full" role="group" aria-label="مقطع نصفي لطبقات الأرض — خمس طبقات، كل واحدة قابلة للاختيار بلوحة المفاتيح">
         {/* خلفية القرص: يملأ الفراغ بين الأشرطة فيبقى القرص قرصًا لا حلقات */}
         <circle cx={CX} cy={CY} r={R_PX} fill="#0b0a09" />
         {[...bands].reverse().map(ring)}
         <circle cx={CX} cy={CY} r={R_PX} fill="none" stroke="#ffffff" strokeOpacity={0.18} strokeWidth={1} />
 
         {/* مقياس العمق: نصف قطر رأسي خارج القرص، بعلامات عند الحدود الحقيقية */}
-        <g aria-hidden="true">
+        <g aria-hidden="true" className={compact ? "hidden" : ""}>
           <line x1={CX + R_PX + 26} y1={CY - R_PX} x2={CX + R_PX + 26} y2={CY} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={1} />
           {ticks.map((d) => (
             <g key={d}>
@@ -148,7 +158,7 @@ export default function CrossSection({
         {/* أسطورة داخل المخطط: الصفوف جزء من الرسم لا عمود منفصل عنه، وخط دالّ
             يصل القشرة بصفها. aria-hidden: الأشرطة نفسها تحمل الاسم والعمق
             والحرارة والحالة، فالقارئ الصوتي يسمعها مرة واحدة لا مرتين. */}
-        <g aria-hidden="true">
+        <g aria-hidden="true" className={compact ? "hidden" : ""}>
           <line x1={CRUST_ANCHOR[0]} y1={CRUST_ANCHOR[1]} x2={LEGEND_RIGHT + 14} y2={LEGEND_Y - 3} stroke="#ffffff" strokeOpacity={0.3} strokeWidth={1} />
           <circle cx={CRUST_ANCHOR[0]} cy={CRUST_ANCHOR[1]} r={2.2} fill="#ffffff" fillOpacity={0.5} />
           {bands.map((b, i) => {
@@ -167,6 +177,20 @@ export default function CrossSection({
           })}
         </g>
       </svg>
+
+      {compact && (
+        <ul className="mt-1 space-y-1">
+          {bands.map((b) => (
+            <li key={b.layer.id} className="flex items-center gap-2 text-[12px] font-bold">
+              <span className="size-2.5 shrink-0 rounded-full" style={{ background: b.layer.color }} />
+              <span className="text-slate-200">{b.layer.name}</span>
+              <span data-row-depth={`${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`} className="text-slate-400">
+                <span dir="ltr">{Math.round(R_KM - b.rOuter)}–{Math.round(R_KM - b.rInner)}</span> كم
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div
         data-testid="stage-hover"

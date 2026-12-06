@@ -485,3 +485,7 @@ Found and fixed — **the direct worksheet link did not survive its own load.** 
 Measured after the fix (dist rebuilt): fresh load keeps `#/worksheet/quake` and the sheet is present; a reload of the same URL still shows it; `#/worksheet/quake/key` renders the teacher key (sheet text 3057 chars without the key, 4598 with it); the print button calls `window.print` exactly once; closing returns `#/quake` with the sheet gone.
 
 Search: typing `سيليكا` into `[aria-label="نص البحث"]` lists `مصطلح السيليكا SiO₂…` first. The earlier "empty-query default list" reading was the buggy probe, not the app.
+
+## Re-measure after the worksheet-link fix (2026-12-07)
+
+The App.tsx change moved the bundle, so a clean `dist` now prints `17bd8058e055b0be` (was `1d4e423a33dd9283`). The gate refused to run at the old print, which is what it is for. Re-measured on the new one: 15 of 15 routes clean at 360x780 with 0 failures, lowest visible-text contrast 4.94 (safety); wide shard 1, 4 of 4 clean, lowest 5.84; wide shard 2, 4 of 4 clean, lowest 4.69. Floor unchanged at 4.5. The print is now recorded as `17bd8058e055b0be`.

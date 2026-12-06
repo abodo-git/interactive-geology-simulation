@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Globe2, RotateCw, Tags, Gauge, Navigation2 } from "lucide-react";
+import { Globe2, RotateCw, Tags, Gauge, Navigation2, Info } from "lucide-react";
 import { plates, boundaries, boundaryTypeAr, boundaryColors, type Plate } from "../data/content";
 import { simState } from "../store";
 import { hasWebGL } from "../utils/webgl";
@@ -43,6 +43,7 @@ export default function Plates() {
   const selectedRef = useRef<Plate | null>(null);
   const [spin, setSpin] = useState(true);
   const [labels, setLabels] = useState(true);
+  const [legendOpen, setLegendOpen] = useState(false);
   const labelsGroupRef = useRef<THREE.Group | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
 
@@ -239,7 +240,7 @@ export default function Plates() {
       <div className="lab-stage relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#04060b] md:block">
         {webgl ? (
           <>
-          <div ref={mountRef} className="relative min-h-[200px] flex-1 md:absolute md:inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" aria-describedby="viz-desc" />
+          <div ref={mountRef} className="relative min-h-0 flex-1 md:absolute md:inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" aria-describedby="viz-desc" />
           <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: ${selected.kind}، السرعة ${selected.speed}` : "لم تُختر صفيحة بعد. انقر أي موقع على الكرة."}</p>
           <p id="viz-desc" className="sr-only">كرة أرضية عليها حدود الصفائح وأسهم اتجاه حركتها. النقر على موقع يعرض اسم الصفيحة وسرعتها ونوع الحدود.</p>
         </>
@@ -250,15 +251,46 @@ export default function Plates() {
           />
         )}
 
-        <div className="w-full shrink-0 space-y-3 border-t border-white/[0.06] p-2 md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[270px] md:max-w-[calc(100%-24px)] md:overflow-y-auto md:border-0 md:p-0">
+        <div className="w-full shrink-0 space-y-1 border-t border-white/[0.06] p-1 md:space-y-3 md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[270px] md:max-w-[calc(100%-24px)] md:overflow-y-auto md:border-0 md:p-0">
           <div className="flex gap-2">
-            <button className={`btn flex-1 ${spin ? "btn-primary" : "btn-ghost"}`} onClick={() => setSpin(!spin)}>
+            <button className={`btn flex-1 !py-1.5 text-[13px] ${spin ? "btn-primary" : "btn-ghost"}`} onClick={() => setSpin(!spin)}>
               <RotateCw className="size-4" /> دوران
             </button>
-            <button className={`btn flex-1 ${labels ? "btn-primary" : "btn-ghost"}`} onClick={() => setLabels(!labels)}>
+            <button className={`btn flex-1 !py-1.5 text-[13px] ${labels ? "btn-primary" : "btn-ghost"}`} onClick={() => setLabels(!labels)}>
               <Tags className="size-4" /> الأسماء
             </button>
           </div>
+          {/* الهاتف: أسماء الحدود رقاقاتٍ بلا شرح، والشرح خلف تفصيل يُفتح عند
+              الطلب. الوسم مرجع يُقرأ مرة، والكرة هي ما جاء الشخص ليلمسه —
+              فالشاشة الصغيرة تعطيها مساحتها. */}
+          <div className="space-y-1.5 md:hidden">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(Object.keys(boundaryTypeAr) as (keyof typeof boundaryTypeAr)[]).map((k) => (
+                <span key={k} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[12px] font-black text-slate-200">
+                  <span className="h-1.5 w-4 rounded-full" style={{ background: boundaryColors[k] }} />
+                  {boundaryTypeAr[k]}
+                </span>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-label="أنواع الحدود"
+              aria-expanded={legendOpen}
+              aria-controls="plates-legend-detail"
+              onClick={() => setLegendOpen(!legendOpen)}
+              className="btn btn-ghost !size-9 !min-h-0 !min-w-0 shrink-0 !p-0"
+            >
+              <Info className="size-4" />
+            </button>
+          </div>
+          {legendOpen && (
+            <div id="plates-legend-detail" className="space-y-1 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 md:hidden">
+              {(Object.keys(boundaryTypeAr) as (keyof typeof boundaryTypeAr)[]).map((k) => (
+                <div key={k} className="text-[13px] muted-ink">{boundaryTypeAr[k]}: {k === "divergent" ? "توليد قشرة جديدة — ظهور محيطية" : k === "convergent" ? "انغماس — خنادق وجبال وبراكين" : "انزلاق جانبي — زلازل ضحلة عنيفة"}</div>
+              ))}
+            </div>
+          )}
+          <div className="hidden md:block">
           <Panel title="أنواع الحدود" icon={Navigation2}>
             <div className="space-y-2">
               {(Object.keys(boundaryTypeAr) as (keyof typeof boundaryTypeAr)[]).map((k) => (
@@ -272,6 +304,7 @@ export default function Plates() {
               ))}
             </div>
           </Panel>
+          </div>
           {selected && (
             <div className="anim-fade-up" role="status" aria-live="polite">
               <Panel className="border-sky-400/20">

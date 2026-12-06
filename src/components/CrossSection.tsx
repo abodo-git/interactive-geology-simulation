@@ -10,10 +10,10 @@ import type { Interior } from "./InteriorLab";
 const R_KM = 6371;
 const CRUST_EXTRA_KM = 191; // 0.3 من وحدة نصف القطر (10 وحدات = 6371 كم)
 const R_PX = 185;
-const CX = 698;
+const CX = 646;
 const CY = 235;
 const PX = R_PX / R_KM;
-const LEGEND_RIGHT = 402;
+const LEGEND_RIGHT = 350;
 const LEGEND_Y = 146;
 // نقطة على حافة القشرة عند 150°: أعلى يسار القرص، حيث يخرج الخط الدالّ
 const CRUST_ANCHOR: [number, number] = [CX - R_PX * Math.cos(Math.PI / 9), CY - R_PX * Math.sin(Math.PI / 9)];
@@ -128,14 +128,14 @@ export default function CrossSection({
 
         {/* مقياس العمق: نصف قطر رأسي خارج القرص، بعلامات عند الحدود الحقيقية */}
         <g aria-hidden="true">
-          <line x1={CX - R_PX - 26} y1={CY - R_PX} x2={CX - R_PX - 26} y2={CY} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={1} />
+          <line x1={CX + R_PX + 26} y1={CY - R_PX} x2={CX + R_PX + 26} y2={CY} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={1} />
           {ticks.map((d) => (
             <g key={d}>
-              <line data-tick-km={d} x1={CX - R_PX - 26} y1={depthY(d)} x2={CX - R_PX - 18} y2={depthY(d)} stroke="#ffffff" strokeOpacity={d === 6371 ? 0.45 : 0.3} strokeWidth={1} />
+              <line data-tick-km={d} x1={CX + R_PX + 26} y1={depthY(d)} x2={CX + R_PX + 18} y2={depthY(d)} stroke="#ffffff" strokeOpacity={d === 6371 ? 0.45 : 0.3} strokeWidth={1} />
               <text
-                x={CX - R_PX - 31}
+                x={CX + R_PX + 33}
                 y={depthY(d) + 3.2}
-                textAnchor="end"
+                textAnchor="start"
                 className="fill-slate-400 text-[10px] font-bold"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >

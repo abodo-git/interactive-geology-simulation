@@ -120,8 +120,10 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
                   <p>الفصل: <span className="inline-block w-[70%] border-b border-dashed border-neutral-400 align-bottom">&nbsp;</span></p>
                 </div>
                 <p className="mt-2 text-[11.5px] font-bold text-neutral-600">
-                  اقرأ السؤال ثم ضع دائرة حول الحرف الصحيح. جرّب المحاكاة قبل الإجابة على:{" "}
-                  <span dir="ltr" className="font-black text-neutral-800">abodo-git.github.io/interactive-geology-simulation/#/{page}</span>
+                  اقرأ السؤال ثم ضع دائرة حول الحرف الصحيح. جرّب المحاكاة في الموقع قبل الإجابة:
+                </p>
+                <p dir="ltr" className="mt-0.5 text-right text-[10px] font-black tracking-tight text-neutral-800">
+                  abodo-git.github.io/interactive-geology-simulation/#/{page}
                 </p>
               </header>
 

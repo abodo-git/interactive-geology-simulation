@@ -84,7 +84,7 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
               <div className="grid size-12 place-items-center rounded-2xl transition-transform duration-300 group-hover:scale-110" style={{ background: `${m.accent}1c`, boxShadow: `inset 0 0 0 1px ${m.accent}50` }}>
                 <m.icon className="size-6" style={{ color: m.accent }} />
               </div>
-              <span className="rounded-md px-2 py-0.5 text-[10px] font-extrabold" style={{ color: m.accent, background: `${m.accent}14`, boxShadow: `inset 0 0 0 1px ${m.accent}35` }}>{m.tag}</span>
+              <span className="rounded-md px-2 py-0.5 text-[11px] font-extrabold" style={{ color: m.accent, background: `${m.accent}14`, boxShadow: `inset 0 0 0 1px ${m.accent}35` }}>{m.tag}</span>
             </div>
             <h3 className="font-display text-[16px] font-black text-white mb-1">{m.title}</h3>
             <p className="text-[12px] leading-relaxed text-slate-400 mb-3">{m.desc}</p>

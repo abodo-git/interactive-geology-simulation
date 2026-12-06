@@ -97,7 +97,7 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
           {results.map((h, i) => (
             <button key={`${h.kind}-${h.title}-${i}`} onClick={() => choose(h)} onMouseEnter={() => setActive(i)}
               className={`flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-right transition-colors cursor-pointer ${i === active ? "bg-white/[0.09]" : "hover:bg-white/[0.05]"}`}>
-              <span className="mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-black"
+              <span className="mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-black"
                 style={{ color: KIND_COLOR[h.kind], background: `${KIND_COLOR[h.kind]}1f` }}>{h.kind}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-black text-slate-100">{h.title}</span>
@@ -108,7 +108,7 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
           ))}
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/[0.08] px-3 py-2 text-[10.5px] font-bold muted-ink">
+        <div className="flex items-center justify-between border-t border-white/[0.08] px-3 py-2 text-[11px] font-bold muted-ink">
           <span>↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق</span>
           <span dir="ltr" className="rounded bg-white/[0.07] px-1.5 py-0.5">Ctrl K</span>
         </div>

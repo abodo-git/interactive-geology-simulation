@@ -26,6 +26,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const FLOOR = 4.5;        // نصّ عادي
 const FLOOR_LARGE = 3.0;  // نصّ كبير: 24px، أو 18.66px وأسود
 const MIN_RUNS = 5;       // مسار ينتج أقل من هذا لم يُقس، فلا يُعدّ ناجحًا
+// حجم النصّ: حدّ أدنى مطلق، لا خطّ أساس. نصّ أصغر من 11px لا يُقرأ على شاشة
+// الهاتف، و«عدد مسموح» من النصوص الصغيرة كان سيسمح بإضافة نصّ صغير جديد ما دام
+// العدد لم يزد — وهو بالضبط التغيير الذي وُجد الفحص ليوقفه. قيس كل مسار عند
+// العرضين في 2026-12-06: أصغر نصّ مرئي 11px في كلّها، فصفر نصّ تحت الحدّ.
+const MIN_FS = 11;
 // للإثبات وحده: يعيد covered() إلى الاختبار باللمس وحده — النموذج الخاطئ الذي
 // اتّهم تسميات دورة الصخور. يُستعمل لإثبات أنّ فحص الحبر يرفض النموذج.
 const COVER_OLD = process.env.CONTRAST_COVER_OLD === "1";
@@ -39,7 +44,7 @@ const distPrint = () => {
 };
 const BUILD_PRINT = distPrint();
 console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"}`);
-const BASELINE_PRINT = "00d5e55355d85cf3";
+const BASELINE_PRINT = "f8c0aa7254b7cabd";
 if (BUILD_PRINT !== BASELINE_PRINT) {
   console.error(`re-measure: build changed - recorded ${BASELINE_PRINT}, current ${BUILD_PRINT}`);
   console.error("the skip baselines were measured on a different build; re-measure, then record the new print");
@@ -47,7 +52,7 @@ if (BUILD_PRINT !== BASELINE_PRINT) {
 }
 const DSF = 2;
 
-const ALL = ["layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
+const ALL = ["home", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
 // الحالات داخل الصفحة تُفتح بالنقر لا بالمسار. صفحة الاختبار أكثر صفحة نصًّا
 // وأقلّها هامشًا، وحالتاها قيسَتا مرة بسكربت عابر ثم رُفع حبر الشريط ولم يُعَد
 // قياسهما — فدخلتا البوّابة كي لا تعودا خارجها.
@@ -84,11 +89,23 @@ const STATES = {
 };
 // المقاسات: الهاتف يقيس كل المسارات، والعريض يقيس المسارات التي تُرسم بطاقاتها
 // فوق المشهد — وهي الحالة التي لا تُثبتها الحسابات على الألوان المعلنة.
-const WIDE_ROUTES = ["layers", "volcano", "quake", "plates", "waves", "rock"];
+const WIDE_ROUTES = ["home", "layers", "volcano", "quake", "plates", "waves", "rock"];
 // تخطّي عنصر لا يعني قياسه. تُطبع أعداد المتخطّى في كل مسار، وتُرفض القفزة فوق
 // ما سُجّل صراحةً — وإلا صارت التخطيات الخفية نجاحًا صامتًا.
 // قيس كل مسار عند العرضين في 2026-12-06: صفر نصّ مغطّى في كلّها. فأي تغطية
 // الآن تخطٍّ جديد، والبوّابة ترفضها حتى تُسجَّل صراحةً.
+const ROUTER_ROUTES = [...readFileSync("src/nav.ts", "utf8").matchAll(/\{\s*id:\s*"([a-z-]+)"/g)].map((m) => m[1]);
+const BASE_ROUTES = [...new Set(ALL.map((r) => r.split("@")[0]))];
+{
+  const missing = ROUTER_ROUTES.filter((r) => !BASE_ROUTES.includes(r));
+  const extra = BASE_ROUTES.filter((r) => !ROUTER_ROUTES.includes(r));
+  const wideOff = WIDE_ROUTES.filter((r) => !ROUTER_ROUTES.includes(r));
+  if (missing.length || extra.length || wideOff.length) {
+    console.error(`route list does not match the router - in router not in gate: ${missing.join(", ") || "none"}`);
+    console.error(`  in gate not in router: ${extra.join(", ") || "none"} | wide not in router: ${wideOff.join(", ") || "none"}`);
+    process.exit(1);
+  }
+}
 const SKIP_BASELINE = Object.fromEntries(
   [...ALL, ...WIDE_ROUTES].flatMap((r) => [`${r}@360x780`, `${r}@1440x900`]).map((k) => [k, 0]),
 );
@@ -101,11 +118,12 @@ const SKIP_BASELINE = Object.fromEntries(
 // عليه ذرّ قمار — أُخرجت المسارات الثلاثة وأُعلنت غير مقيسة.
 const CLIP_UNMEASURED = new Set(["quiz", "quiz@answered", "quiz@review"]);
 const CLIP_BASELINE = {
+  "home@360x780": 4,
   "layers@360x780": 4, "volcano@360x780": 3, "quake@360x780": 4, "plates@360x780": 0,
   "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18, "quiz@360x780": 3,
   "quiz@answered@360x780": 3, "quiz@review@360x780": 6, "glossary@360x780": 3,
   "history@360x780": 4, "safety@360x780": 3,
-  "layers@1440x900": 2, "volcano@1440x900": 1, "quake@1440x900": 4,
+  "home@1440x900": 0, "layers@1440x900": 2, "volcano@1440x900": 1, "quake@1440x900": 4,
   "plates@1440x900": 1, "waves@1440x900": 2, "rock@1440x900": 2,
 };
 const args = process.argv.slice(2);
@@ -151,6 +169,20 @@ if (process.env.CONTRAST_COVER_TEST === "1") {
     source: `document.addEventListener('DOMContentLoaded', () => {
       const d = document.createElement('div');
       d.style.cssText = 'position:fixed;left:40px;right:40px;top:140px;height:180px;background:#000;z-index:60';
+      document.body.append(d);
+    });`,
+  });
+}
+
+// إثبات في الاتجاه الآخر لفحص الحجم: نزرع نصًّا مرئيًا بحجم 9px، فيجب أن تُخفق
+// البوابة وتسمّيه. تباينه مرتفع عن قصد (أبيض على أسود) حتى لا يأتي الإخفاق من
+// فحص اللون — فالإخفاق الوحيد الممكن هو الحجم.
+if (process.env.CONTRAST_FS_PLANT === "1") {
+  await send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `document.addEventListener('DOMContentLoaded', () => {
+      const d = document.createElement('div');
+      d.textContent = 'حجم مزروع';
+      d.style.cssText = 'position:fixed;left:24px;top:320px;z-index:70;font-size:9px;line-height:16px;color:#fff;background:#000;padding:2px 6px';
       document.body.append(d);
     });`,
   });
@@ -287,6 +319,15 @@ for (const route of ROUTES) {
     const visible = sk.coveredBoxes.filter((b) => !flat.has(b.t));
     if (visible.length) failures.push(`${route}: covered() قال إنّ ${visible.length} نصًّا مغطّى والحبر ظاهر في صورته — النموذج خاطئ: «${visible.map((b) => b.t).slice(0, 4).join("، ")}»`);
     else lines.push(`   الحبر يؤكّد: ${sk.coveredBoxes.length} صندوقًا مغطّى، لا حبر ظاهر في أيٍّ منها`);
+  }
+
+  // فحص الحجم على العُقد نفسها التي قيست: كل نصّ مرئي دخل القياس يجب أن يكون
+  // 11px أو أكبر. يُطبع أصغر حجم في كل مسار، فالعُرف يُرى لا يُفترض.
+  const small = parsed.items.filter((i) => i.fs > 0 && i.fs < MIN_FS);
+  const minFs = parsed.items.reduce((m, i) => Math.min(m, i.fs || 99), 99);
+  lines.push(`   أصغر نصّ مرئي ${minFs}px · تحت ${MIN_FS}px: ${small.length}`);
+  if (small.length) {
+    failures.push(`${route}: ${small.length} نصًّا أصغر من ${MIN_FS}px (أصغرها ${minFs}px) — «${small.slice(0, 4).map((x) => `${x.t} ${x.fs}px`).join("، ")}»`);
   }
 
   const out = execFileSync("python3", [new URL("./contrast-ink.py", import.meta.url).pathname, png, meta, String(DSF), String(FLOOR), String(FLOOR_LARGE)], { encoding: "utf8" });

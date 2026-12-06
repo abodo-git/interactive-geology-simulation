@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Layers, RotateCw, MousePointerClick, Thermometer, Gauge, Ruler, FlaskConical, Info } from "lucide-react";
+import { Layers, RotateCw, MousePointerClick, Thermometer, Gauge, Ruler, FlaskConical } from "lucide-react";
 import { earthLayers, type EarthLayer } from "../data/content";
 import { simState } from "../store";
 import { hasWebGL } from "../utils/webgl";
 import { PageHeader, SliderRow, Panel, InfoRow, Badge, NoWebGL } from "./ui";
 import InteriorLab, { type Interior } from "./InteriorLab";
+import CrossSection from "./CrossSection";
 import earthTex from "../assets/earth.jpg";
 
-// القشرة 35 كم = 0.55% من نصف القطر: تُرسم أعرض كي تُرى. الرقم يُطبع في
-// الصفحة، ولا يُضخّم غيره.
-const CRUST_EXTRA = 0.3;
-const CRUST_FACTOR = (CRUST_EXTRA / (earthLayers[0].rOuter - earthLayers[0].rInner)).toFixed(1);
 
 export default function EarthLayers() {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -23,14 +20,12 @@ export default function EarthLayers() {
   const [explode, setExplode] = useState(0);
   const explodeTarget = useRef(0);
   const [selected, setSelected] = useState<EarthLayer | null>(null);
-  const [hover, setHover] = useState<EarthLayer | null>(null);
   const selectedRef = useRef<string | null>(null);
   const [spin, setSpin] = useState(true);
   // الباطن الذي يبنيه الطالب في المختبر هو نفسه الذي تُرسم به الكرة — نموذج واحد لا نموذجان
   const [interior, setInterior] = useState<Interior>({ cmbDepth: 2891, icbDepth: 5150, solid: false });
   const controlsRef = useRef<OrbitControls | null>(null);
 
-  const onHoverLayer = useCallback((layer: EarthLayer | null) => { setHover(layer); }, []);
 
   const select = useCallback((layer: EarthLayer | null) => {
     setSelected(layer);
@@ -135,7 +130,6 @@ export default function EarthLayers() {
       "inner-core": { rOuter: rIcbU },
     };
     const builtRadii: { id: string; rOuter: number; rInner: number }[] = [];
-    const builtDiscs: { id: string; rInner: number; rOuter: number }[] = [];
     earthLayers.forEach((layer, i) => {
       const group = new THREE.Group();
       const rO = override[layer.id]?.rOuter ?? layer.rOuter;
@@ -168,51 +162,9 @@ export default function EarthLayers() {
       });
       group.add(new THREE.Mesh(innerGeo, innerMat));
 
-      // وجها المقطع — أقراص ملوّنة مسطّحة
-      // النواة الداخلية (rI = 0) كانت تُستثنى، فثقب أسود في مركز المقطع:
-      // أعمق طبقة كانت الوحيدة الغائبة عن مخطط الطبقات.
-      {
-        // وجه القطع قرص كامل، لا نصف قرص: النصف كان يترك حدًّا رأسيًا حادًّا
-        // حيث ينتهي الوجه فيظهر الباطن بلون آخر — فيُقرأ الجسم جسمين عند خط.
-    
-        const discRO = layer.id === "crust" ? rO + CRUST_EXTRA : rO;
-        const ringGeo = new THREE.RingGeometry(rI, discRO, 96, 1);
-        builtDiscs.push({ id: layer.id, rInner: rI, rOuter: discRO });
-        // مقطع مسطّح بلا إضاءة: شريحة مخطط، لا سطح منحني مضاء. لا تدرّج داخل
-        // الشريحة، فالحدود بين الطبقات هي ما يُقرأ.
-        const ringMat = new THREE.MeshBasicMaterial({
-          color: new THREE.Color(layer.color), side: THREE.DoubleSide,
-          // القرص مسطح على مستوى القطع، وحافة الكرة تمرّ عليه: بلا إزاحة في العمق
-          // يخسره اختبار العمق ولا يُرى شريط القشرة إطلاقًا
-          polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
-        });
-        const r1 = new THREE.Mesh(ringGeo, ringMat);
-        r1.rotation.y = -PHI;
-        r1.userData.maskId = layer.id;
-        r1.userData.layerId = layer.id;
-        pickablesRef.current.push(r1);
-        group.add(r1);
-        const r2 = new THREE.Mesh(ringGeo.clone(), ringMat.clone());
-        r2.rotation.y = -(PHI + PLEN);
-        r2.userData.maskId = layer.id;
-        r2.userData.layerId = layer.id;
-        pickablesRef.current.push(r2);
-        group.add(r2);
-
-        // خط فاصل رفيع عند حدّ الطبقة: الحدّ هو المعلومة في المقطع
-        const sepGeo = new THREE.RingGeometry(rO - 0.035, rO + 0.035, 96, 1);
-        const sepMat = new THREE.MeshBasicMaterial({
-          color: 0x120c06, side: THREE.DoubleSide,
-          polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-        });
-        const s1 = new THREE.Mesh(sepGeo, sepMat);
-        s1.rotation.y = -PHI;
-        group.add(s1);
-        const s2 = new THREE.Mesh(sepGeo.clone(), sepMat.clone());
-        s2.rotation.y = -(PHI + PLEN);
-        group.add(s2);
-        matByLayer.current.set(layer.id, [...(matByLayer.current.get(layer.id) || []), outerMat, ringMat]);
-      }
+      // لا أقراص مقطوعة في المشهد: المقطع رسم مسطّح في SVG. الكرة تُرى
+      // قصعة مفتوحة (أغلفة فقط) بلا مخطط مكرّر بلغتين.
+      matByLayer.current.set(layer.id, [...(matByLayer.current.get(layer.id) || []), outerMat]);
 
       builtRadii.push({ id: layer.id, rOuter: rO, rInner: rI });
       group.userData.index = i;
@@ -222,7 +174,6 @@ export default function EarthLayers() {
 
     // الأقطار التي بُنيت بها الهندسة فعلاً — تُقرأ من الصفحة للتحقق من أن الكرة تتبع المختبر
     mount.dataset.radii = JSON.stringify(builtRadii);
-    mount.dataset.discs = JSON.stringify(builtDiscs);
 
     // توهج شمسي خلفي خفيف
     const glowGeo = new THREE.SphereGeometry(0.1, 8, 8);
@@ -245,25 +196,15 @@ export default function EarthLayers() {
     };
     renderer.domElement.addEventListener("click", onClick);
 
-    // المرور: الطبقة تحت المؤشر تُقرأ بلا نقر — عمقها وحرارتها وحالتها
-    const hoverRay = new THREE.Raycaster();
-    const hoverPtr = new THREE.Vector2();
-    let lastHover = "";
+    // المؤشّر وحده يدلّ على أن الطبقة قابلة للنقر؛ القراءة نفسها في المقطع
     const onMove = (e: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
-      hoverPtr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      hoverPtr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      hoverRay.setFromCamera(hoverPtr, camera);
-      const hits = hoverRay.intersectObjects(pickablesRef.current, false);
-      const id = hits.length > 0 ? (hits[0].object.userData.layerId as string) : "";
-      renderer.domElement.style.cursor = id ? "pointer" : "grab";
-      if (id === lastHover) return;
-      lastHover = id;
-      onHoverLayer(id ? earthLayers.find((l) => l.id === id) || null : null);
+      ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      ray.setFromCamera(ptr, camera);
+      renderer.domElement.style.cursor = ray.intersectObjects(pickablesRef.current, false).length > 0 ? "pointer" : "grab";
     };
-    const onLeave = () => { lastHover = ""; onHoverLayer(null); };
     renderer.domElement.addEventListener("pointermove", onMove);
-    renderer.domElement.addEventListener("pointerleave", onLeave);
 
     // حلقة الرسم
     let raf = 0;
@@ -395,7 +336,6 @@ export default function EarthLayers() {
       ro.disconnect();
       renderer.domElement.removeEventListener("click", onClick);
       renderer.domElement.removeEventListener("pointermove", onMove);
-      renderer.domElement.removeEventListener("pointerleave", onLeave);
       controls.dispose();
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh || o instanceof THREE.Points) {
@@ -408,7 +348,7 @@ export default function EarthLayers() {
       renderer.dispose();
       mount.removeChild(renderer.domElement);
     };
-  }, [select, interior, onHoverLayer]);
+  }, [select, interior]);
 
   useEffect(() => { explodeTarget.current = explode; simState.explode = explode; }, [explode]);
   useEffect(() => { if (controlsRef.current) controlsRef.current.autoRotate = spin; }, [spin]);
@@ -419,30 +359,13 @@ export default function EarthLayers() {
 
       <InteriorLab interior={interior} onInterior={setInterior} />
 
+      <CrossSection selected={selected} onSelect={select} interior={interior} />
+
       <div className="lab-stage relative min-h-[420px] flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a]">
         {webgl ? (
           <>
           <div ref={mountRef} className="absolute inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" aria-describedby="viz-desc" />
           <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: العمق ${selected.depthKm} كم، الحرارة ${selected.temp}، الحالة ${selected.state}` : "لم تُختر طبقة بعد. انقر أي طبقة داخل النموذج."}</p>
-          {/* قراءة المرور: الطبقة تحت المؤشر بلا نقر. للحاسوب وحده (aria-hidden)
-              لأن القارئ الصوتي لا يمرّ، وقراءته تأتي من بطاقة النقر. */}
-          <div
-            data-testid="stage-hover"
-            aria-hidden="true"
-            className={`pointer-events-none absolute bottom-3 right-3 max-w-[calc(100%-24px)] rounded-xl border px-3 py-2 text-[12px] leading-relaxed transition-opacity duration-150 ${hover ? "border-white/15 bg-[#0b0d12]/95 opacity-100" : "opacity-0 border-transparent bg-transparent"}`}
-          >
-            {hover ? (
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="inline-block size-2.5 rounded-full" style={{ background: hover.color }} />
-                <b className="font-black text-white">{hover.name}</b>
-                <span className="text-slate-300">العمق {hover.depthKm}</span>
-                <span className="text-slate-500">·</span>
-                <span className="text-slate-300">حرارة {hover.temp}</span>
-                <span className="text-slate-500">·</span>
-                <span className="text-slate-300">{hover.state}</span>
-              </span>
-            ) : null}
-          </div>
           <p id="viz-desc" className="sr-only">نموذج كرة أرضية مقطعية: القشرة، الوشاح العلوي والسفلي، النواة الخارجية والداخلية. مقياس التفكيك يفصل الطبقات، والنقر على طبقة يعرض عمقها وحرارتها وحالتها.</p>
         </>
         ) : (
@@ -468,7 +391,10 @@ export default function EarthLayers() {
                     <button key={l.id} onClick={() => select(selected?.id === l.id ? null : l)}
                       className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold transition-all cursor-pointer border ${selected?.id === l.id ? "border-magma/60 bg-magma/15 text-orange-200" : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]"}`}>
                       <span data-legend-layer={l.id} className="size-2.5 rounded-full" style={{ background: l.color, boxShadow: `0 0 8px ${l.color}` }} />
-                      {l.name}
+                      <span className="flex flex-col items-start leading-tight">
+                        <span>{l.name}</span>
+                        <span className="text-[9.5px] font-bold text-slate-500">{l.temp}</span>
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -510,22 +436,6 @@ export default function EarthLayers() {
           </div>
         )}
 
-        {/* مقياس الحرارة — يسارًا، بعيدًا عن غرفة التحكّم وأسطورة الطبقات */}
-        <div className="absolute bottom-3 left-16 hidden w-[268px] md:block">
-          <div className="glass rounded-xl px-3 py-2">
-            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold text-slate-400"><Info className="size-3" /> مقياس الحرارة نحو المركز</div>
-            <div className="flex items-center gap-0.5" dir="ltr">
-              {["#38bdf8", "#4ade80", "#fbbf24", "#f97316", "#ef4444", "#fde68a"].map((c) => (
-                <span key={c} className="h-2 w-6 rounded-sm" style={{ background: c }} />
-              ))}
-            </div>
-            <div className="mt-1 flex justify-between text-[9px] font-bold text-slate-500" dir="ltr"><span>15°م</span><span>6000°م</span></div>
-            <p className="mt-2 flex items-start gap-1.5 border-t border-white/[0.07] pt-2 text-[10px] font-bold leading-relaxed text-slate-400">
-              <Info className="mt-0.5 size-3 shrink-0" /> <span className="min-w-0 break-words">القشرة {CRUST_FACTOR}× لترى؛ الباقي بمقياسه الحقيقي (6371 كم = نصف قطر الرسم).</span>
-            </p>
-
-          </div>
-        </div>
       </div>
     </div>
   );

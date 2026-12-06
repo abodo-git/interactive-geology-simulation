@@ -40,7 +40,7 @@ export const earthLayers: EarthLayer[] = [
     fact: "أكثف طبقات الأرض حجماً — يشكّل نحو 49% من كتلة الكوكب بأكملها، وتجري فيه تيارات حمل حراري ببطء شديد.",
   },
   {
-    id: "outer-core", name: "النواة الخارجية", color: "#ffb020", innerColor: "#b45309",
+    id: "outer-core", name: "النواة الخارجية", color: "#ff5a1f", innerColor: "#b45309",
     rOuter: 5.46, rInner: 1.92, depthKm: "2890 – 5150 كم", temp: "3700 – 5000°م", pressure: "136 – 330 غيغاباسكال",
     state: "سائلة منصهرة", thickness: "≈ 2260 كم",
     composition: "حديد ونيكل منصهران مع كبريت وأكسجين — معدن سائل يجري كتيار دائم",

@@ -1,8 +1,8 @@
-// حراسة المشهد نفسه: يُقاس الإطار المرسوم لا الشيفرة التي رسمته.
-// المسبار في الصفحة (?probe=1) يقرأ بكسلات الإطار ويعيد شبكة ألوان صغيرة
-// مع نقاط قياس محسوبة بالكاميرا نفسها: مركز كل شريط في المقطع، ونقاط على سطح الأرض.
-// البوّابة تُسأل: هل كل طبقة مرئية في الحالة الافتراضية؟ هل الأشرطة متمايزة رقميًا؟
-// هل سطح الأرض مقروء أمام مخطط مضيء؟ وهل ألوان الأشرطة هي ألوان الأسطورة؟
+// حراسة المشهد: تُقاس المناطق في الإطار المرسوم، لا الشيفرة التي رسمته.
+// المسبار (?probe=1) يرسم الإطار مرّتين: مرة بلا tone mapping فتُطابق خلايا
+// الشبكة ألوان اللوحة مطابقة تامة (فتُعرف حدود كل شريط)، ومرة بالإضاءة
+// الحقيقية فتُقاس الإضاءة. القياس على المناطق لا على نقطة: النقطة الواحدة
+// تقع على خط فاصل أو على الحافة أو خلف السطح فتتغيّر بين تشغيلين.
 import { spawn, execFileSync } from "node:child_process";
 
 const PORT_WEB = 5300 + Math.floor(Math.random() * 200);
@@ -47,84 +47,81 @@ for (let i = 0; i < 100; i++) {
 }
 if (!ready) fail("المسبار لم يظهر خلال 30 ثانية");
 await sleep(1200);
-const probe = await evaluate(`JSON.stringify(window.__geolabProbe())`);
-if (!probe) fail("المسبار أعاد لا شيء");
-const data = JSON.parse(probe);
-const { gx, gy, grid, planet } = data;
-const faces = [data.bands, data.bandsB].filter(Boolean);
+const raw = await evaluate(`JSON.stringify(window.__geolabProbe())`);
+if (!raw) fail("المسبار أعاد لا شيء");
+const data = JSON.parse(raw);
+const { grid, mask, colors, MASK } = data;
 
-const at = (pt) => {
-  const [x, y] = pt;
-  if (x < 0 || y < 0 || x >= gx || y >= gy) return null;
-  return grid[(gy - 1 - y) * gx + x];
-};
-const luma = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-const near = (a, b, tol) => Math.abs(a[0] - b[0]) <= tol && Math.abs(a[1] - b[1]) <= tol && Math.abs(a[2] - b[2]) <= tol;
 const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+const luma = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+const dist = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 
-// 1) كل طبقة مرئية في الحالة الافتراضية — بما فيها النواة الداخلية
-// نختار وجه القطع الذي تُقرأ عليه الأشرطة فعلًا: أوسع مدى إضاءة بين عيّناته
-let measured = [];
-let bestSpread = -1;
-for (const face of faces) {
-  const rows = face.map((b) => {
-    const pts = Array.isArray(b.at[0]) ? b.at : [b.at];
-    const cells = pts.map(at).filter(Boolean);
-    if (!cells.length) return null;
-    const ls = cells.map(luma).sort((x, y) => x - y);
-    const mid = cells[Math.floor(cells.length / 2)];
-    return { id: b.id, rgb: mid, luma: ls[Math.floor(ls.length / 2)], palette: hex(b.color) };
-  });
-  if (rows.some((r) => !r)) continue;
-  const ls = rows.map((r) => r.luma);
-  const spread = Math.max(...ls) - Math.min(...ls);
-  if (spread > bestSpread) { bestSpread = spread; measured = rows; }
+// 1) خريطة المناطق من مرور التصنيف: كل خلية تُنسب إلى السطح الذي رسمها
+const cellsOf = new Map(Object.keys(MASK).map((k) => [k, []]));
+for (let i = 0; i < mask.length; i++) {
+  for (const [key, rgb] of Object.entries(MASK)) {
+    if (dist(mask[i], rgb) <= 12) { cellsOf.get(key).push(i); break; }
+  }
 }
-if (!measured.length) fail("لا وجه قطع تُقرأ عليه الأشرطة داخل الإطار");
-for (const m of measured) {
-  const own = m.palette;
-  // اللون المرسوم يمرّ عبر tone mapping، فنقارن الترتيب لا التطابق: يجب أن تكون
-  // العيّنة أقرب إلى لون الطبقة منها إلى الأسود (خلفية الفضاء)
-  if (m.luma < 12) fail(`طبقة «${m.id}» لا تُرى: عيّنتها ${JSON.stringify(m.rgb)} بلون الخلفية تقريبًا`);
-  void own;
-}
-console.log(`✓ الطبقات الخمس مرئية في الحالة الافتراضية: ${measured.map((m) => `${m.id}=${m.luma.toFixed(0)}`).join(" · ")}`);
+const lumaOf = (cells) => median(cells.map((i) => luma(grid[i])));
 
-// 2) تمايز رقمي بين كل شريطين متجاورين
-const MIN_DELTA = 10;
-for (let i = 1; i < measured.length; i++) {
-  const d = Math.abs(measured[i].luma - measured[i - 1].luma);
-  if (d < MIN_DELTA) fail(`الشريطان «${measured[i - 1].id}» و«${measured[i].id}» متقاربان: فرق الإضاءة ${d.toFixed(1)} < ${MIN_DELTA}`);
-}
-console.log(`✓ تمايز الأشرطة: ${measured.slice(1).map((m, i) => `${measured[i].id}→${m.id} ${Math.abs(m.luma - measured[i].luma).toFixed(0)}`).join(" · ")}`);
+// 2) كل طبقة مرئية عند تفكيك 0% — بما فيها النواة الداخلية
+// القشرة رقيقة حقًا (0.25 وحدة) والنواة الداخلية صغيرة؛ الحدّ الأدنى لكل منهما
+// عن الظهور لا عن المساواة ببقية الأشرطة
+const MIN_CELLS = { "inner-core": 4, crust: 4 };
+const minFor = (id) => MIN_CELLS[id] ?? 25;
+const bands = colors.map((c) => {
+  const cells = cellsOf.get(c.id);
+  if (cells.length < minFor(c.id)) fail(`طبقة «${c.id}» لا تُرى في الحالة الافتراضية: ${cells.length} خلية (المطلوب ≥ ${minFor(c.id)})`);
+  return { id: c.id, cells: cells.length, luma: lumaOf(cells) };
+});
+console.log(`✓ الطبقات الخمس مرئية عند تفكيك 0%: ${bands.map((b) => `${b.id} ${b.cells} خلية/${b.luma.toFixed(0)}`).join(" · ")}`);
 
-// 3) سطح الأرض مقروء أمام المخطط
-const planetL = planet.map((p) => at(p.at)).filter(Boolean).map(luma);
-if (planetL.length < 3) fail(`نقاط سطح الأرض خارج الإطار: ${planetL.length} فقط`);
-const planetMean = planetL.reduce((a, b) => a + b, 0) / planetL.length;
-const diagramMean = measured.reduce((a, m) => a + m.luma, 0) / measured.length;
-const RATIO = 0.55;
-if (planetMean < diagramMean * RATIO) fail(`سطح الأرض أغمق من أن يُقرأ: متوسطه ${planetMean.toFixed(1)} والمخطط ${diagramMean.toFixed(1)} (المطلوب ≥ ${(diagramMean * RATIO).toFixed(1)})`);
-console.log(`✓ سطح الأرض مقابل المخطط: ${planetMean.toFixed(1)} مقابل ${diagramMean.toFixed(1)} (النسبة ${(planetMean / diagramMean).toFixed(2)}، المطلوب ≥ ${RATIO})`);
+// 3) كل زوج من الطبقات، لا كل جارين فقط: تقارب غير الجيران يضيّع طبقة
+const MIN_PAIR = 8;
+let worst = { d: 1e9 };
+for (let i = 0; i < bands.length; i++) {
+  for (let j = i + 1; j < bands.length; j++) {
+    const d = Math.abs(bands[i].luma - bands[j].luma);
+    if (d < worst.d) worst = { d, a: bands[i].id, b: bands[j].id };
+  }
+}
+if (worst.d < MIN_PAIR) fail(`«${worst.a}» و«${worst.b}» لا يتمايزان: فرق الإضاءة ${worst.d.toFixed(1)} < ${MIN_PAIR}`);
+console.log(`✓ كل زوج من الطبقات متمايز: أضيق فرق ${worst.d.toFixed(1)} بين «${worst.a}» و«${worst.b}»`);
+
+// 4) سطح الأرض مقروء أمام المخطط
+const surfaceCells = cellsOf.get("surface");
+if (surfaceCells.length < 200) fail(`سطح الأرض شبه غائب: ${surfaceCells.length} خلية`);
+const surfaceL = surfaceCells.map((i) => luma(grid[i])).sort((a, b) => a - b);
+const pct = (p) => surfaceL[Math.min(surfaceL.length - 1, Math.floor(surfaceL.length * p))];
+const planetMedian = pct(0.5);
+const planetTop = pct(0.9);
+const diagramL = median(bands.map((b) => b.luma));
+// المخطط أسطع ما في الجسم، والأرض أسفله — لكن لا كرة داكنة. قياسان:
+// الوسيط يقول إن النصف الظاهر ليس ظلامًا، والشريحة العليا تقول إن اليابسة
+// والسحب تُقرأ من مسافة. المحيط ليلًا داكن بطبيعته، فلا يُقاس به.
+const FLOOR = 0.28;
+const TOP = 1.0;
+if (planetMedian < diagramL * FLOOR) fail(`نصف الأرض الظاهر داكن: وسيطه ${planetMedian.toFixed(1)} والمخطط ${diagramL.toFixed(1)} (المطلوب ≥ ${(diagramL * FLOOR).toFixed(1)})`);
+if (planetTop < diagramL * TOP) fail(`اليابسة لا تُقرأ: أعلى شريحة ${planetTop.toFixed(1)} والمخطط ${diagramL.toFixed(1)} (المطلوب ≥ ${(diagramL * TOP).toFixed(1)})`);
+console.log(`✓ سطح الأرض مقابل المخطط: وسيط ${planetMedian.toFixed(1)} (≥ ${(diagramL * FLOOR).toFixed(0)}) · أعلى شريحة ${planetTop.toFixed(1)} (≥ ${(diagramL * TOP).toFixed(0)}) · المخطط ${diagramL.toFixed(1)}`);
 
 // 4) ألوان الأشرطة هي ألوان الأسطورة في غرفة التحكم
-const legend = await evaluate(`(() => {
-  const spans = [...document.querySelectorAll('[data-legend-layer]')];
-  return JSON.stringify(spans.map((s) => ({ id: s.getAttribute('data-legend-layer'), color: getComputedStyle(s).backgroundColor })));
-})()`);
+const legend = await evaluate(`(() => JSON.stringify([...document.querySelectorAll('[data-legend-layer]')].map((s) => ({ id: s.getAttribute('data-legend-layer'), color: getComputedStyle(s).backgroundColor }))))()`);
 if (!legend) fail("لم أجد أسطورة الطبقات في الصفحة");
 const swatches = JSON.parse(legend);
-if (swatches.length !== data.colors.length) fail(`الأسطورة تعرض ${swatches.length} طبقة والمشهد يرسم ${data.colors.length}`);
+if (swatches.length !== pal.length) fail(`الأسطورة تعرض ${swatches.length} طبقة والمشهد يرسم ${pal.length}`);
 for (const sw of swatches) {
-  const own = data.colors.find((c) => c.id === sw.id);
+  const own = pal.find((p) => p.id === sw.id);
   if (!own) fail(`الأسطورة فيها «${sw.id}» وليس في المشهد`);
   const rgb = sw.color.match(/\d+/g).map(Number).slice(0, 3);
-  if (!near(rgb, hex(own.color), 2)) fail(`لون «${sw.id}» في الأسطورة ${rgb.join(",")} وفي المشهد ${own.color}`);
+  if (dist(rgb, own.rgb) > 2) fail(`لون «${sw.id}» في الأسطورة ${rgb.join(",")} وفي المشهد ${own.rgb.join(",")}`);
 }
 console.log(`✓ الأسطورة والمشهد يتفقان على ${swatches.length} ألوان`);
 
 ws.close();
 proc.kill("SIGKILL");
 stop();
-console.log(`\n✓ المشهد: طبقات مرئية، أشرطة متمايزة، سطح مقروء، وأسطورة مطابقة`);
+console.log(`\n✓ المشهد: طبقات مرئية، كل زوج متمايز، سطح مقروء، وأسطورة مطابقة`);
 process.exit(0);

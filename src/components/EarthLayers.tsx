@@ -71,7 +71,7 @@ export default function EarthLayers() {
     controlsRef.current = controls;
 
     // إضاءة
-    scene.add(new THREE.AmbientLight(0x8899bb, 1.15));
+    scene.add(new THREE.AmbientLight(0x9fb0cf, 1.75));
     const key = new THREE.DirectionalLight(0xfff2dd, 2.4);
     key.position.set(14, 10, 18);
     scene.add(key);
@@ -80,7 +80,7 @@ export default function EarthLayers() {
     scene.add(rim);
     // ضوء تعبئة من اتجاه الكاميرا: نصف الكرة الظاهر يجب أن يُقرأ أرضًا،
     // لا كرة داكنة بجانب مخطط مضيء
-    const fill = new THREE.DirectionalLight(0xffffff, 1.05);
+    const fill = new THREE.DirectionalLight(0xffffff, 2.2);
     fill.position.set(17, 9, 20);
     scene.add(fill);
 
@@ -132,12 +132,16 @@ export default function EarthLayers() {
       const outerMat = new THREE.MeshStandardMaterial({
         color: layer.id === "crust" ? 0xffffff : layer.color,
         map: layer.id === "crust" ? tex : null,
+        // القشرة تُضيء ببقعتها نفسها: القارات والسحب يجب أن تُقرأ بجانب
+        // مخطط مسطّح بلا إضاءة، والخريطة الليلية وحدها تُبقيها داكنة
+        emissiveMap: layer.id === "crust" ? tex : null,
         roughness: 0.72, metalness: 0.05, side: THREE.FrontSide,
-        emissive: new THREE.Color(layer.color),
-        emissiveIntensity: isCore ? (layer.id === "inner-core" ? 0.7 : 0.45) : 0.05,
+        emissive: new THREE.Color(layer.id === "crust" ? 0xffffff : layer.color),
+        emissiveIntensity: layer.id === "crust" ? 0.95 : isCore ? (layer.id === "inner-core" ? 0.7 : 0.45) : 0.05,
       });
       const outer = new THREE.Mesh(outerGeo, outerMat);
       outer.userData.layerId = layer.id;
+      outer.userData.maskId = layer.id === "crust" ? "surface" : layer.id;
       group.add(outer);
       pickablesRef.current.push(outer);
 
@@ -156,15 +160,26 @@ export default function EarthLayers() {
       {
         // وجه القطع قرص كامل، لا نصف قرص: النصف كان يترك حدًّا رأسيًا حادًّا
         // حيث ينتهي الوجه فيظهر الباطن بلون آخر — فيُقرأ الجسم جسمين عند خط.
-        const ringGeo = new THREE.RingGeometry(rI, rO, 96, 1);
+        // القشرة 0.25 وحدة فقط، وحافة الكرة تمرّ على شريطها فيبتلعه السطح.
+        // تُرسم بسماكة 1.8× — تضخيم معتاد في مخططات الجيولوجيا، ومكتوب هنا
+        // حتى لا يُظنّ أنه مقياس دقيق.
+        const discRO = layer.id === "crust" ? rO + 0.45 : rO;
+        const ringGeo = new THREE.RingGeometry(rI, discRO, 96, 1);
         // مقطع مسطّح بلا إضاءة: شريحة مخطط، لا سطح منحني مضاء. لا تدرّج داخل
         // الشريحة، فالحدود بين الطبقات هي ما يُقرأ.
-        const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(layer.color), side: THREE.DoubleSide });
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(layer.color), side: THREE.DoubleSide,
+          // القرص مسطح على مستوى القطع، وحافة الكرة تمرّ عليه: بلا إزاحة في العمق
+          // يخسره اختبار العمق ولا يُرى شريط القشرة إطلاقًا
+          polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+        });
         const r1 = new THREE.Mesh(ringGeo, ringMat);
         r1.rotation.y = -PHI;
+        r1.userData.maskId = layer.id;
         group.add(r1);
         const r2 = new THREE.Mesh(ringGeo.clone(), ringMat.clone());
         r2.rotation.y = -(PHI + PLEN);
+        r2.userData.maskId = layer.id;
         group.add(r2);
 
         // خط فاصل رفيع عند حدّ الطبقة: الحدّ هو المعلومة في المقطع
@@ -234,69 +249,78 @@ export default function EarthLayers() {
     };
     animate();
 
-    // مسبار القياس: يقرأ الإطار المرسوم نفسه ويعيده شبكة ألوان صغيرة،
-    // فلا تحتاج البوّابة إلى فكّ PNG ولا إلى تقدير بالعين. يُفعَّل بـ?probe=1
+    // مسبار القياس: يقرأ الإطار المرسوم نفسه ويعيد شبكتَي ألوان:
+    // (١) بلا tone mapping — تُطابق خلاياها مع ألوان اللوحة مطابقة تامة، فتكون
+    //     خريطة لما هو أيّ شريط؛ (٢) بالإضاءة الحقيقية — تُقاس منها الإضاءة.
+    // القياس على المناطق لا على نقاط: نقطة واحدة تقع على خط فاصل أو خلف السطح.
     if (typeof location !== "undefined" && location.search.includes("probe=1")) {
       (window as unknown as Record<string, unknown>).__geolabProbe = () => {
         const gl = renderer.getContext();
         const w = gl.drawingBufferWidth;
         const h = gl.drawingBufferHeight;
         const GX = 120, GY = 68;
-        const buf = new Uint8Array(w * h * 4);
-        renderer.render(scene, camera);
-        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-        const grid: number[][] = [];
-        for (let gy = 0; gy < GY; gy++) {
-          for (let gx = 0; gx < GX; gx++) {
-            const x0 = Math.floor((gx * w) / GX);
-            const x1 = Math.max(x0 + 1, Math.floor(((gx + 1) * w) / GX));
-            const y0 = Math.floor((gy * h) / GY);
-            const y1 = Math.max(y0 + 1, Math.floor(((gy + 1) * h) / GY));
-            let r = 0, g = 0, b = 0, n = 0;
-            for (let y = y0; y < y1; y++) {
-              for (let x = x0; x < x1; x++) {
-                const i = (y * w + x) * 4;
-                r += buf[i]; g += buf[i + 1]; b += buf[i + 2]; n++;
+        const readGrid = () => {
+          const buf = new Uint8Array(w * h * 4);
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+          const grid: number[][] = [];
+          for (let gy = 0; gy < GY; gy++) {
+            for (let gx = 0; gx < GX; gx++) {
+              const x0 = Math.floor((gx * w) / GX);
+              const x1 = Math.max(x0 + 1, Math.floor(((gx + 1) * w) / GX));
+              const y0 = Math.floor((gy * h) / GY);
+              const y1 = Math.max(y0 + 1, Math.floor(((gy + 1) * h) / GY));
+              let r = 0, g = 0, b = 0, n = 0;
+              for (let y = y0; y < y1; y++) {
+                for (let x = x0; x < x1; x++) {
+                  const i = (y * w + x) * 4;
+                  r += buf[i]; g += buf[i + 1]; b += buf[i + 2]; n++;
+                }
               }
+              grid.push([Math.round(r / n), Math.round(g / n), Math.round(b / n)]);
             }
-            grid.push([Math.round(r / n), Math.round(g / n), Math.round(b / n)]);
           }
-        }
-        // نقاط القياس: مراكز أشرطة المقطع على وجه القطع، ونقاط على سطح الأرض.
-        // تُحسب هنا لأن الكاميرا والهندسة هنا؛ والبوّابة تقرأ اللون من الشبكة.
-        const toScreen = (v: THREE.Vector3) => {
-          const p = v.clone().project(camera);
-          return [Math.round(((p.x + 1) / 2) * (GX - 1)), Math.round(((1 - p.y) / 2) * (GY - 1))];
+          return grid;
         };
-        // وجه القطع المرئي هو الذي ينظر نحوه المعلّم: عموديّته مع اتجاه الكاميرا موجبة
-        const faceNormal = (phi: number) => new THREE.Vector3(-Math.sin(phi), 0, -Math.cos(phi));
-        const camDir = camera.position.clone().normalize();
-        void faceNormal; void camDir;
-        // وجها القطع يُعادان معًا؛ البوّابة تختار الوجه الذي تُقرأ عليه الأشرطة
-        // (أوسع مدى إضاءة) بدل أن نفترض أيّهما المرئي.
-        // لكل شريط تسع نقاط على محيط نصف قطره وسط الشريط، والبوّابة تأخذ الوسيط:
-        // نقطة واحدة قد تقع على خط فاصل أو على حافة.
-        const faceBands = (phi: number) => earthLayers.map((l) => {
-          const rr = l.id === "inner-core" ? l.rOuter * 0.45 : (l.rOuter + l.rInner) / 2;
-          const d = new THREE.Vector3(-Math.cos(phi), 0, Math.sin(phi));
-          const up = new THREE.Vector3(0, 1, 0);
-          const at: number[][] = [];
-          for (const a of [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.2, -2.2]) {
-            const pt = d.clone().multiplyScalar(rr * Math.cos(a)).add(up.clone().multiplyScalar(rr * Math.sin(a)));
-            at.push(toScreen(pt));
-          }
-          return { id: l.id, color: l.color, at };
-        });
-        const bands = faceBands(PHI);
-        const bandsB = faceBands(PHI + PLEN);
-        const planet: { lat: number; lon: number; at: number[] }[] = [];
-        for (const [theta, phiF] of [[1.35, 0.25], [1.75, 0.35], [1.57, 0.5], [1.3, 0.62], [1.8, 0.7]]) {
-          const phi = PHI + PLEN * phiF;
-          const rr = 9.9;
-          const pt = new THREE.Vector3(-rr * Math.cos(phi) * Math.sin(theta), rr * Math.cos(theta), rr * Math.sin(phi) * Math.sin(theta));
-          planet.push({ lat: +(Math.PI / 2 - theta).toFixed(2), lon: +phi.toFixed(2), at: toScreen(pt) });
+        // مرور التصنيف: كل سطح يُرسم بلون تعريف واحد، فتُعرف خلايا كل طبقة
+        // وسطح الأرض تعريفًا لا تخمينًا، ثم تُقاس إضاءتها في المرور الحقيقي.
+        const MASK: Record<string, [number, number, number]> = {
+          surface: [255, 0, 0], crust: [0, 255, 0], "upper-mantle": [0, 0, 255],
+          "lower-mantle": [255, 255, 0], "outer-core": [255, 0, 255], "inner-core": [0, 255, 255],
+        };
+        const swapped: { mesh: THREE.Mesh; mat: THREE.Material | THREE.Material[] }[] = [];
+        const plain = new Map<string, THREE.MeshBasicMaterial>();
+        for (const [key, rgb] of Object.entries(MASK)) {
+          plain.set(key, new THREE.MeshBasicMaterial({ color: new THREE.Color(`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`), side: THREE.DoubleSide }));
         }
-        return { w, h, gx: GX, gy: GY, grid, bands, bandsB, planet, colors: earthLayers.map((l) => ({ id: l.id, color: l.color })) };
+        scene.traverse((o) => {
+          if (o instanceof THREE.Mesh && o.userData.maskId && plain.has(o.userData.maskId)) {
+            swapped.push({ mesh: o, mat: o.material });
+            o.material = plain.get(o.userData.maskId)!;
+          }
+        });
+        // القياس على الحالة الافتراضية لا على لحظة عشوائية من الدوران:
+        // نوقف الدوران ونعيد الكاميرا إلى موضع البداية قبل القراءة
+        const prevAuto = controls.autoRotate;
+        controls.autoRotate = false;
+        const prevDamping = controls.enableDamping;
+        controls.enableDamping = false;
+        camera.position.set(17, 9, 20);
+        controls.target.set(0, 0, 0);
+        controls.update();
+        const prevTone = renderer.toneMapping;
+        renderer.toneMapping = THREE.NoToneMapping;
+        renderer.render(scene, camera);
+        const mask = readGrid();
+        for (const sw of swapped) sw.mesh.material = sw.mat;
+        renderer.toneMapping = prevTone;
+        controls.autoRotate = prevAuto;
+        controls.enableDamping = prevDamping;
+        renderer.render(scene, camera);
+        const grid = readGrid();
+        return {
+          w, h, gx: GX, gy: GY, mask, grid, MASK,
+          colors: earthLayers.map((l) => ({ id: l.id, color: l.color })),
+        };
       };
     }
 

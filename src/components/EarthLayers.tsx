@@ -14,7 +14,7 @@ export default function EarthLayers() {
   const [webgl, setWebgl] = useState(() => hasWebGL());
   const groupsRef = useRef<THREE.Group[]>([]);
   const pickablesRef = useRef<THREE.Mesh[]>([]);
-  const matByLayer = useRef<Map<string, THREE.MeshStandardMaterial[]>>(new Map());
+  const matByLayer = useRef<Map<string, THREE.Material[]>>(new Map());
   const [explode, setExplode] = useState(0);
   const explodeTarget = useRef(0);
   const [selected, setSelected] = useState<EarthLayer | null>(null);
@@ -32,7 +32,10 @@ export default function EarthLayers() {
     matByLayer.current.forEach((mats, id) => {
       const on = layer && id === layer.id;
       mats.forEach((m) => {
-        m.emissiveIntensity = on ? 0.85 : (id === "inner-core" ? 0.7 : id === "outer-core" ? 0.45 : 0.05);
+        // أقراص القطع مسطّحة بلا إضاءة: لا توهّج لها، وتُترك كما هي
+        if ("emissiveIntensity" in m) {
+          (m as THREE.MeshStandardMaterial).emissiveIntensity = on ? 0.85 : (id === "inner-core" ? 0.7 : id === "outer-core" ? 0.45 : 0.05);
+        }
       });
     });
   }, []);

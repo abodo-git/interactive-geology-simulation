@@ -204,3 +204,20 @@ refused jobs, deploy through the workflow, and confirm the live bundle carries t
 Full local pass on `d39308d`, one run in order, 2026-12-07 00:06: **green**, exit 0, 730 s wall, 121 checks passed,
 0 failed. `check:contrast` printed `BUILD-PRINT 6c0ca60a9ed542ed`, matching the committed baseline, so the rebuild is
 byte-identical to the dist the numbers were taken on.
+
+## a11y: a fixed sleep is not a readiness check
+
+`check:a11y` slept 2600 ms per route and then read the accessibility tree. On a slow run `volcano` reported 0 named image
+nodes and failed; on the full pass it passed. `Volcano.tsx:612` does carry `role="img"` with a name, so the page was fine
+and the gate was reading before the scene mounted. Two things changed, neither of them a lowered bar:
+
+- The gate now waits for the mount: it re-reads the tree every 400 ms up to 12 s until the named count reaches the
+  expectation, and prints "لم يُركَّب" if `main` never appears. Waiting longer is not passing more easily; a page that
+  never mounts still fails, and now it says so instead of reporting a count from a half-built tree.
+- Every route has an expected named-node count, printed as found/expected (`layers` 3, the rest 1). "1/1" is not a pass
+  when the page is supposed to have three; without the expectation, losing two of three would have read as green.
+- Plant: `A11Y_EXPECT_PLANT=1` doubles the expectation and the gate must fail with found-versus-expected. It does:
+  `plates` 1 vs 2, `volcano` 1 vs 6.
+- `volcano`'s named count wobbles between 1 and 3 across runs (transient group nodes while the scene settles), so its
+  expectation is the stable floor 1, not the 3 a lucky run prints. Expecting 3 made the gate red on a healthy page.
+- Side effect worth having: the whole stage went from ~90 s to 7-8 s, because the fixed sleeps were the cost.

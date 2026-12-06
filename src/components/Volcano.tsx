@@ -171,8 +171,9 @@ export default function Volcano() {
   // الحدود بالمتر المكعب، وهي ما يُطبع بجانب VEI حتى يرى الطالب ماذا يعني الرقم.
   const volume = VEI_VOLUME[Math.min(8, vei)];
   const sup = (n: number) => String(n).replace(/[0-9]/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]);
-  const volText = `${sup(Math.log10(volume.lo))} – ${sup(Math.log10(volume.hi))}`;
-  const volKm = `≈ ${(volume.lo / 1e9).toLocaleString("ar-EG")} – ${(volume.hi / 1e9).toLocaleString("ar-EG")}`;
+  // الحجم بالكيلومتر المكعّب بأرقام عادية: الأسس المرتفعة تنكسر في RTL ويفقد الخط رموزها
+  const km3 = (m: number) => (m / 1e9).toLocaleString("ar-EG", { maximumFractionDigits: 5 });
+  const volKm = `${km3(volume.lo)} – ${km3(volume.hi)} كم³`;
 
   useEffect(() => { refsRef.current = { silica, gas, erupting }; simState.volcano = { silica, gas, erupting, style }; }, [silica, gas, erupting, style]);
 
@@ -618,7 +619,7 @@ export default function Volcano() {
               <div className="grid grid-cols-2 gap-2 border-t border-white/[0.07] pt-3">
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
                   <div className="text-[10px] font-bold text-slate-500">اللزوجة النسبية</div>
-                  <div className="font-display text-sm font-black text-ember"><span dir="ltr" className="inline-block">{(() => { const v = Math.pow(10, 2 + visc01 * VISC_EXP); const e = Math.floor(Math.log10(v)); return `${(v / Math.pow(10, e)).toFixed(1)} × 10${sup(e)}`; })()}</span> Pa·s</div>
+                  <div className="font-display text-sm font-black text-ember"><span dir="ltr" className="inline-block">{(() => { const v = Math.pow(10, 2 + visc01 * VISC_EXP); const e = Math.floor(Math.log10(v)); return `${(v / Math.pow(10, e)).toFixed(1)} × 10${sup(e)} Pa·s`; })()}</span></div>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
                   <div className="text-[10px] font-bold text-slate-500">مؤشر الانفجار VEI</div>
@@ -627,8 +628,7 @@ export default function Volcano() {
               </div>
               <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
                 <div className="text-[10px] font-bold text-slate-500">حجم المقذوفات وفق VEI</div>
-                <div className="font-display text-[13px] font-black text-ember"><span dir="ltr" className="inline-block">{volText}</span> م³</div>
-                <div className="text-[10px] font-bold text-slate-500 mt-0.5"><span dir="ltr" className="inline-block">{volKm}</span> كم³</div>
+                <div className="font-display text-[13px] font-black text-ember"><span dir="ltr" className="inline-block">{volKm}</span></div>
               </div>
               <div className="rounded-xl border p-2.5 text-center" style={{ borderColor: `${styleColor}44`, background: `${styleColor}11` }}>
                 <div className="text-[10px] font-bold text-slate-400 mb-0.5">النمط المتوقع للثوران</div>

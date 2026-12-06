@@ -21,10 +21,15 @@ Sample many points, print the median and a low percentile, put the floor under t
 and print the margin. Never lower a floor to get green; change the subject or fix the instrument and re-run the negative control.
 
 ## Label pill (check-labels.mjs)
-- Rect measured: the sprite quad, full 512x128 texture. The casing (16 units) and stroke are drawn inside the
-  64/26 unit margin, so the stroke does not change the measured rect. The pill outline is drawn at that quad's inner geometry.
-- Silhouette: max of (ring, casing) vs the background 12 units outside, every side, 60/16 samples. Floor 3:1 at the 10th percentile.
+- Rect measured: the sprite quad, the full 512x128 texture; the pill outline sits inside its 64/26 unit margin.
+- Silhouette: brightest pixel across the 2px border vs the background 12 units outside, every side, 60/16 samples. Floor 3:1 at the 10th percentile.
 - Text vs its own (opaque) fill: floor 4.5:1, independent of background.
 - Reach ceiling 1.20 R, measured value printed (decision in perf-open-items.md).
 - Plants (each must exit 1): LABELS_PLANT, LABELS_OVERLAP_PLANT, LABELS_TAP_PLANT, LABELS_LIMB_PLANT,
   RING_PLANT, LABELS_INK_PLANT, LABELS_REACH_PLANT, LABELS_SIL_PLANT.
+
+## Design decision: single-tone pill kept
+A two-tone pill (dark casing + opaque fill) was tried because the first instrument read the old pill at 2.06.
+That instrument sampled the border at its nominal centre, which often lands on the dim anti-aliased edge.
+Same corrected instrument, same frame set, both pills: old single-tone p10 3.68 (median 5.48, text/fill 14.87),
+two-tone p10 3.66 (median 5.58, text/fill 15.44). No difference, so the two-tone was reverted and the instrument fix is the fix.

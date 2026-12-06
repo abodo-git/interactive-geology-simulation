@@ -33,3 +33,11 @@ A two-tone pill (dark casing + opaque fill) was tried because the first instrume
 That instrument sampled the border at its nominal centre, which often lands on the dim anti-aliased edge.
 Same corrected instrument, same frame set, both pills: old single-tone p10 3.68 (median 5.48, text/fill 14.87),
 two-tone p10 3.66 (median 5.58, text/fill 15.44). No difference, so the two-tone was reverted and the instrument fix is the fix.
+
+## Journey walk (scripts/journey-walk.mjs, `npm run check:journey`, its own CI job)
+Starts from a user's journey, not a component. Real mouse clicks over CDP at 360x780 and 1280x800.
+Thresholds fixed before measuring: tap to changed text <= 300 ms (measured 5-48 ms); the result of an action survives
+leaving the page through the quiz's own simulator link and pressing Back (question 4 stays 4; result screen keeps its score);
+an unusable stored run (wrong version, garbage) is dropped and a fresh run starts.
+First run found: quiz progress lost on leave and return (question 4 -> 1, reshuffled). Fixed by persisting the run in
+sessionStorage (versioned, validated). Plant: WALK_CLEAR_PLANT=1 clears the stored run before Back; the walk must fail (it reads question 1 and a missing result screen).

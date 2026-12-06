@@ -34,7 +34,8 @@
     "report:quiz-terms": "node scripts/report-quiz-terms.mjs",
     "check:vocab": "node scripts/check-vocab.mjs",
     "check:touch": "node scripts/check-touch.mjs",
-    "check:labels": "node scripts/check-labels.mjs"
+    "check:labels": "node scripts/check-labels.mjs",
+    "check:journey": "node scripts/journey-walk.mjs"
   },
   "dependencies": {
     "@types/three": "^0.186.0",

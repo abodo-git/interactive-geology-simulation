@@ -80,6 +80,26 @@ jobs:
       - name: Render gates
         run: npm run verify:render
 
+  # مسار المستخدم، لا المكوّن: نقرات حقيقية عبر الاختبار وعودة بزر الخلف.
+  # خلية مستقلة عن البوّابات حتى لا يُخفي فشلُها نجاحَها ولا العكس.
+  journey:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Journey walk
+        run: npm run check:journey
+
   # دلالة «KILLED عند الحدّ» في المشغّل المحلي لم تكن مُختبَرة حيث تهمّ: كان
   # دليلها محليًا فقط، وCI لا يستدعيه. يُختبر هنا فعلًا: فحص طويل يُقتل عند
   # حدّ ثانيتين، ثم يُسأل النظام هل بقيت عملية تعمل في مجموعته — لا يُقبل أن
@@ -107,7 +127,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: [build, gates, runner]
+    needs: [build, gates, journey, runner]
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

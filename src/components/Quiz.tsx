@@ -1,5 +1,5 @@
 import { ALL } from "../data/copy.ts";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BrainCircuit, CheckCircle2, XCircle, RotateCcw, Trophy, Lightbulb, Shuffle, ListChecks } from "lucide-react";
 import { quiz, type Question } from "../data/content";
 import { simFor } from "../data/worksheet";
@@ -8,6 +8,12 @@ import { PageHeader, Badge } from "./ui";
 import { blip } from "../audio";
 
 const BEST_KEY = "geo_quiz_best";
+// الجولة الجارية في sessionStorage لا localStorage: الجولة ملك التبويب. فتح المحاكاة
+// من رابط السؤال والرجوع بزر الخلف كان يمحو الجولة كلها (السؤال 4 يعود 1 بترتيب
+// جديد). أمّا أفضل نتيجة فتبقى في localStorage لأنها تخصّ المستخدم عبر الجلسات.
+// النسخة تُكتب مع الحالة: أي شكل لا يطابق يُسقط ولا يُستعاد نصف مفهوم.
+const RUN_KEY = "geo_quiz_run";
+const RUN_VERSION = 1;
 
 const CATS = [ALL, ...Array.from(new Set(quiz.map((q) => q.cat)))];
 
@@ -63,6 +69,45 @@ function makeRun(cat: string): Item[] {
   });
 }
 
+interface Saved { run: Item[]; cat: string; idx: number; picked: number | null; answers: Answer[]; streak: number; done: boolean }
+
+function saveRun(st: Saved) {
+  try {
+    sessionStorage.setItem(RUN_KEY, JSON.stringify({
+      v: RUN_VERSION, cat: st.cat, idx: st.idx, picked: st.picked, streak: st.streak, done: st.done,
+      items: st.run.map((it) => ({ q: it.q.q, o: it.opts.map((o) => it.q.opts.indexOf(o)) })),
+      answers: st.answers.map((a) => ({ i: st.run.indexOf(a.item), p: a.picked })),
+    }));
+  } catch { /* لا شيء */ }
+}
+
+function loadRun(): Saved | null {
+  try {
+    const raw = sessionStorage.getItem(RUN_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || d.v !== RUN_VERSION || !CATS.includes(d.cat) || !Array.isArray(d.items) || d.items.length === 0 || !Array.isArray(d.answers)) return null;
+    const run: Item[] = [];
+    for (const it of d.items) {
+      const q = quiz.find((x) => x.q === it?.q);
+      if (!q || !Array.isArray(it.o) || it.o.length !== q.opts.length) return null;
+      const sorted = [...it.o].sort((x: number, y: number) => x - y);
+      if (!sorted.every((v: number, i: number) => v === i)) return null;
+      run.push({ q, opts: it.o.map((i: number) => q.opts[i]), a: it.o.findIndex((i: number) => i === q.a) });
+    }
+    const okIdx = (n: unknown, max: number) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < max;
+    if (!okIdx(d.idx, run.length) || !(d.picked === null || okIdx(d.picked, run[d.idx].opts.length)) || !Number.isInteger(d.streak) || typeof d.done !== "boolean") return null;
+    const answers: Answer[] = [];
+    for (const a of d.answers) {
+      if (!okIdx(a?.i, run.length) || !okIdx(a?.p, run[a.i].opts.length)) return null;
+      answers.push({ item: run[a.i], picked: a.p });
+    }
+    return { run, cat: d.cat, idx: d.idx, picked: d.picked, answers, streak: d.streak, done: d.done };
+  } catch {
+    return null;
+  }
+}
+
 function readBest(): number {
   try {
     const v = Number(localStorage.getItem(BEST_KEY));
@@ -73,14 +118,16 @@ function readBest(): number {
 }
 
 export default function Quiz() {
-  const [cat, setCat] = useState(ALL);
-  const [run, setRun] = useState<Item[]>(() => makeRun(ALL));
-  const [idx, setIdx] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [answers, setAnswers] = useState<Answer[]>([]);
-  const [streak, setStreak] = useState(0);
+  const [saved] = useState(loadRun);
+  const [cat, setCat] = useState(saved?.cat ?? ALL);
+  const [run, setRun] = useState<Item[]>(() => saved?.run ?? makeRun(ALL));
+  const [idx, setIdx] = useState(saved?.idx ?? 0);
+  const [picked, setPicked] = useState<number | null>(saved?.picked ?? null);
+  const [answers, setAnswers] = useState<Answer[]>(saved?.answers ?? []);
+  const [streak, setStreak] = useState(saved?.streak ?? 0);
   const [best, setBest] = useState(readBest);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(saved?.done ?? false);
+  useEffect(() => { saveRun({ run, cat, idx, picked, answers, streak, done }); }, [run, cat, idx, picked, answers, streak, done]);
 
   const item = run[idx];
   const score = answers.filter((a) => a.picked === a.item.a).length;

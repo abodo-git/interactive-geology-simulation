@@ -51,7 +51,7 @@ def print_pdf(url, out):
     if not chrome:
         sys.exit("✗ لا Chrome")
     r = run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
-             "--no-pdf-header-footer", "--window-size=1440,1000", "--virtual-time-budget=9000",
+             "--no-pdf-header-footer", "--window-size=1440,1000", "--virtual-time-budget=" + os.environ.get("PRINT_BUDGET", "9000"),
              f"--print-to-pdf={out}", url])
     if not Path(out).exists():
         raise RuntimeError(f"فشلت طباعة {url}: {r.stderr[-200:]}")

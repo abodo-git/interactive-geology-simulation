@@ -73,7 +73,7 @@ export function Panel({ title, children, className = "", icon: Icon, collapsible
   return (
     <div className={`glass rounded-2xl p-4 shadow-2xl ${collapsible && !open ? "pb-0" : ""} ${className}`}>
       {title && (collapsible ? (
-        <div className={`sticky top-0 z-20 -mx-4 -mt-4 flex items-center gap-2 rounded-t-2xl border-b border-white/[0.07] bg-[#0b0e14]/97 px-4 py-2.5 backdrop-blur ${open ? "mb-3" : "mb-0"}`}>
+        <div className={`panel-head sticky top-0 z-20 -mx-4 -mt-4 flex items-center gap-2 rounded-t-2xl border-b border-white/[0.07] bg-[#0b0e14]/97 px-4 py-2.5 backdrop-blur ${open ? "mb-3" : "mb-0"}`}>
           {Icon && <Icon className="size-4 text-magma/70" aria-hidden="true" />}
           <h3 className="font-display text-[13px] font-black text-slate-100">{title}</h3>
           <button onClick={() => setOpen((v) => !v)} aria-expanded={open} title={open ? "طيّ اللوحة" : "فتح اللوحة"}

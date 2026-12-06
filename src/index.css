@@ -225,6 +225,13 @@ canvas { display: block; }
   nav, .no-print, body::after, canvas, .skip-link { display: none !important; }
 
   .print-only { display: block !important; }
+
+  /* على الورق كل نص داكن. الشاشة تستخدم رماديًا فاتحًا وألوانًا للتمييز،
+     وعلى ورقة بيضاء يصير ذلك 1.4–2.6:1. مقيس على صفحة الزلازل: 6 كلمات. */
+  body, body *:not(svg):not(svg *) { color: #111 !important; }
+  /* رأس اللوحة الثابت خلفيته داكنة للتمرير على الشاشة؛ على الورق نصّه الآن داكن،
+     فتُبيَّض خلفيته وإلا صار العنوان غير مقروء (1.04:1 مقيسة على صفحة الطبقات). */
+  .panel-head { background: #fff !important; border-bottom: 1px solid #d4d4d4 !important; backdrop-filter: none !important; }
   /* لوحة المخطط flex أفقيًا: الشرح كان يقف بجانب الرسم فيصغّره. يُرتَّب عموديًا. */
   div:has(> .rock-diagram) { flex-direction: column; }
   .rock-diagram { max-height: 112mm !important; height: auto !important; }

@@ -169,7 +169,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
                 <g>
                   <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#e2e8f0" strokeWidth={1} strokeOpacity={0.8} />
                   <circle cx={C + R * 1.06 * Math.sin(a)} cy={C - R * 1.06 * Math.cos(a)} r={7} fill="none" stroke="#e2e8f0" strokeWidth={1.6} />
-                  <text x={x2} y={y2 + 4} fill="#e2e8f0" fontSize={10} fontWeight={800} textAnchor="middle">157°</text>
+                  <text x={x2} y={y2 + 5} fill="#e2e8f0" fontSize={13} fontWeight={800} textAnchor="middle">157°</text>
                 </g>
               );
             })()}
@@ -203,7 +203,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
           </div>
           {verdict && (
             <p ref={verdictRef} role="status" aria-live="polite" data-testid="lab-verdict" data-tone={verdict.tone}
-              className={`w-full rounded-xl border p-2.5 text-[12.5px] leading-relaxed ${verdict.tone === "bad" ? "border-red-400/30 bg-red-400/[0.08] text-red-100" : verdict.tone === "warn" ? "border-amber-400/30 bg-amber-400/[0.08] text-amber-100" : "border-emerald-400/30 bg-emerald-400/[0.08] text-emerald-100"}`}>
+              className={`w-full rounded-xl border p-2.5 text-[15px] leading-relaxed ${verdict.tone === "bad" ? "border-red-400/30 bg-red-400/[0.08] text-red-100" : verdict.tone === "warn" ? "border-amber-400/30 bg-amber-400/[0.08] text-amber-100" : "border-emerald-400/30 bg-emerald-400/[0.08] text-emerald-100"}`}>
               {verdict.text}
             </p>
           )}

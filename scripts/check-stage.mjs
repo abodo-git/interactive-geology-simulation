@@ -288,11 +288,25 @@ const vd = JSON.parse(await evaluate(`(() => {
   const v = document.querySelector('[data-testid="lab-verdict"]');
   if (!v) return JSON.stringify({ found: false });
   const r = v.getBoundingClientRect();
-  return JSON.stringify({ found: true, top: r.top, bottom: r.bottom, vh: innerHeight, tone: v.dataset.tone });
+  // حبر السطر لا حجم الخطّ في الورقة: 12.5 في CSS يرسم 12 بكسل على الهاتف
+  const rg = document.createRange(); rg.selectNodeContents(v);
+  const ink = Math.max(...[...rg.getClientRects()].filter((x) => x.width > 0).map((x) => x.height));
+  const svg = document.querySelector('[data-testid="lab-stations"]');
+  const walker = document.createTreeWalker(svg, NodeFilter.SHOW_TEXT);
+  let n; const texts = [];
+  while ((n = walker.nextNode())) {
+    const t = n.textContent.trim(); if (!t) continue;
+    const rr = document.createRange(); rr.selectNodeContents(n);
+    const rs = [...rr.getClientRects()].filter((x) => x.width > 0);
+    if (rs.length) texts.push({ t: t, px: Math.max(...rs.map((x) => x.height)) });
+  }
+  return JSON.stringify({ found: true, top: r.top, bottom: r.bottom, vh: innerHeight, tone: v.dataset.tone, ink: ink, texts: texts });
 })()`));
 if (!vd.found) fail("لا حكم يظهر بعد التشغيل على 360 بكسل");
 else if (vd.top < 0 || vd.bottom > vd.vh) fail(`الحكم بعد التشغيل على 360 خارج الشاشة: ${Math.round(vd.top)}–${Math.round(vd.bottom)} من ${vd.vh} — الطالب يشغّل ولا يرى الجواب`);
-else ok(`الحكم بعد التشغيل على 360 داخل الشاشة: ${Math.round(vd.top)}–${Math.round(vd.bottom)} من ${vd.vh}، والنبرة ${vd.tone}`);
+else if (vd.ink < 14) fail(`حبر الحكم ${vd.ink.toFixed(1)} بكسل على 360 — الجملة التي وُجدت المحاكاة من أجلها أصغر من متن الصفحة`);
+else if (!vd.texts.length || Math.min(...vd.texts.map((t) => t.px)) < 11) fail(`وسم في شكل المحطات أصغر من 11 بكسل على 360: ${vd.texts.map((t) => `${t.t}=${t.px.toFixed(1)}`).join("، ") || "لا نصّ"}`);
+else ok(`الحكم بعد التشغيل على 360 داخل الشاشة (${Math.round(vd.top)}–${Math.round(vd.bottom)} من ${vd.vh})، وحبره ${vd.ink.toFixed(1)} بكسل، وأصغر وسم في شكل المحطات ${Math.min(...vd.texts.map((t) => t.px)).toFixed(1)} بكسل`);
 
 // ── الخلاصة: كل ما فُحص، وكل ما أخفق ───────────────────────────────────────
 console.log(`\nفُحص ${checks.length + failures.length} شرطًا: ${checks.length} نجح، ${failures.length} أخفق.`);

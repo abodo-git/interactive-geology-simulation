@@ -10,6 +10,11 @@
 //     LibreTexts يذكر 150°: https://geo.libretexts.org/Bookshelves/Geology/Physical_Geology_(Panchuk)/03:_Earths_Interior/3.02:_Imaging_Earths_Interior
 //   Pdiff: موجات منحرفة على سطح اللب تصل إلى ~100° وتتلاشى، ونادراً تُرصد بعد 150°
 //     Wysession, GSA Today 1995: https://epsc.wustl.edu/seismology/book/web/Wysession_GSAToday_1995.pdf
+// ملاحظة عن الكاوستيك (الحافة البعيدة): هو نقطة انقلاب dΔ/dp = 0، أي حافة مدبّبة،
+// فموضعه يتحرك مع طريقة أخذ العيّنات من المقطع: 143.5° عند تتبّع PREM مباشرة بدقة 0.25 كم،
+// و145° هنا لأن بانِي المقطع يعيد توزيع عقد PREM على أنصاف الأقطار التي يختارها الطالب ويأخذ عيّنات كل 0.5 كم.
+// المرجع المعتمد هو هذا الباني (ومنه تُولَّد scripts/fixtures/rays-reference.json)، والرقم 143.5 يبقى مذكوراً
+// لأنه صحيح لمنهج آخر — لا تُصلحه: الاثنان قياسان لحافة مدبّبة، لا رقمان لشيء واحد.
 export const PUBLISHED_EDGES = { nearDeg: 103, farDeg: 143, farRange: [140, 150], sShadowStartDeg: 103 };
 
 export const PREM = [
@@ -217,4 +222,41 @@ export const curve = (profile) => {
     else { cur.n += 1; cur.tMin = Math.min(cur.tMin, t); }
   }
   return [...bins.values()].sort((a, b) => a.phase.localeCompare(b.phase) || a.branch.localeCompare(b.branch) || a.delta - b.delta);
+};
+
+/** مسار شعاع واحد للرسم: نقاط [deltaDeg, radius] من السطح إلى نقطة الانعطاف ثم عودة متماثلة. */
+export const rayPath = (profile, phase, p, samples = 140) => {
+  let rs = profile.r.slice();
+  let v = (phase === 'P' ? profile.vp : profile.vs).slice();
+  const zero = v.findIndex((x) => x <= 0);
+  if (zero > 0) { rs = rs.slice(0, zero); v = v.slice(0, zero); }
+  const eta = rs.map((r, i) => r / v[i]);
+  let k = -1;
+  for (let j = 0; j < eta.length; j++) if (eta[j] < p) { k = j; break; }
+  if (k <= 0) return null;
+  const e1 = eta[k - 1], e2 = eta[k], r1 = rs[k - 1], r2 = rs[k];
+  const rt = r1 + ((r2 - r1) * (e1 - p)) / (e1 - e2);
+  const half = [];
+  let delta = 0;
+  const add = (r, d) => { delta += d; half.push([delta, r]); };
+  for (let j = 0; j < k; j++) {
+    const ra = rs[j], rb = Math.max(rs[j + 1], rt);
+    if (ra - rb < 1e-9) continue;
+    const steps = j === k - 1 ? 24 : 1;
+    for (let i = 0; i < steps; i++) {
+      const rA = ra + ((rb - ra) * i) / steps, rB = ra + ((rb - ra) * (i + 1)) / steps;
+      const rM = (rA + rB) / 2;
+      const vM = vAt(rs, v, rM);
+      const q = (rM / vM) ** 2 - p * p;
+      if (q <= 0) continue;
+      add(rB, ((p / (rM * Math.sqrt(q))) * (rA - rB) * 180) / Math.PI);
+    }
+  }
+  const total = 2 * delta;
+  const dec = [half[0]];
+  for (const pt of half) if (pt[0] - dec[dec.length - 1][0] > 1.2) dec.push(pt);
+  dec.push(half[half.length - 1]);
+  const path = dec.map(([d, r]) => [d, r]);
+  for (let i = dec.length - 1; i >= 0; i--) path.push([total - dec[i][0], dec[i][1]]);
+  return { path, rt, total };
 };

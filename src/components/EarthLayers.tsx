@@ -6,6 +6,7 @@ import { earthLayers, type EarthLayer } from "../data/content";
 import { simState } from "../store";
 import { hasWebGL } from "../utils/webgl";
 import { PageHeader, SliderRow, Panel, InfoRow, Badge, NoWebGL } from "./ui";
+import InteriorLab from "./InteriorLab";
 import earthTex from "../assets/earth.jpg";
 
 export default function EarthLayers() {
@@ -227,10 +228,12 @@ export default function EarthLayers() {
   useEffect(() => { if (controlsRef.current) controlsRef.current.autoRotate = spin; }, [spin]);
 
   return (
-    <div className="anim-page flex h-full flex-col">
+    <div className="anim-page flex h-full flex-col overflow-y-auto">
       <PageHeader icon={Layers} title="محاكاة طبقات الأرض" sub="نموذج مقطعي ثلاثي الأبعاد — اسحب للتدوير، وانقر على أي طبقة لاستكشافها" />
 
-      <div className="lab-stage relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a]">
+      <InteriorLab />
+
+      <div className="lab-stage relative min-h-[420px] flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a]">
         {webgl ? (
           <>
           <div ref={mountRef} className="absolute inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" aria-describedby="viz-desc" />

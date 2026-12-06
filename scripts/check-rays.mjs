@@ -6,6 +6,14 @@ import { buildProfile, curve, trace } from "../src/utils/rays.mjs";
 
 const ref = JSON.parse(readFileSync("scripts/fixtures/rays-reference.json", "utf8"));
 const fail = (m) => { console.error("✗ " + m); process.exit(1); };
+const causticOf = (pts) => {
+  const bins = new Map();
+  for (const p of pts) {
+    if (p.branch !== "PKP" || p.delta < 110) continue;
+    bins.set(p.delta, (bins.get(p.delta) || 0) + p.n);
+  }
+  return [...bins.entries()].sort((a, b) => b[1] - a[1])[0][0];
+};
 const edgesOf = (pts) => ({
   directP_end: Math.max(...pts.filter((p) => p.phase === "P" && p.branch === "direct").map((p) => p.delta)),
   S_end: Math.max(...pts.filter((p) => p.phase === "S").map((p) => p.delta)),
@@ -16,6 +24,8 @@ let worstT = 0, worstEdge = 0, rows = [];
 for (const c of ref) {
   const pts = curve(buildProfile(c.r_cmb, c.r_icb, c.solid_outer));
   const e = edgesOf(pts);
+  e.caustic = causticOf(pts);
+  const dCaustic = Math.abs(e.caustic - c.edges.caustic);
   const dEdge = Math.max(Math.abs(e.directP_end - c.edges.directP_end), Math.abs(e.S_end - c.edges.S_end), Math.abs(e.PKP_start - c.edges.PKP_start));
   const byKey = new Map(pts.map((p) => [p.phase + "|" + p.branch + "|" + p.delta, p.tMin]));
   let maxT = 0, missing = 0;
@@ -25,9 +35,10 @@ for (const c of ref) {
     maxT = Math.max(maxT, Math.abs(byKey.get(k) - p.t_min));
   }
   worstT = Math.max(worstT, maxT); worstEdge = Math.max(worstEdge, dEdge);
-  rows.push([c.name, e.directP_end, e.S_end, e.PKP_start, dEdge, maxT.toFixed(3), missing]);
+  if (dCaustic > 0) fail(`${c.name}: الكاوستيك ${e.caustic}° مقابل ${c.edges.caustic}° في المرجع — انحراف.`);
+  rows.push([c.name, e.directP_end, e.S_end, e.PKP_start, e.caustic, dEdge, maxT.toFixed(3), missing]);
 }
-console.log("المقطع        P ينتهي   S ينتهي   PKP يبدأ   فرق الحافة   أقصى فرق زمن (دقيقة)   نقاط ناقصة");
+console.log("المقطع        P ينتهي   S ينتهي   PKP يبدأ   الكاوستيك   فرق الحافة   أقصى فرق زمن   نقاط ناقصة");
 for (const r of rows) console.log(r.map((x) => String(x).padStart(8)).join(" "));
 
 if (worstEdge > 1) fail(`حواف المتصفح تبتعد عن مرجع بايثون بمقدار ${worstEdge}° — المنفذ انجرف.`);

@@ -328,17 +328,32 @@ for (const q of quiz) {
 
 const baselineUrl = new URL("./collision-baseline.json", import.meta.url);
 let baselineKeys = new Set();
-try { baselineKeys = new Set(JSON.parse(fs.readFileSync(baselineUrl, "utf8")).keys || []); } catch { baselineKeys = new Set(); }
+// بصمة وحدها لا تقول شيئًا: «روجعت وصحيحة» و«روجعت ومرّت» تبدوان متطابقتين في
+// قائمة بصمات، فتصير القائمة أرشيفًا لما توقّفنا عن النظر إليه. لذلك كل علم في
+// ملف الأساس يحمل سببًا مكتوبًا، والعلم الذي لا سبب له يُعامل كغير مراجَع.
+let baselineReasons = {};
+try {
+  const parsed = JSON.parse(fs.readFileSync(baselineUrl, "utf8"));
+  baselineKeys = new Set(parsed.keys || []);
+  baselineReasons = parsed.reasons || {};
+} catch { baselineKeys = new Set(); baselineReasons = {}; }
 const keys = FLAGS.map(keyOf);
 if (process.env.WRITE_COLLISION_BASELINE === "1") {
   fs.writeFileSync(baselineUrl, JSON.stringify({ note: "أعلام تعارض راجعها إنسان. إزالة علم مسموحة؛ أي علم جديد يُفشل البناء حتى يُضاف هنا بقرار.", keys }, null, 2) + "\n");
   console.log(`↻ كُتب ملف الأساس: ${keys.length} علماً`);
 } else {
-  const fresh = FLAGS.filter((_, i) => !baselineKeys.has(keys[i]));
+  const fresh = FLAGS.filter((_, i) => !baselineKeys.has(keys[i]) || !String(baselineReasons[keys[i]] || "").trim());
   if (fresh.length) {
-    for (const f of fresh) warn(`تعارض غير مُراجَع: ${f.note} — «${f.phrase}» بين «${f.a}» و«${f.b}» (أضفه إلى scripts/collision-baseline.json بعد المراجعة)`);
+    for (const f of fresh) {
+      const k = keyOf(f);
+      const why = !baselineKeys.has(k) ? "أضفه إلى scripts/collision-baseline.json بعد المراجعة" : "مسجّل بلا سبب — اكتب سبب مراجعته";
+      warn(`تعارض غير مُراجَع: ${f.note} — «${f.phrase}» بين «${f.a}» و«${f.b}» (${why})`);
+    }
   }
-  if (FLAGS.length) console.log(`• تعارضات مراجَعة في ملف الأساس: ${FLAGS.length} (جديد غير مراجَع: ${fresh.length})`);
+  if (FLAGS.length) console.log(`• تعارضات مراجَعة في ملف الأساس: ${FLAGS.length} — منها ${FLAGS.filter((_, i) => String(baselineReasons[keys[i]] || "").trim()).length} بسبب مكتوب (جديد أو بلا سبب: ${fresh.length})`);
+  const liveKeys = new Set(keys);
+  const stale = [...baselineKeys].filter((k) => !liveKeys.has(k));
+  if (stale.length) console.log(`• بصمات في ملف الأساس لم تعد تقابل تعارضًا: ${stale.length} — تُترك حتى تُحذف يدويًا`);
 }
 
 if (errors.length) {

@@ -136,7 +136,8 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
                         {q.q}
                         {q.sim && q.sim !== page && (
                           <span className="ms-1 whitespace-nowrap text-[9.5px] font-bold text-neutral-500">
-                            (المحاكاة: {NAV.find((n) => n.id === q.sim)?.label})
+                            (المحاكاة: {NAV.find((n) => n.id === q.sim)?.label} —{" "}
+                            <span dir="ltr" className="font-black text-neutral-700">{"#/" + q.sim}</span>)
                           </span>
                         )}
                       </p>

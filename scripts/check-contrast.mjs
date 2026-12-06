@@ -44,7 +44,7 @@ const distPrint = () => {
 };
 const BUILD_PRINT = distPrint();
 console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"}`);
-const BASELINE_PRINT = "3f2621ac7238e7db";
+const BASELINE_PRINT = "2c411d4fd7a73057";
 if (BUILD_PRINT !== BASELINE_PRINT) {
   console.error(`re-measure: build changed - recorded ${BASELINE_PRINT}, current ${BUILD_PRINT}`);
   console.error("the skip baselines were measured on a different build; re-measure, then record the new print");
@@ -153,7 +153,22 @@ const NAV_SRC = readFileSync("src/nav.ts", "utf8");
 const ROUTER_ROUTES = [...NAV_SRC.matchAll(/\{\s*id:\s*"([a-z-]+)"/g)].map((m) => m[1]);
 // اسم الصفّ ← مساره، من الموجّه نفسه: صفّ البحث يعرض label ويقود إلى id، فالتحقّق
 // من المسار بعد Enter يجب أن يأتي من نفس المصدر لا من قائمة مكتوبة بخط اليد.
-const LABEL_TO_ID = Object.fromEntries([...NAV_SRC.matchAll(/\{\s*id:\s*"([a-z-]+)",\s*label:\s*"([^"]+)"/g)].map((m) => [m[2], m[1]]));
+// الاسم قد يكون حرفيًّا أو مرجعًا إلى مفردات src/data/copy.ts بعد أن صارت
+// المفردات تُعرَّف مرة واحدة. البوّابة تستورد المفردات نفسها التي يستوردها
+// التطبيق، فتحلّ المرجع بقيمته بدل أن تفشل عند أول انتقال للنص إلى هناك.
+const VOCAB_MOD = await import("../src/data/copy.ts");
+const resolveLabel = (raw) => {
+  const expr = raw.trim();
+  const lit = expr.match(/^"([^"]*)"$/);
+  if (lit) return lit[1];
+  const ref = expr.match(/^(CAT|SECTION)\.([A-Za-z]+)$/);
+  if (ref && VOCAB_MOD[ref[1]] && VOCAB_MOD[ref[1]][ref[2]] !== undefined) return VOCAB_MOD[ref[1]][ref[2]];
+  if (expr === "ALL") return VOCAB_MOD.ALL;
+  return null;
+};
+const LABEL_TO_ID = Object.fromEntries([...NAV_SRC.matchAll(/\{\s*id:\s*"([a-z-]+)",\s*label:\s*([^,]+),/g)]
+  .map((m) => [resolveLabel(m[2]), m[1]])
+  .filter(([label]) => label));
 const BASE_ROUTES = [...new Set(ALL.map((r) => r.split("@")[0]))];
 {
   const missing = ROUTER_ROUTES.filter((r) => !BASE_ROUTES.includes(r));

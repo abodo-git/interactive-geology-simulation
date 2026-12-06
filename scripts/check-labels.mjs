@@ -184,7 +184,16 @@ for (const [w, h] of WIDE) {
           else {
             const lo = Math.min(...sil), md = Math.min(...med);
             for (const l of ink.labels) lines.push(`      ${l.name}: ${Object.entries(l.silhouette).map(([k, v]) => `${k} p10 ${v.p10}/med ${v.median}${v.under ? ` (تحت الحدّ ${v.under}/${v.n})` : ""}`).join(" · ")}`);
+            // الفرق بين المقدّرين على الإطار نفسه: الحدّ 3:1 من WCAG ولا يُغيَّر بتغيير عدد
+            // العيّنات، لكن الرقم المقيس يتغيّر. يُطبع الرقمان والفرق حتى لا يمرّ تغيير
+            // المقدّر كأنه تغيير في البناء.
+            let old60 = null;
+            try {
+              const o = JSON.parse(execFileSync("python3", [new URL("./label-ink.py", import.meta.url).pathname, first.shot, `/tmp/labels-ink-${w}x${h}-${process.pid}-a.json`], { encoding: "utf8", env: { ...process.env, LABELS_SAMPLES: "60" } }));
+              old60 = Math.min(...o.labels.map((l) => l.sil_p10_min));
+            } catch { /* يُطبع الغياب أدناه */ }
             lines.push(`   ${w}×${h}: تباين الحافّة مع ما خلفها (كل الأضلاع، ${ink.labels[0].silhouette.top.n} عيّنة لكل ضلع): أدنى مئين عاشر ${lo} · أدنى وسيط ${md} · الحدّ ${ink.sil_floor} · الهامش ${(lo - ink.sil_floor).toFixed(2)}`);
+            lines.push(`   ${w}×${h}: المقدّر القديم (60 عيّنة) على الإطار نفسه: ${old60 === null ? "لم يُقَس" : old60} · فرق المقدّرين ${old60 === null ? "?" : (old60 - lo).toFixed(2)} · الحدّ 3:1 من WCAG 1.4.11 لا يتغيّر بعدد العيّنات`);
             if (lo < ink.sil_floor) fail(`${w}×${h}: حافّة حبّة تسمية تحت ${ink.sil_floor}:1 مع خلفيتها عند المئين العاشر (${lo})`);
           }
           if (!tf.every(num)) fail(`${w}×${h}: لم يُقَس تباين نصّ التسمية مع تعبئتها لتسمية أو أكثر — الغياب إخفاق`);

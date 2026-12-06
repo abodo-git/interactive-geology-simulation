@@ -97,3 +97,22 @@ case that "leaves" that way never unmounts and never measures a remount. Leave v
 ## Worksheet buttons (wording, 2026-12-06)
 Both buttons said "download the sheet" but open the browser print dialog, where the user chooses Save as PDF. Relabeled
 to "طباعة أو حفظ PDF" and "طباعة أو حفظ PDF + المفتاح"; the icon was already a printer.
+
+## The floor did not need re-deriving; the frame did (2026-12-06)
+Re-read the same saved frame with both estimators: 240 samples gives p10 3.63, 60 samples gives 3.65, delta 0.02.
+So the estimator change is not what moved the number. The 0.2 I first attributed to sample count was frame-to-frame
+movement: the globe auto-rotates (`controls.autoRotate`, speed 0.55), so two captures of the same page 0.3 s apart
+differ by 270k to 300k pixels across the whole canvas and the p10 on a 2px stroke moves with the pose.
+- Floor stays 3:1: it is WCAG 1.4.11 for non-text components, a property of the edge, not of the sample count. The
+  statistic estimates that same quantity with less sampling noise; it does not redefine it.
+- The gate now prints both readings on the same capture (240 and 60) with their delta, so no future estimator change
+  can pass as a build change. CI prints the same pair.
+- Open: the silhouette is measured on a moving scene. Until the pose is defined for the capture (freeze auto-rotate
+  through a test hook, or measure several poses and take the worst), a red or a green on this gate is one frame of a
+  rotation. The stability assertion fails the run when the two captures disagree by more than 0.2, which is what CI
+  did on a647e64 (3.14 then 3.39).
+
+## Walk-case convention (added after the glossary case)
+A case that needs a remount must leave through a real route, and it must assert that the unmount happened before it
+asserts the remount state. `#/` changes the hash without changing the page, so a case that "leaves" that way keeps the
+same mounted instance and measures component state while believing it measured a remount.

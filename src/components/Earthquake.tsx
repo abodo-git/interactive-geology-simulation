@@ -884,10 +884,10 @@ export default function Earthquake() {
   return (
     <div className="anim-page flex h-full flex-col">
       <PageHeader icon={Activity} title="محاكي الزلازل والفوالق" sub="اختبر أنواع الفوالق وشدة الزلزال وشاهد استجابة المباني الواقعية للهزات" accent="#ef4444" />
-      <div className="lab-stage relative min-h-0 flex-1 overflow-y-auto rounded-2xl border border-white/[0.07] bg-[#1a2030] sm:overflow-hidden">
+      <div className="lab-stage relative flex min-h-0 flex-1 flex-col overflow-y-auto rounded-2xl border border-white/[0.07] bg-[#1a2030] sm:block sm:overflow-hidden">
         {webgl ? (
           <>
-          <div ref={mountRef} className="relative h-[42vh] min-h-[220px] sm:absolute sm:inset-0 sm:h-auto sm:min-h-0" role="img" aria-label="مشهد ثلاثي الأبعاد لمدينة أثناء هزة أرضية" aria-describedby="viz-desc" />
+          <div ref={mountRef} className="order-1 relative h-[38vh] min-h-[200px] sm:order-none sm:absolute sm:inset-0 sm:h-auto sm:min-h-0" role="img" aria-label="مشهد ثلاثي الأبعاد لمدينة أثناء هزة أرضية" aria-describedby="viz-desc" />
           <p role="status" aria-live="polite" className="sr-only">{`الشدة المقدرة ${mmi} على مقياس ميركالي، والتسارع الأرضي ${expectedPGA.toFixed(2)} g`}</p>
           <p id="viz-desc" className="sr-only">مشهد مدينة على سطح صخري يتغير بحسب نوع الفالق وقوة الزلزال وعمق البؤرة والمسافة. النتائج تُقرأ كقيم تسارع أرضي ومقياس ميركالي في لوحة التحكم.</p>
         </>
@@ -903,7 +903,7 @@ export default function Earthquake() {
         )}
 
         {/* لوحة التحكم */}
-        <div className="mx-3 mt-3 w-auto sm:absolute sm:right-3 sm:top-3 sm:mx-0 sm:mt-0 sm:w-[292px] sm:max-w-[calc(100%-24px)] sm:max-h-[calc(100%-24px)] sm:overflow-y-auto">
+        <div className="order-3 mx-3 mt-3 w-auto sm:order-none sm:absolute sm:right-3 sm:top-3 sm:mx-0 sm:mt-0 sm:w-[292px] sm:max-w-[calc(100%-24px)] sm:max-h-[calc(100%-24px)] sm:overflow-y-auto">
           <Panel title="غرفة التحكم الزلزالي" icon={Gauge}>
             <div className="flex flex-col gap-3">
               <div>
@@ -940,7 +940,7 @@ export default function Earthquake() {
               </div>
               {/* على الجوال يخرج المشهد أولًا ثم زرّ الإطلاق: الإجراء الأساسي
                   لا يُترك أسفل لوحة طويلة يحتاج القارئ إلى تمريرها ليجده. */}
-              <div className="order-first flex gap-2 sm:order-none">
+              <div className="order-first flex gap-2 sm:order-none absolute inset-x-3 bottom-2 z-10 rounded-xl bg-[#0b0e14]/95 p-1.5 sm:static sm:inset-auto sm:z-auto sm:rounded-none sm:bg-transparent sm:p-0">
                 <button onClick={() => apiRef.current.trigger()} disabled={active} className="btn btn-danger flex-1">
                   <Zap className="size-4" /> {active ? "الأرض تهتز الآن..." : "إطلاق الزلزال"}
                 </button>
@@ -970,7 +970,7 @@ export default function Earthquake() {
         </div>
 
         {/* السيزموجراف */}
-        <div className="mx-3 mb-3 mt-3 sm:absolute sm:bottom-3 sm:left-3 sm:right-auto sm:mb-0 sm:mt-0 sm:w-[400px]">
+        <div className="order-2 mx-3 mb-3 mt-3 sm:order-none sm:absolute sm:bottom-3 sm:left-3 sm:right-auto sm:mb-0 sm:mt-0 sm:w-[400px]">
           <div className="glass rounded-2xl p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">

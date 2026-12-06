@@ -185,38 +185,58 @@ for (const mw of [5.2, 7.2, 9.5]) {
 }
 
 // ── 4) حدود الشدة: على جانبي كل حدّ ───────────────────────────────────────
+// أضيق ما يسمح به المنزلق: الدرجتان المتجاورتان اللتان تحيطان بالحدّ. وحين
+// يعرض الموضعان الرقم نفسه بعد التقريب — وهو ما يحدث عند 0.014 و0.039 — فالفحص
+// لا يُتخطّى: يُقاس ما يراه القارئ فعلًا. رقمان متطابقان على الشاشة يجب أن
+// يحملا وسَمين مختلفين، وإلا فلا شيء يميّز الحالتين. هذا أقوى من قراءة القيمة
+// غير المقرَّبة: يُثبت أنّ الوسم هو ما يفرّق بينهما.
 let bandRuns = 0;
-// شبكة المنزلق نفسها: خطوة 0.1 من 1.0 إلى 9.5.
+let pairRuns = 0;
 const grid = [];
 for (let i = 10; i <= 95; i++) grid.push(Number((i / 10).toFixed(1)));
+
 for (const [threshold] of MMI.slice(0, 8)) {
-  const mag = (Math.log10(threshold) + 1.38 + 1.25 * Math.log10(Math.sqrt(depth * depth + 25)) + 0.002 * Math.sqrt(depth * depth + 25)) / 0.35;
-  // أضيق ما يسمح به المنزلق: الدرجتان المتجاورتان اللتان تحيطان بالحدّ، لا
-  // خطوة كاملة على كل جانب. خطوة كاملة تُثبت «في النطاق» ولا تُثبت «الحدّ في
-  // موضعه»: جدول حدود مُزاح نطاقًا كاملًا يمرّ منها.
   const below = grid.filter((m) => expectPGA(m, depth) < threshold).pop();
   const above = grid.find((m) => expectPGA(m, depth) > threshold);
-  if (below === undefined || above === undefined) { lines.push(`   تُخطّي الحدّ ${threshold} g: لا درجتان تحيطان به`); continue; }
-  if (above - below < 0.05) continue;
-  for (const mw of [below, above]) {
+  if (below === undefined) {
+    lines.push(`   الحدّ ${threshold} g غير قابل للقياس من الواجهة: أدنى درجة في المنزلق تعطي ${expectPGA(1, depth).toFixed(4)} g، فالنطاق الأدنى لا يُبلَغ أصلًا`);
+    continue;
+  }
+  if (above === undefined) { lines.push(`   الحدّ ${threshold} g: لا درجة فوقه داخل مدى المنزلق`); continue; }
+  const read = async (mw) => {
     await setRange("مقياس ريختر (العزم)", mw);
     await sleep(140);
-    const pgaText = await readAfter("PGA المتوقع");
-    const labelText = await readAfter("الشدة المتوقعة على السطح");
-    const pga = num(pgaText);
-    const wantLabel = bandLabel(pga);
+    return { mw, pgaText: await readAfter("PGA المتوقع"), label: await readAfter("الشدة المتوقعة على السطح") };
+  };
+  const lo = await read(below);
+  const hi = await read(above);
+  const wantLo = bandLabel(expectPGA(below, depth));
+  const wantHi = bandLabel(expectPGA(above, depth));
+  const sameText = String(lo.pgaText).trim() === String(hi.pgaText).trim();
+  if (sameText) {
+    pairRuns++;
+    if (!lo.label || !hi.label || lo.label === hi.label) {
+      fail(`quake: عند الحدّ ${threshold} g يعرض الموضعان ${lo.pgaText} الوسم نفسه «${lo.label}» — رقم واحد لحالتين ولا شيء يفرّقهما`);
+    } else if (!lo.label.includes(wantLo) || !hi.label.includes(wantHi)) {
+      fail(`quake: عند الحدّ ${threshold} g الوسمان «${lo.label}» و«${hi.label}» لا يطابقان ${wantLo} و${wantHi}`);
+    }
+    continue;
+  }
+  for (const r of [lo, hi]) {
     bandRuns++;
-    if (Math.abs(pga - threshold) < 0.0005) { lines.push(`   تُخطّي الحدّ ${threshold} g: الرقم المرسوم ${pgaText} يساوي الحدّ بعد التقريب، فلا يُحكم من النصّ`); bandRuns--; continue; }
-    if (!labelText || !labelText.includes(wantLabel)) {
-      fail(`quake: عند Mw ${mw} والـPGA المرسوم ${pgaText} الوسم «${labelText}» والنطاق المتوقّع «${wantLabel}» — الحدّ ${threshold} g`);
+    // النطاق المتوقّع من القيمة الحقيقية لا من الرقم المقرَّب: قرب الحدّ يعرض
+    // النصّ 0.014 عن قيمة 0.0138، فحكمُ الوسم على النصّ المقرَّب يقلبه نطاقًا.
+    const wantLabel = bandLabel(expectPGA(r.mw, depth));
+    if (!r.label || !r.label.includes(wantLabel)) {
+      fail(`quake: عند Mw ${r.mw} والـPGA المرسوم ${r.pgaText} الوسم «${r.label}» والنطاق المتوقّع «${wantLabel}» — الحدّ ${threshold} g`);
     }
   }
 }
-if (!failures.some((f) => f.startsWith("quake"))) pass(`الزلزال: PGA عند 5.2/7.2/9.5 يطابق النموذج، و${bandRuns} موضعًا على جانبي حدود الشدة يقع في نطاقه`);
+if (!failures.some((f) => f.startsWith("quake"))) pass(`الزلزال: PGA عند 5.2/7.2/9.5 يطابق النموذج، و${bandRuns} موضعًا في نطاقه، و${pairRuns} حدًّا يُقاس بوسمين مختلفين لرقم واحد`);
 }
 
 process.on("uncaughtException", (err) => {
-  for (const l of lines) console.log(l);
+for (const l of lines) console.log(l);
   for (const f of failures) console.error("  ✗ " + f);
   console.error(`\n✗ انقطع الفحص بخطأ — ${err && err.message ? err.message : err}`);
   process.exit(1);

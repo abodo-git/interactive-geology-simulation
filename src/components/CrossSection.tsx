@@ -76,7 +76,7 @@ export default function CrossSection({
   // العلامات من نفس القيم التي تُرسم بها الأشرطة: حدّ الوشاحين من الجدول،
   // وحدّا اللب من المختبر. علامة مكتوبة بيد وحدّ يتحرّك بمنزلق = مقياس يكذب
   // على رسمه. (35 كم أُسقطت: تبعد 18 بكسلًا عن 660، وتخالف رسمها المضخَّم.)
-  const ticks = [660, interior.cmbDepth, interior.icbDepth, 6371];
+  const ticks = [0, 660, interior.cmbDepth, interior.icbDepth, 6371];
 
   const ring = (b: Band) => {
     const rMid = ((b.drawOuter + b.drawInner) / 2) * PX;
@@ -165,6 +165,10 @@ export default function CrossSection({
 
         {/* مقياس العمق: نصف قطر رأسي خارج القرص، بعلامات عند الحدود الحقيقية */}
         <g aria-hidden="true" className={compact ? "hidden" : ""}>
+          {/* الوحدة والاتجاه على المحور نفسه: أربعة أرقام بلا وحدة تُقرأ
+              ارتفاعًا، والخطّ يقيس نصف قطر إلى الداخل من السطح. */}
+          <text x={CX + R_PX + 33} y={CY - R_PX - 12} textAnchor="start" direction="ltr" className="fill-slate-400 text-[11px] font-bold">العمق من السطح (كم)</text>
+          <text x={CX + R_PX + 33} y={CY + 26} textAnchor="start" direction="ltr" className="fill-slate-500 text-[11px] font-bold">المركز</text>
           <line x1={CX + R_PX + 26} y1={CY - R_PX} x2={CX + R_PX + 26} y2={CY} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={1} />
           {ticks.map((d) => (
             <g key={d}>

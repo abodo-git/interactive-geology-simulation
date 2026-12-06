@@ -137,7 +137,7 @@ ok(`الهندسة المرسومة تطابق البيانات لكل شريط 
 // متّسق مع الجدول، لا يقولان شيئًا عن اتفاقهما مع بعضهما. علامة تقول 2891
 // وحدّ مرسوم عند 3237 تمرّ من كليهما. هذا الفحص يقرن الاثنين في بكسل واحد.
 const ticks = JSON.parse(await evaluate(`(() => JSON.stringify([...document.querySelectorAll('[data-tick-km]')].map((l) => { const y1 = Number(l.getAttribute('y1')); const p = new DOMPoint(Number(l.getAttribute('x1')), y1).matrixTransform(l.getScreenCTM()); return { km: Number(l.dataset.tickKm), y: p.y }; })))()`));
-if (ticks.length !== 4) fail(`المقياس يرسم ${ticks.length} علامة والمطلوب 4 (660، حد اللب، حد اللب الداخلي، 6371)`);
+if (ticks.length !== 5) fail(`المقياس يرسم ${ticks.length} علامة والمطلوب 5 (0، 660، حد اللب، حد اللب الداخلي، 6371)`);
 const crustC = bands.find((b) => b.id === "crust");
 const cy = crustC.screenCy;
 // حدود مرسومة فعلًا: حافة كل شريط كما هي على الشاشة، بالكيلومتر وبالبكسل
@@ -147,6 +147,13 @@ for (const t of ticks) {
   if (Math.abs(near.km - t.km) > 1) fail(`علامة ${t.km} كم لا يقابلها حدّ مرسوم — أقرب حدّ «${near.id}» عند ${near.km.toFixed(0)} كم`);
   else if (Math.abs(near.y - t.y) > 2) fail(`علامة ${t.km} كم عند y=${t.y.toFixed(1)} والحدّ المرسوم «${near.id}» عند y=${near.y.toFixed(1)} — ${(Math.abs(near.y - t.y) * (6371 / 185)).toFixed(0)} كم فرقًا`);
 }
+
+// المحور بلا وحدة يُقرأ ارتفاعًا لا عمقًا، وبلا صفر يصير أربعة أرقام بلا بداية
+const axisTxt = (await evaluate(`[...document.querySelectorAll('section[aria-labelledby="xs-title"] svg text')].map((t) => t.textContent).join(" ")`)) || "";
+if (!axisTxt.includes("كم")) fail("المحور لا يحمل وحدته (كم)");
+else if (!axisTxt.includes("السطح")) fail("المحور لا يقول إنه يقيس إلى الداخل من السطح");
+else if (!ticks.some((t) => t.km === 0)) fail("المحور بلا صفر عند السطح");
+else ok("المحور يقول وحدته واتجاهه وله صفر عند السطح");
 // المصدر الثالث: أرقام الأسطورة. الشريط والعلامة والرقم المكتوب بجانبه —
 // ثلاثة مصادر في مخطط واحد، والفحص كان يغطي اثنين.
 const rows = JSON.parse(await evaluate(`(() => JSON.stringify([...document.querySelectorAll('[data-row-depth]')].map((el) => ({ id: el.parentElement.textContent.trim().slice(0, 30), d: el.dataset.rowDepth }))))()`));

@@ -291,6 +291,26 @@ export default function Plates() {
     (window as unknown as { __plateAnchors?: () => unknown; __plateTapRadius?: number }).__plateAnchors = () => plates.map(screenOf);
     (window as unknown as { __plateAnchors?: () => unknown; __plateTapRadius?: number }).__plateTapRadius = TAP_RADIUS_PX;
     (window as unknown as { __plateMarker?: () => unknown }).__plateMarker = () => ({ ...labelBox(marker), visible: marker.visible });
+    // خطّاف الوضعية: بوابة التباين تقيس حافة التسمية، والكرة تدور، فكل إطار وضعية
+    // من دورة. هذا يثبّت الوضعية على زاوية مطلوبة ويُعيد الزاوية التي تحقّقت فعلًا،
+    // فتُتحقّق البوّابة من مُدخلها (الوضعية) لا من مخرجها (البكسل).
+    const poseOf = () => {
+      const v = camera.position.clone().sub(controls.target);
+      return (Math.atan2(v.x, v.z) * 180) / Math.PI;
+    };
+    (window as unknown as { __plateSetPose?: (deg: number) => unknown; __platePose?: () => number }).__plateSetPose = (deg: number) => {
+      controls.autoRotate = false;
+      controls.enableDamping = false;
+      const v = camera.position.clone().sub(controls.target);
+      const sph = new THREE.Spherical().setFromVector3(v);
+      sph.theta = (deg * Math.PI) / 180;
+      camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
+      camera.lookAt(controls.target);
+      controls.update();
+      placeLabels();
+      return poseOf();
+    };
+    (window as unknown as { __plateSetPose?: (deg: number) => unknown; __platePose?: () => number }).__platePose = poseOf;
 
     // حجم التسمية بالبكسل لا بالعالم: sprite بحجم 6.4×1.6 وحدة عالمية يصير
     // 76–133 بكسل على قماش عرضه 334، فلا تدخل الواحدة منه داخل الحدود إلا
@@ -359,6 +379,8 @@ export default function Plates() {
     return () => {
       cancelAnimationFrame(raf);
       delete (window as unknown as { __plateLabels?: () => unknown }).__plateLabels;
+      delete (window as unknown as { __plateSetPose?: (deg: number) => unknown }).__plateSetPose;
+      delete (window as unknown as { __platePose?: () => number }).__platePose;
       delete (window as unknown as { __plateMarker?: () => unknown }).__plateMarker;
       ro.disconnect();
       renderer.domElement.removeEventListener("click", onClick);

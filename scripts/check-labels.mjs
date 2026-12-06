@@ -59,6 +59,20 @@ const fail = (m) => failures.push(m);
 const SILHOUETTE_BLOCKING = process.env.SILHOUETTE_BLOCKING === "1";
 const soft = (m) => notes.push(m);
 const silhouette = (m) => (SILHOUETTE_BLOCKING ? fail : soft)(m);
+// فرق الالتقاطين أداة تشخيص لقياس موضوعه يتحرّك وبلا وضعية مثبّتة (هو ما كشف
+// autoRotate). مع وضعية مثبّتة ومُتحقَّق منها رقميًّا لم يعد لازمًا: التحقّق من
+// المُدخل أرخص وأقوى. يبقى خلف راية لمن يحتاجه.
+const CAPTURE_DIFF = process.env.LABELS_CAPTURE_DIFF === "1";
+const measureInk = async (d, tag, w, h, prev) => {
+  const shot = `/tmp/labels-ink-${w}x${h}-${process.pid}-${tag}.png`;
+  writeFileSync(shot, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
+  const metaP = `/tmp/labels-ink-${w}x${h}-${process.pid}-${tag}.json`;
+  const dsf = await ev("devicePixelRatio");
+  writeFileSync(metaP, JSON.stringify({ cx: d.cx, cy: d.cy, dsf, cw: d.cw, ch: d.ch, labels: d.labels }));
+  const args = [new URL("./label-ink.py", import.meta.url).pathname, shot, metaP];
+  if (prev) args.push(prev);
+  return { shot, metaP, ink: JSON.parse(execFileSync("python3", args, { encoding: "utf8" })) };
+};
 
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PW), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 process.on("exit", () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } });
@@ -168,7 +182,7 @@ for (const [w, h] of WIDE) {
     };
     const first = await inkOf("a");
     const ink = first.ink;
-    const second = await inkOf("b", first.shot);
+    const second = CAPTURE_DIFF ? await inkOf("b", first.shot) : null;
     if (ink.error) fail(`${w}×${h}: ${ink.error}`);
     else {
       // حكم مفقود إخفاق لا صمت: مقارنة undefined تُعطي NaN، وNaN لا تُفشل شرطًا
@@ -211,7 +225,8 @@ for (const [w, h] of WIDE) {
             if (t < ink.text_floor) fail(`${w}×${h}: نصّ تسمية تحت ${ink.text_floor}:1 مع تعبئتها (${t})`);
           }
           // ثبات الأداة: الرقم نفسه من التقاط ثانٍ، وعدد البكسلات المختلفة بينهما
-          if (!second.ink.error) {
+          if (!second) { /* وضعية مثبّتة: التحقّق من المُدخل يكفي، والفرق خلف LABELS_CAPTURE_DIFF=1 */ }
+          else if (!second.ink.error) {
             const s1 = Math.min(...ink.labels.map((l) => l.sil_p10_min));
             const s2 = Math.min(...second.ink.labels.map((l) => l.sil_p10_min));
             const cd = second.ink.capture_diff || {};
@@ -238,6 +253,50 @@ for (const [w, h] of WIDE) {
       }
     }
   }
+}
+
+// ── الوضعيات الأربع: الحكم على الأسوأ ────────────────────────────────────
+// الكرة تدور، فكل قياس على وضعية واحدة إمّا إطار محظوظ أو إطار سيّئ. تُثبَّت أربع
+// وضعيات 90°، تُلتقط واحدة لكل وضعية، ويُتحقَّق أن الزاوية التي تحقّقت هي المطلوبة.
+// الحكم على الأسوأ: بوابة تُصادق على وضعية مختارة هي الخطأ نفسه في ثوب آخر.
+const POSES = [0, 90, 180, 270];
+for (const [w, h] of WIDE) {
+  await open(w, h);
+  const hasHook = await ev("typeof window.__plateSetPose === 'function'");
+  if (!hasHook) { fail(`${w}×${h}: لا خطّاف وضعية — لا يمكن تثبيت زاوية القياس`); continue; }
+  const per = [];
+  for (const deg of POSES) {
+    const got = await ev(`window.__plateSetPose(${deg})`);
+    await sleep(450);
+    const pose = typeof got === "number" ? Math.round(got) : null;
+    const d = await read();
+    if (d.error) { fail(`${w}×${h} @${deg}°: ${d.error}`); continue; }
+    const { ink } = await measureInk(d, `pose${deg}`, w, h);
+    if (ink.error) { fail(`${w}×${h} @${deg}°: ${ink.error}`); continue; }
+    // حبّة مقصوصة عند محيط الكرة ليست قياس تباين: الحافة تُقاس على خلفية فارغة
+    // فتُقرأ 1.0. القصّ يقيسه فحص تغطية الحبر، والتباين يُحكم على الحبّات السليمة وحدها.
+    // التمييز الذي لا يراه المقياس ويراه الناظر: حبّة مخبوءة تمامًا وراء الكرة
+    // سلوك ثلاثي الأبعاد صحيح (تغطية 0%)، وحبّة مرئية ومقطوعة نصفها عيبٌ مرئي.
+    // الاثنتان تُقرأان 1.0 في التباين، فتُفصلان هنا: المخبوءة تمرّ، والمقطوعة تُفشل.
+    const hidden = ink.labels.filter((l) => l.worst === 0).map((l) => l.name);
+    const truncated = ink.labels.filter((l) => l.worst > 0 && l.worst < ink.floor);
+    const scored = ink.labels.filter((l) => l.worst >= ink.floor);
+    if (truncated.length) fail(`${w}×${h} @${deg}°: ${truncated.length} حبّة مرئية ومقطوعة عند الحدّ — ${truncated.map((l) => `«${l.name}» ${(l.worst * 100).toFixed(0)}% من حدّها`).join("، ")}`);
+    if (!scored.length) { fail(`${w}×${h} @${deg}°: لا حبّة كاملة الحدّ — لا شيء يُقاس تباينه`); continue; }
+    if (hidden.length) lines.push(`   ${w}×${h} @${deg}°: مخبوءة تمامًا ${hidden.length} (سلوك صحيح): ${hidden.join("، ")}`);
+    const min = Math.min(...scored.map((l) => l.sil_p10_min));
+    const med = Math.min(...scored.map((l) => l.sil_median_min));
+    const tf = Math.min(...scored.map((l) => l.text_vs_fill));
+    per.push({ deg, pose, min, med, tf, truncated });
+    const off = pose === null ? 999 : Math.abs(((pose - deg + 540) % 360) - 180);
+    if (!(off <= 5)) fail(`${w}×${h}: الوضعية المطلوبة ${deg}° والمتحقّقة ${pose}° — القياس على وضعية غير التي طُلبت`);
+  }
+  if (!per.length) continue;
+  const worst = per.reduce((a, b) => (b.min < a.min ? b : a));
+  lines.push(`   ${w}×${h}: أربع وضعيات (زاوية مطلوبة→أدنى مئين عاشر على الحبّات السليمة): ${per.map((p) => `${p.deg}°→${p.min}`).join(" · ")}`);
+  lines.push(`   ${w}×${h}: مقطوعة لكل وضعية: ${per.map((p) => `${p.deg}°→${p.truncated.length}`).join(" · ")}`);
+  lines.push(`   ${w}×${h}: الأسوأ ${worst.min} عند ${worst.deg}° · الوسيط الأدنى ${worst.med} · النصّ/التعبئة ${worst.tf} · الحدّ 3 · الهامش ${(worst.min - 3).toFixed(2)}`);
+  if (worst.min < 3) silhouette(`${w}×${h}: الأسوأ من أربع وضعيات ${worst.min} تحت 3:1 (عند ${worst.deg}°)`);
 }
 
 // ── الشاشات الضيّقة: لا تسميات، واللمس يسمّي الصفيحة ──────────────────────

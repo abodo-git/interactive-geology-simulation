@@ -155,3 +155,25 @@ claimed to the user about it.
 Exception, in the same terms: if a change touches the plates page or the canvas edge, the silhouette result must be
 examined by hand and stated against worst-of-four before that deploy, blocking or not.
 The gate goes back to blocking once the worst-of-four pose gate exists and has been stable across several runs.
+
+## Pose gate: four azimuths, one capture each (2026-12-06)
+`window.__plateSetPose(deg)` on the plates page turns autoRotate off, sets the camera azimuth and returns the azimuth it
+actually reached; `window.__platePose()` reads it back. The gate sets 0, 90, 180 and 270 degrees, takes ONE capture per
+pose, and asserts the achieved azimuth is within 5 degrees of the requested one. The verdict is the worst of the four:
+a gate that certifies a frozen favourable pose is the same failure as a gate that passes with its subject removed.
+The frozen pose is printed, never gated. The two-capture stability witness and the pixel diff are off this path and
+stay behind `LABELS_CAPTURE_DIFF=1`: they are the tool for a measurement whose subject can move and has no asserted
+pose (they are what found autoRotate).
+
+Clipped labels are split by what a person would see, not by what the metric reads:
+- coverage 0 percent: fully hidden behind the globe. Correct 3D behaviour, passes, printed.
+- coverage between 0 and the 90 percent floor: visible but truncated. Fails, at every pose, as its own blocking gate.
+  A half pill floating at the limb looks broken to a person, whatever the cause.
+- coverage at or above the floor: clean, and the only labels the silhouette verdict is computed over.
+
+First measurement on the shipping build (index-B3rpxNK4, 1280x800):
+- 0 degrees 3.09, 90 degrees 3.21, 180 degrees 1.06, 270 degrees 6.60. Worst 1.06 at 180 degrees, margin -1.94.
+- the 1.06 is "الصفيحة الهندية الأسترالية" with a full border and a median of 6.61: the pill is drawn, and 10 percent
+  of one side sits on water of the same luminance. The dark-water case, measured at a pose that exposes it.
+- truncated: one at 90 degrees, "الصفيحة العربية", 73 percent of its border. Blocking.
+- hidden: one at 270 degrees, "صفيحة أمريكا الشمالية". Correct.

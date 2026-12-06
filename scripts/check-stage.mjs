@@ -274,6 +274,26 @@ else {
   else ok(`أزرار الطبقات الخمسة: حرارة ${Math.min(...chips.map((c) => c.px)).toFixed(1)}–${Math.max(...chips.map((c) => c.px)).toFixed(1)} بكسل، سطر واحد لكل زر، والأسماء سليمة`);
 }
 
+// ── 8) الحكم بعد التشغيل على شاشة ضيّقة: داخل الشاشة، لا تحت الطيّة ─────────
+// المحاكاة كلها موجودة لتُنتج هذه الجملة. حكم صحيح خارج الشاشة درس ضائع،
+// ولو لم يكن في الصفحة عطل ظاهر. القياس بعد ضغطة حقيقية، لا على العنصر وحده.
+await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
+await send("Page.navigate", { url: BASE + "#/layers" });
+await sleep(4200);
+await evaluate(`(() => { const p = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'P فقط'); p.scrollIntoView({ block: 'center' }); p.click(); return 1; })()`);
+await sleep(600);
+await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes('شغّل الزلزال')); b.scrollIntoView({ block: 'center' }); b.click(); return 1; })()`);
+await sleep(2000);
+const vd = JSON.parse(await evaluate(`(() => {
+  const v = document.querySelector('[data-testid="lab-verdict"]');
+  if (!v) return JSON.stringify({ found: false });
+  const r = v.getBoundingClientRect();
+  return JSON.stringify({ found: true, top: r.top, bottom: r.bottom, vh: innerHeight, tone: v.dataset.tone });
+})()`));
+if (!vd.found) fail("لا حكم يظهر بعد التشغيل على 360 بكسل");
+else if (vd.top < 0 || vd.bottom > vd.vh) fail(`الحكم بعد التشغيل على 360 خارج الشاشة: ${Math.round(vd.top)}–${Math.round(vd.bottom)} من ${vd.vh} — الطالب يشغّل ولا يرى الجواب`);
+else ok(`الحكم بعد التشغيل على 360 داخل الشاشة: ${Math.round(vd.top)}–${Math.round(vd.bottom)} من ${vd.vh}، والنبرة ${vd.tone}`);
+
 // ── الخلاصة: كل ما فُحص، وكل ما أخفق ───────────────────────────────────────
 console.log(`\nفُحص ${checks.length + failures.length} شرطًا: ${checks.length} نجح، ${failures.length} أخفق.`);
 if (failures.length) {

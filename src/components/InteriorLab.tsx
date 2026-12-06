@@ -1,5 +1,5 @@
 // مختبر "ابنِ الداخل": الطالب يبني باطناً، يتوقّع ما تسجّله محطة، ثم يرى باطنه والسجل الحقيقي على حلقتين.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { buildProfile, curve, rayPath } from "../utils/rays.mjs";
 import { Panel, SliderRow } from "./ui";
 
@@ -89,6 +89,21 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
     return { tone: "good" as const, text: `توقّعك وباطنك والسجل متفقة عند ${ASK}°: ${labelOf(truthKey)}، والحلقتان متفقتان عند ${stations.length} من ${stations.length} محطات. هذا هو الاستدلال الذي بنى خريطة الباطن قبل أن يراها أحد.` };
   })();
 
+  // الحكم هو سبب تشغيل المحاكاة كلها. إن ظهر خارج الشاشة فقد فُقد الدرس
+  // وإن لم يكن في الصفحة عطل: الطالب يضغط «شغّل» فلا يرى ما حدث.
+  // تحت 1120 ينزل العمودان فوق بعضهما، فلا يمكن أن يكون الحكم والمقطع
+  // معًا على الشاشة؛ هنا الحكم أولى، وفوق 1120 يبقى الحكم ظاهرًا أصلًا
+  // فينتقل المشهد إلى المقطع كما كان.
+  const verdictRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!ran || !verdict) return;
+    const el = verdictRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top >= 0 && r.bottom <= window.innerHeight) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [ran, verdict?.text]);
+
   return (
     <Panel className="mb-5">
       <h2 className="font-display text-lg font-black text-white">ابنِ الداخل ثم اختبره بالزلزال</h2>
@@ -123,7 +138,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
               ))}
             </div>
           </div>
-          <button disabled={pred === null} onClick={() => { setRan(true); props.onRun?.(); }}
+          <button disabled={pred === null} onClick={() => { setRan(true); if (window.innerWidth >= 1120) props.onRun?.(); }}
             className={`btn w-full ${pred !== null ? "btn-primary" : "btn-ghost opacity-50 cursor-not-allowed"}`}>
             شغّل الزلزال
           </button>
@@ -187,7 +202,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
             ))}
           </div>
           {verdict && (
-            <p role="status" aria-live="polite" data-testid="lab-verdict" data-tone={verdict.tone}
+            <p ref={verdictRef} role="status" aria-live="polite" data-testid="lab-verdict" data-tone={verdict.tone}
               className={`w-full rounded-xl border p-2.5 text-[12.5px] leading-relaxed ${verdict.tone === "bad" ? "border-red-400/30 bg-red-400/[0.08] text-red-100" : verdict.tone === "warn" ? "border-amber-400/30 bg-amber-400/[0.08] text-amber-100" : "border-emerald-400/30 bg-emerald-400/[0.08] text-emerald-100"}`}>
               {verdict.text}
             </p>

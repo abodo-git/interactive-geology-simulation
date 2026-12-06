@@ -50,3 +50,12 @@ Work and lab settings live in sessionStorage with a version: rock cycle (path, l
 volcano and quake sliders, interior lab limits, explode slider, time zoom. Sliders are never in the URL.
 Uncovered: the interior lab's prediction/run flag, hover state, and transient animation flags are deliberately not restored.
 Plant: WALK_CLEAR_PLANT=1 clears sessionStorage and strips the query before Back; all 13 simulator cases and the quiz cases then fail.
+
+## Casing A/B on CI (decision: single-tone pill kept)
+Bought for margin, not because the pill was failing. Same CI run, same estimator (60 samples per side), branch `ab-casing`
+(workflow ab.yml, no deploy), run 47698953720, 1280x800:
+- single-tone: min p10 3.31 (N.America right), min median 5.62, text/fill 14.94
+- dark casing + opaque fill: min p10 3.55 (S.America top), min median 4.53 (Cocos right got worse: 5.69 -> 4.53), text/fill 15.39
+Gain in margin on CI's worst side: +0.24, under the 0.7 bar set before measuring, and the casing cost median on one label.
+Run-to-run spread on CI for the single-tone pill: 3.22 and 3.31 on two runs. The renderer spread to local is 0.4 to 0.7.
+Left as is. The gate verdict remains thin on CI (margin 0.2 to 0.3); the floor stays 3:1 and must not be lowered.

@@ -123,7 +123,10 @@ const firstChanging = async () => {
 const simCases = [
   { name: "plates", page: "plates", act: async () => {
       let L = [];
-      for (let i = 0; i < 40 && !L.length; i++) { await sleep(500); L = JSON.parse(await ev("JSON.stringify(window.__plateLabels?.()||[])")).filter((l) => l.visible && l.inside); }
+      // narrow screens draw no floating labels (visible=false) but the touch still names the plate under the finger:
+      // tap the globe where the plate's label anchor projects
+      const narrow = VIEW.w < 640;
+      for (let i = 0; i < 40 && !L.length; i++) { await sleep(500); L = JSON.parse(await ev("JSON.stringify(window.__plateLabels?.()||[])")).filter((l) => l.facing && l.inside && (narrow || l.visible)); }
       if (!L.length) return null;
       const cv = await ev("(()=>{const r=document.querySelector('canvas').getBoundingClientRect();return {x:r.x,y:r.y}})()");
       await send("Input.dispatchMouseEvent", { type: "mousePressed", x: cv.x + L[0].x, y: cv.y + L[0].y, button: "left", clickCount: 1 });
@@ -140,22 +143,27 @@ const simCases = [
   { name: "quake", page: "quake", act: async () => { await sleep(1500); await ev(setSlider(0, 0.8)); await ev(setSlider(1, 0.5)); await sleep(400); return "ok"; } },
   { name: "waves", page: "waves", act: async () => { await sleep(1000); await ev(setSlider(0, 0.4)); await ev(setSlider(1, 0.7)); await sleep(400); return "ok"; } },
 ];
-await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+const VIEWS = (process.env.WALK_VIEWS || "1280,360").split(",").map((w) => (w === "360" ? { w: 360, h: 780, mobile: true } : { w: 1280, h: 800, mobile: false }));
+let VIEW = VIEWS[0];
+for (const vw of VIEWS) {
+VIEW = vw;
+await send("Emulation.setDeviceMetricsOverride", { width: vw.w, height: vw.h, deviceScaleFactor: 1, mobile: vw.mobile });
 for (const c of simCases.filter((x) => !process.env.WALK_CASE || process.env.WALK_CASE.split(",").some((k) => x.name.includes(k)))) {
   await send("Page.navigate", { url: BASE + "#/glossary" }); await sleep(1500); await ev("sessionStorage.clear()"); await send("Page.navigate", { url: "about:blank" }); await sleep(400); await send("Page.navigate", { url: BASE + `#/${c.page}` }); await sleep(3000);
   const read = c.read || `(document.querySelector('.anim-page')||document.body).innerText`;
   const fresh = await ev(read);
   const did = await c.act();
   const changed = await ev(read);
-  if (!did || changed === fresh) { failures.push(`sim ${c.name}: the interaction did not change the page, so the case proves nothing`); continue; }
+  if (!did || changed === fresh) { failures.push(`sim ${c.name} @${vw.w}: the interaction did not change the page, so the case proves nothing`); continue; }
   await send("Page.navigate", { url: BASE + "#/glossary" }); await sleep(1200);
   if (CLEAR_PLANT) { await ev("sessionStorage.clear()"); }
   await ev("history.back()"); await sleep(3500);
   if (CLEAR_PLANT) { /* the query stays in the history entry: strip it as a hand-edited URL would */ await ev(`(()=>{const h=location.hash,q=h.indexOf('?');if(q>0)history.replaceState(null,'',h.slice(0,q));return 1})()`); await send("Page.reload"); await sleep(3000); }
   const back = await ev(read);
   const ok = back === changed;
-  lines.push(`sim ${c.name}: kept after Back: ${ok}`);
-  if (!ok) failures.push(`sim ${c.name}: state lost on leaving and returning`);
+  lines.push(`sim ${c.name} @${vw.w}: kept after Back: ${ok}`);
+  if (!ok) failures.push(`sim ${c.name} @${vw.w}: state lost on leaving and returning`);
+}
 }
 for (const l of lines) console.log("  " + l);
 if (failures.length) { console.log("✗ journey: " + failures.length + " finding(s)"); failures.forEach((f) => console.log("  ✗ " + f)); done(1); }

@@ -1,0 +1,206 @@
+// بوّابة مخرجات المحاكيات: ما يحسبه المحاكي، لا كيف يُرسم.
+//
+// كل بوّاباتنا الأخرى تقيس الحجم والتباين والتغطية والسلوك. لا واحدة منها تقول
+// إنّ الرقم المعروض صحيح. هذا الملف يقارن الرقم المرسوم بتوقّع مكتوب هنا،
+// مستقلًّا عن الشيفرة التي أنتجته: لا يُستورد ثابت من التطبيق، ولا تُنادى دالّة
+// منه — لأنّ ثابتًا خاطئًا في موضع واحد خاطئ في الموضعين، فتتفق البوّابة مع
+// الخطأ.
+//
+// نطاقان مقيسان اليوم:
+//  1) البركان: مؤشر الانفجار VEI المرسوم = round(e·7) حيث e دالّة السيليكا
+//     والغاز، ونطاق الحجم المرسوم بجانبه = جدول Newhall & Self 1982.
+//  2) الزلزال: التسارع PGA المرسوم = نموذج التوهين المعلَّق، ووسم الشدة يجب أن
+//     يكون النطاق الذي يعطيه جدول الحدود في هذا الملف للرقم المرسوم نفسه.
+//     تُقاس حدود النطاقات على جانبي كل حدّ، لا في منتصفها: خطأ بمقدار درجة في
+//     جدول حدود لا يُرى في المنتصف، وهو الخطأ الوحيد الذي يهمّ.
+//
+// النباتات: SIM_VEI_PLANT=1 يزحزح التوقّع درجة، و SIM_PGA_SLOPE_PLANT=1 يعيد
+// الميل إلى 0.55 (الانحدار المسجَّل في تعليق الشيفرة: كان يثبّت كل ما فوق Mw7
+// عند السقف فيموت المنزلق). كلاهما يجب أن يُخفق ويسمّي الموضع.
+import { spawn, execFileSync } from "node:child_process";
+
+const PORT_WEB = 5900 + Math.floor(Math.random() * 120);
+const BASE = `http://127.0.0.1:${PORT_WEB}/`;
+const PORT = 9100 + Math.floor(Math.random() * 150);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const failures = [];
+const lines = [];
+const fail = (m) => failures.push(m);
+const pass = (m) => lines.push(`✓ ${m}`);
+
+const VEI_MAX = 7;            // سقف المؤشر في هذا المحاكي (VEI الحقيقي 0–8)
+const SLOPE = process.env.SIM_PGA_SLOPE_PLANT === "1" ? 0.55 : 0.35;
+const VEI_SHIFT = process.env.SIM_VEI_PLANT === "1" ? 1 : 0;
+
+// جدول Newhall & Self: حدود حجم المقذوفات بالمتر المكعّب لكل درجة.
+const VEI_VOLUME = [
+  [1e3, 1e4], [1e4, 1e6], [1e6, 1e7], [1e7, 1e8], [1e8, 1e9],
+  [1e9, 1e10], [1e10, 1e11], [1e11, 1e12], [1e12, 1e13],
+];
+// حدود الشدة على PGA بالـg، بترتيب الجدول المرسوم.
+const MMI = [
+  [0.002, "ضعيف جداً"], [0.014, "ضعيف"], [0.039, "خفيف"], [0.092, "متوسط"],
+  [0.18, "قوي"], [0.34, "شديد"], [0.65, "مدمّر"], [1.24, "كارثي"], [Infinity, "هائل"],
+];
+const bandLabel = (pga) => {
+  const hit = MMI.find(([lo]) => Number.isFinite(pga) && pga < lo);
+  return hit ? hit[1] : "(PGA غير مقروء)";
+};
+
+// التوقّع، مكتوبًا هنا لا مستوردًا.
+const explosivity = (silica, gas) =>
+  Math.min(1, Math.max(0.05, (gas / 100) * 0.62 + ((silica - 45) / 33) * 0.5 - 0.06));
+const expectVei = (silica, gas) => Math.max(0, Math.round(explosivity(silica, gas) * VEI_MAX) + VEI_SHIFT);
+const expectPGA = (mw, depthKm) => {
+  const r = Math.sqrt(depthKm * depthKm + 25);
+  const logPGA = -1.38 + SLOPE * mw - 1.25 * Math.log10(Math.max(1, r)) - 0.002 * r;
+  return Math.min(2.5, Math.pow(10, logPGA));
+};
+
+const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
+process.on("exit", () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } });
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.error(`\n✗ قُتل الفحص بـ${sig} قبل أن يكمل — لا يُعدّ ناجحًا`); process.exit(1); });
+for (let i = 0; i < 200; i++) { try { const r = await fetch(BASE); if (r.ok) break; } catch { /* لم يجهز */ } await sleep(300); }
+
+const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
+if (!chrome) { console.error("✗ لا Chrome لقياس المحاكيات"); process.exit(1); }
+const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-sim-${process.pid}`, "about:blank"], { stdio: "ignore" });
+process.on("exit", () => { try { proc.kill("SIGKILL"); } catch { /* انتهى */ } });
+let page = null;
+for (let i = 0; i < 200 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === "page"); } catch { /* */ } if (!page) await sleep(250); }
+if (!page) { console.error("✗ لم يفتح Chrome منفذ التصحيح"); process.exit(1); }
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+let id = 0; const pending = new Map();
+ws.onmessage = (m) => { const msg = JSON.parse(m.data); if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); } };
+const send = (method, params = {}) => new Promise((res, rej) => {
+  const mid = ++id;
+  const timer = setTimeout(() => rej(new Error("CDP timeout: " + method)), 25000);
+  pending.set(mid, (msg) => { clearTimeout(timer); res(msg); });
+  ws.send(JSON.stringify({ id: mid, method, params }));
+});
+const evaluate = async (expr) => (await send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true })).result?.result?.value;
+await send("Page.enable"); await send("Runtime.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+
+// ضبط شريط تمرير React: القيمة تُكتب بمُعيّن DOM الأصلي ثم يُطلق الحدثان، وإلا
+// بقي state المكوّن على قيمته الأولى وقيس شيء آخر.
+const setRange = (label, value) => evaluate(`(() => {
+  const el = [...document.querySelectorAll('input[type="range"]')].find((e) => e.getAttribute('aria-label') === ${JSON.stringify(label)});
+  if (!el) return 'no-slider';
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+  setter.call(el, String(${JSON.stringify(value)}));
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  return 'ok';
+})()`);
+// القيمة المرسومة بعد وسم: الوسم عقدة نصّية وحدها، والقيمة أخوه التالي.
+const readAfter = (label) => evaluate(`(() => {
+  const leaf = [...document.querySelectorAll('div,span')].filter((e) => (e.textContent || '').trim() === ${JSON.stringify(label)} && ![...e.children].some((c) => (c.textContent || '').trim().length > 0))[0];
+  if (!leaf || !leaf.nextElementSibling) return null;
+  return (leaf.nextElementSibling.textContent || '').trim();
+})()`);
+
+const num = (s) => {
+  if (s === null || s === undefined) return NaN;
+  const t = String(s).replace(/\u066B/g, ".").replace(/[\u066C,\s]/g, "");
+  const m = t.match(/-?\d+(\.\d+)?/);
+  return m ? Number(m[0]) : NaN;
+};
+const nums = (s) => (String(s || "").replace(/\u066B/g, ".").replace(/[\u066C,]/g, "").match(/\d+(?:\.\d+)?/g) || []).map(Number);
+
+// الشريحة: التشغيل الكامل مئة ثانية، قريبًا من سقف 120. شريحتان: كل محاكٍ
+// يُقاس كاملًا، لكن على دفعتين، ولكلٍّ حكمه.
+const ONLY = process.env.SIM_ONLY || "";
+if (ONLY && !["volcano", "quake"].includes(ONLY)) { console.error(`SIM_ONLY takes volcano or quake, got ${ONLY}`); process.exit(1); }
+
+// ── 1) البركان ────────────────────────────────────────────────────────────
+if (ONLY !== "quake") {
+await send("Page.navigate", { url: BASE + "#/volcano" });
+await sleep(4200);
+let veiRuns = 0;
+for (const silica of [45, 50, 60, 70, 78]) {
+  for (const gas of [0, 25, 50, 75, 100]) {
+    const a = await setRange("نسبة السيليكا SiO₂", silica);
+    const b = await setRange("ضغط الغازات المحتبسة", gas);
+    if (a !== "ok" || b !== "ok") { fail(`volcano: شريط مفقود (${a}/${b}) عند ${silica}/${gas}`); continue; }
+    await sleep(120);
+    const veiText = await readAfter("مؤشر الانفجار VEI");
+    const volText = await readAfter("حجم المقذوفات وفق VEI");
+    const got = num(veiText);
+    const want = expectVei(silica, gas);
+    veiRuns++;
+    if (got !== want) {
+      fail(`volcano: عند سيليكا ${silica}% وغاز ${gas}% المؤشر المرسوم ${veiText} والتوقّع ${want} (e=${explosivity(silica, gas).toFixed(3)})`);
+      continue;
+    }
+    const [lo, hi] = VEI_VOLUME[Math.min(8, want)];
+    const [glo, ghi] = nums(volText);
+    const tol = 2e-5; // النصّ يُقرَّب إلى خمسة أرقام كسرية بالكيلومتر المكعّب
+    if (Math.abs(glo - lo / 1e9) > tol || Math.abs(ghi - hi / 1e9) > tol) {
+      fail(`volcano: VEI ${want} نطاق الحجم المرسوم «${volText}» لا يطابق الجدول (${lo / 1e9}–${hi / 1e9} كم³)`);
+    }
+  }
+}
+if (!failures.length) pass(`البركان: ${veiRuns} موضعًا (سيليكا × غاز) — المؤشر ونطاق الحجم يطابقان التوقّع والجدول`);
+}
+
+// ── 2) الزلزال: PGA مقابل النموذج ─────────────────────────────────────────
+if (ONLY !== "volcano") {
+await send("Page.navigate", { url: BASE + "#/quake" });
+await sleep(4200);
+const depth = 15;
+for (const mw of [5.2, 7.2, 9.5]) {
+  const a = await setRange("مقياس ريختر (العزم)", mw);
+  const b = await setRange("عمق البؤرة (كم)", depth);
+  if (a !== "ok" || b !== "ok") { fail(`quake: شريط مفقود (${a}/${b}) عند ${mw}`); continue; }
+  await sleep(140);
+  const pgaText = await readAfter("PGA المتوقع");
+  const got = num(pgaText);
+  const want = expectPGA(mw, depth);
+  const tol = Math.max(0.0015, want * 0.02); // النصّ يُقرَّب إلى ثلاثة أرقام عشرية
+  if (!(Math.abs(got - want) <= tol)) fail(`quake: عند Mw ${mw} الـPGA المرسوم ${pgaText} والتوقّع ${want.toFixed(4)} g`);
+}
+
+// ── 3) حدود الشدة: على جانبي كل حدّ ───────────────────────────────────────
+let bandRuns = 0;
+for (const [threshold] of MMI.slice(0, 8)) {
+  const mag = (Math.log10(threshold) + 1.38 + 1.25 * Math.log10(Math.sqrt(depth * depth + 25)) + 0.002 * Math.sqrt(depth * depth + 25)) / 0.35;
+  // على جانبي الحدّ بهامش درجة كاملة (نحو 8% في PGA)، لا على الحدّ نفسه:
+  // الرقم المرسوم مقرَّب إلى ثلاثة أرقام عشرية، فعند الحدّ بالضبط يستحيل على
+  // القارئ — وعلى البوّابة — أن يقول أيّ نطاق يعرضه الرقم.
+  const below = Math.max(1, Math.round(mag * 10) / 10 - 0.1);
+  const above = Math.min(9.5, Math.round(mag * 10) / 10 + 0.1);
+  if (above - below < 0.15) continue;
+  for (const mw of [below, above]) {
+    await setRange("مقياس ريختر (العزم)", mw);
+    await sleep(140);
+    const pgaText = await readAfter("PGA المتوقع");
+    const labelText = await readAfter("الشدة المتوقعة على السطح");
+    const pga = num(pgaText);
+    const wantLabel = bandLabel(pga);
+    bandRuns++;
+    if (!labelText || !labelText.includes(wantLabel)) {
+      fail(`quake: عند Mw ${mw} والـPGA المرسوم ${pgaText} الوسم «${labelText}» والنطاق المتوقّع «${wantLabel}» — الحدّ ${threshold} g`);
+    }
+  }
+}
+if (!failures.some((f) => f.startsWith("quake"))) pass(`الزلزال: PGA عند 5.2/7.2/9.5 يطابق النموذج، و${bandRuns} موضعًا على جانبي حدود الشدة يقع في نطاقه`);
+}
+
+process.on("uncaughtException", (err) => {
+  for (const l of lines) console.log(l);
+  for (const f of failures) console.error("  ✗ " + f);
+  console.error(`\n✗ انقطع الفحص بخطأ — ${err && err.message ? err.message : err}`);
+  process.exit(1);
+});
+
+for (const l of lines) console.log(l);
+if (failures.length) {
+  console.error(`\n✗ ${failures.length} إخفاقًا في مخرجات المحاكيات:`);
+  for (const f of failures.slice(0, 20)) console.error("  ✗ " + f);
+  process.exit(1);
+}
+console.log("✓ مخرجات المحاكيات: الأرقام المرسومة تطابق توقّعًا مكتوبًا خارج الشيفرة");
+process.exit(0);

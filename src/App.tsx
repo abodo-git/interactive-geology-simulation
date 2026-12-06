@@ -131,6 +131,10 @@ export default function App() {
     <div className="h-screen w-full overflow-hidden bg-abyss">
       <a href="#main-content" className="skip-link">تخطَّ إلى المحتوى</a>
 
+      {/* التسمية 11px. "الموسوعة" أعرض تسمية: 49.8px في خليّة 49px عند 1120
+          و1440، أي 0.4px خارج الزرّ من كل جهة — بلا قصّ ولا تمرير أفقي ولا
+          تلامس مع الجارة. القياس مسجَّل هنا كي لا يُعاد اكتشافه، ويُعاد إن
+          تغيّر عرض الخليّة. */}
       {/* شريط التنقل — سطح المكتب */}
       <nav aria-label="أقسام جيولاب" className={`fixed right-0 top-0 bottom-0 z-50 w-[76px] flex-col items-center border-l border-white/[0.07] bg-[#0a0c11]/90 py-4 backdrop-blur-xl ${focus ? "hidden" : "hidden md:flex"}`}>
         <div className="mb-5 grid size-11 place-items-center rounded-2xl bg-magma/15" style={{ boxShadow: "inset 0 0 0 1px rgba(249,115,22,.45), 0 0 24px rgba(249,115,22,.2)" }}>

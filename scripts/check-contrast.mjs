@@ -72,6 +72,18 @@ const WIDE_ROUTES = ["layers", "volcano", "quake", "plates", "waves", "rock"];
 const SKIP_BASELINE = Object.fromEntries(
   [...ALL, ...WIDE_ROUTES].flatMap((r) => [`${r}@360x780`, `${r}@1440x900`]).map((k) => [k, 0]),
 );
+// المقصوص داخل حاوية تمرير لا يُرسم، فقياسه يقيس فراغًا — ولذلك يُتخطّى. لكن
+// عددًا يُطبع ولا يُقارن ليس بوابة، بل سطر في سجلّ. سُجّل ما رُصد اليوم لكل
+// مسار: يتذبذب بواحد بين تشغيلين (quiz 2↔3) لأن عدد العقد التي تبدأ داخل
+// الحاوية يعتمد على لحظة الاستقرار، فالخطّ هو أعلى ما رُصد والقفزة فوقه تُخفق.
+const CLIP_BASELINE = {
+  "layers@360x780": 4, "volcano@360x780": 3, "quake@360x780": 4, "plates@360x780": 0,
+  "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18, "quiz@360x780": 3,
+  "quiz@answered@360x780": 3, "quiz@review@360x780": 6, "glossary@360x780": 3,
+  "history@360x780": 4, "safety@360x780": 3,
+  "layers@1440x900": 2, "volcano@1440x900": 1, "quake@1440x900": 4,
+  "plates@1440x900": 1, "waves@1440x900": 2, "rock@1440x900": 2,
+};
 const args = process.argv.slice(2);
 const WIDE = args[0] === "--wide";
 const VIEW = WIDE ? { w: 1440, h: 900, mobile: false, label: "1440x900" } : { w: 360, h: 780, mobile: true, label: "360x780" };
@@ -202,7 +214,10 @@ for (const route of ROUTES) {
   const base = SKIP_BASELINE[key];
   if (base === undefined) failures.push(`${route}: لا خطّ أساس لعدد المتخطّى عند ${VIEW.label} — المقيس الآن ${sk.covered} مغطّى و${sk.clipped} مقصوص؛ سجّله صراحةً قبل أن يُعدّ مقيسًا`);
   else if (sk.covered > base) failures.push(`${route}: تخطّى ${sk.covered} نصًّا مغطّى والخطّ ${base} — قفزة في التخطّي: «${sk.coveredTexts.join("، ")}»`);
-  lines.push(`⤬ ${route}: تخطّى ${sk.covered} مغطّى و${sk.clipped} مقصوص${base === undefined ? " (بلا خطّ أساس)" : ` (الخطّ ${base})`}${sk.coveredTexts.length ? ` — منها «${sk.coveredTexts.slice(0, 3).join("، ")}»` : ""}`);
+  const clipBase = CLIP_BASELINE[key];
+  if (clipBase === undefined) failures.push(`${route}: لا خطّ أساس للمقصوص عند ${VIEW.label} — المقيس ${sk.clipped}؛ سجّله صراحةً`);
+  else if (sk.clipped > clipBase) failures.push(`${route}: تخطّى ${sk.clipped} نصًّا مقصوصًا والخطّ ${clipBase} — قفزة في القصّ: «${sk.clippedTexts.join("، ")}»`);
+  lines.push(`⤬ ${route}: تخطّى ${sk.covered} مغطّى (الخطّ ${base ?? "—"}) و${sk.clipped} مقصوص (الخطّ ${CLIP_BASELINE[key] ?? "—"})${sk.coveredTexts.length ? ` — مغطّى: «${sk.coveredTexts.slice(0, 3).join("، ")}»` : ""}`);
   const slug = route.replace("@", "-");
   const png = `/tmp/contrast-${slug}-${VIEW.label}-${process.pid}.png`;
   writeFileSync(png, Buffer.from(shotData, "base64"));

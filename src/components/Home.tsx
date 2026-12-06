@@ -1,7 +1,7 @@
 import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass, FileText, FileKey } from "lucide-react";
 import type { PageId } from "../App";
 import { questionsFor } from "../data/worksheet";
-import { quiz } from "../data/content";
+import { quiz, earthLayers, plates, quakeMaxMw, volcanoVeiMax } from "../data/content";
 
 const modules: { id: PageId; icon: typeof Layers; title: string; desc: string; accent: string; tag: string }[] = [
   { id: "layers", icon: Layers, title: "طبقات الأرض", desc: "كرة مقطعة تكشف النواة والوشاح مع مقياس تفكيك طبقي وبيانات حرارية حية", accent: "#fb923c", tag: "محاكاة 3D" },
@@ -55,14 +55,14 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
           </div>
           <div className="anim-fade-up mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-3xl" style={{ animationDelay: "320ms" }}>
             {[
-              { v: "5", l: "طبقات أرضية قابلة للاستكشاف" },
-              { v: "9.5", l: "أقصى شدة زلزال بالمحاكاة (Mw)" },
-              { v: "12+", l: "صفيحة تكتونية بحركتها الحقيقية" },
-              { v: "8", l: "أقصى مؤشر انفجار بركاني VEI" },
+              { v: String(earthLayers.length), l: "طبقات أرضية قابلة للاستكشاف" },
+              { v: String(quakeMaxMw), l: "أقصى شدة زلزال بالمحاكاة (Mw)" },
+              { v: String(plates.length), l: "صفيحة تكتونية بحركتها الحقيقية" },
+              { v: String(volcanoVeiMax), l: "أقصى مؤشر انفجار بركاني VEI" },
             ].map((s) => (
               <div key={s.l} className="rounded-2xl border border-white/12 bg-black/45 px-4 py-3 backdrop-blur-md">
                 <div className="font-display text-2xl font-black text-ember">{s.v}</div>
-                <div className="mt-0.5 text-[10.5px] font-bold leading-snug text-slate-300">{s.l}</div>
+                <div className="mt-0.5 text-[11px] font-bold leading-snug text-slate-300">{s.l}</div>
               </div>
             ))}
           </div>

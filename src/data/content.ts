@@ -15,6 +15,8 @@ export interface EarthLayer {
   fact: string;
 }
 
+export const quakeMaxMw = 9.5;
+export const volcanoVeiMax = 7;
 export const earthLayersKey = "انقر على أي طبقة لاستكشاف خصائصها";
 
 export const earthLayers: EarthLayer[] = [

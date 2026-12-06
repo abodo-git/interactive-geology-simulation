@@ -1,3 +1,4 @@
+import { volcanoVeiMax } from "../data/content";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -165,7 +166,7 @@ export default function Volcano() {
   const explosivity = useMemo(() => Math.min(1, Math.max(0.05, (gas / 100) * 0.62 + visc01 * 0.5 - 0.06)), [gas, visc01]);
   const style: VolcanoStyle = explosivity < 0.25 ? "هاواي هادئ" : explosivity < 0.5 ? "سترومبولي متوسط" : explosivity < 0.75 ? "فولكاني عنيف" : "بليني مدمّر";
   const styleColor = explosivity < 0.25 ? "#4ade80" : explosivity < 0.5 ? "#fbbf24" : explosivity < 0.75 ? "#fb923c" : "#ef4444";
-  const vei = Math.max(0, Math.round(explosivity * 7));
+  const vei = Math.max(0, Math.round(explosivity * volcanoVeiMax));
 
   // جدول VEI الرسمي (Newhall & Self 1982): كل درجة تعني عشرة أضعاف الحجم تقريباً.
   // الحدود بالمتر المكعب، وهي ما يُطبع بجانب VEI حتى يرى الطالب ماذا يعني الرقم.

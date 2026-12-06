@@ -151,7 +151,7 @@ export default function AIExpert() {
   return (
     <>
       <button onClick={() => { setOpen(!open); blip(660); }}
-        className="no-print fixed bottom-24 left-4 z-[60] grid size-14 cursor-pointer place-items-center rounded-2xl bg-magma text-[#131010] shadow-[0_14px_40px_-8px_rgba(249,115,22,.65)] transition-transform hover:scale-105 active:scale-95 md:bottom-6"
+        className="no-print fixed bottom-28 left-4 z-[60] grid size-14 cursor-pointer place-items-center rounded-2xl bg-magma text-[#131010] shadow-[0_14px_40px_-8px_rgba(249,115,22,.65)] transition-transform hover:scale-105 active:scale-95 md:bottom-6"
         title="المستشار الجيولوجي الذكي">
         <Sparkles className="size-6" />
       </button>

@@ -1,3 +1,4 @@
+import { quakeMaxMw } from "../data/content";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -916,7 +917,7 @@ export default function Earthquake() {
                   ]} />
                 <p className="mt-1.5 text-[15px] leading-relaxed text-slate-400">{FAULT_INFO[fault].desc}</p>
               </div>
-              <SliderRow label="مقياس ريختر (العزم)" value={mag} display={`${mag.toFixed(1)} Mw`} min={1} max={9.5} step={0.1}
+              <SliderRow label="مقياس ريختر (العزم)" value={mag} display={`${mag.toFixed(1)} Mw`} min={1} max={quakeMaxMw} step={0.1}
                 onChange={setMag} tone="gold" hint="لوغاريتمي: كل درجة = 32 ضعف الطاقة" />
               <SliderRow label="عمق البؤرة (كم)" value={depth} display={`${depth} كم — ${depthLabel}`} min={5} max={700} step={5}
                 onChange={setDepth} tone="cool"

@@ -28,7 +28,14 @@ const MIN_RUNS = 5;       // مسار ينتج أقل من هذا لم يُقس�
 const DSF = 2;
 
 const ALL = ["layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "glossary", "history", "safety"];
-const ROUTES = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
+// المقاسات: الهاتف يقيس كل المسارات، والعريض يقيس المسارات التي تُرسم بطاقاتها
+// فوق المشهد — وهي الحالة التي لا تُثبتها الحسابات على الألوان المعلنة.
+const WIDE_ROUTES = ["layers", "volcano", "quake", "plates", "waves", "rock"];
+const args = process.argv.slice(2);
+const WIDE = args[0] === "--wide";
+const VIEW = WIDE ? { w: 1440, h: 900, mobile: false, label: "1440x900" } : { w: 360, h: 780, mobile: true, label: "360x780" };
+const pick = (WIDE ? args.slice(1) : args);
+const ROUTES = pick.length ? pick : (WIDE ? WIDE_ROUTES : ALL);
 
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 process.on("exit", () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } });
@@ -115,7 +122,7 @@ const collect = `(() => {
 const failures = [];
 const lines = [];
 
-await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: DSF, mobile: true });
+await send("Emulation.setDeviceMetricsOverride", { width: VIEW.w, height: VIEW.h, deviceScaleFactor: DSF, mobile: VIEW.mobile });
 for (const route of ROUTES) {
   await send("Page.navigate", { url: BASE + `?contrast=${route}#/${route}` });
   await sleep(3600);
@@ -128,9 +135,9 @@ for (const route of ROUTES) {
     else await sleep(600);
   }
   if (!stable) { failures.push(`${route}: تغيّر التخطيط بين قراءة الصناديق واللقطة — لم يُقس`); continue; }
-  const png = `/tmp/contrast-${route}-${process.pid}.png`;
+  const png = `/tmp/contrast-${route}-${VIEW.label}-${process.pid}.png`;
   writeFileSync(png, Buffer.from(shotData, "base64"));
-  const meta = `/tmp/contrast-${route}-${process.pid}.json`;
+  const meta = `/tmp/contrast-${route}-${VIEW.label}-${process.pid}.json`;
   writeFileSync(meta, rects);
 
   const out = execFileSync("python3", [new URL("./contrast-ink.py", import.meta.url).pathname, png, meta, String(DSF), String(FLOOR), String(FLOOR_LARGE)], { encoding: "utf8" });
@@ -145,7 +152,7 @@ for (const route of ROUTES) {
 }
 
 for (const l of lines) console.log(l);
-console.log(`\nفُحص ${ROUTES.length} مسارًا عند 360x780: ${ROUTES.length - new Set(failures.map((f) => f.split(":")[0])).size} نظيف، ${new Set(failures.map((f) => f.split(":")[0])).size} فيه إخفاق.`);
+console.log(`\nفُحص ${ROUTES.length} مسارًا عند ${VIEW.label}: ${ROUTES.length - new Set(failures.map((f) => f.split(":")[0])).size} نظيف، ${new Set(failures.map((f) => f.split(":")[0])).size} فيه إخفاق.`);
 if (failures.length) {
   console.error("\nالإخفاقات:");
   for (const f of failures) console.error("  ✗ " + f);

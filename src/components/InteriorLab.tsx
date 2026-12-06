@@ -139,7 +139,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
             </div>
           </div>
           <button disabled={pred === null} onClick={() => { setRan(true); if (window.innerWidth >= 1120) props.onRun?.(); }}
-            className={`btn w-full ${pred !== null ? "btn-primary" : "btn-ghost opacity-50 cursor-not-allowed"}`}>
+            className={`btn w-full ${pred !== null ? "btn-primary" : "btn-ghost cursor-not-allowed"}`}>
             شغّل الزلزال
           </button>
         </div>

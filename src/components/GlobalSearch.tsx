@@ -83,7 +83,7 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
           <Search className="size-4 shrink-0 muted-ink" />
           <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
             placeholder="ابحث في جيولاب: قسم، مصطلح، أو كارثة…"
-            className="w-full bg-transparent py-3.5 text-[14px] text-slate-100 outline-none placeholder:text-slate-500"
+            className="w-full bg-transparent py-3.5 text-[14px] text-slate-100 outline-none placeholder-muted-ink"
             aria-label="نص البحث" />
           <button onClick={onClose} aria-label="إغلاق البحث" className="cursor-pointer rounded-md p-1 muted-ink hover:bg-white/10 hover:text-white">
             <X className="size-4" />

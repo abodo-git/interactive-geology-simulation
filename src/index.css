@@ -45,6 +45,10 @@ body::after {
    الداكنة، أي تحت 4.5. هذا الطنّ بين 500 و400 يحفظ التراتب ويجتاز الحدّ. */
 .muted-ink { color: #8595ab; }
 
+/* حبر الحقل الفارغ: النصّ البديل ليس عقدة نصّ، فلا تراه بوّابة التباين
+   التي تمشي على عقد النصّ. لهذا يُسمّى هنا ويُقاس من البكسل في مكان آخر. */
+.placeholder-muted-ink::placeholder { color: #8595ab; opacity: 1; }
+
 /* ---------- Glass panels ---------- */
 .glass {
   background: rgba(18, 21, 30, 0.78);
@@ -70,6 +74,10 @@ body::after {
 .btn-primary:hover { background: #fb8c33; box-shadow: 0 12px 36px -8px rgba(249,115,22,.7), inset 0 1px 0 rgba(255,255,255,.25); }
 .btn-ghost { background: rgba(255,255,255,.05); color: #e2e8f0; border: 1px solid rgba(255,255,255,.1); }
 .btn-ghost:hover { background: rgba(255,255,255,.1); }
+/* الزر المعطّل كان يُعتَّم مرّتين: opacity-40 من .btn و opacity-50 من الصنف،
+   فينزل الحبر إلى 3.24 على لوحة داكنة. المعطّل ما زال نصًّا يجب أن يُقرأ،
+   فيُعتَّم صندقه وبقيته ويبقى حبره فوق الحدّ. */
+.btn-ghost[disabled] { opacity: 1; background: rgba(255,255,255,.03); border-color: rgba(255,255,255,.08); color: #94a3b8; }
 .btn-danger { background: #dc2626; color: #fff; box-shadow: 0 8px 30px -8px rgba(220,38,38,.5); }
 .btn-danger:hover { background: #ef4444; }
 

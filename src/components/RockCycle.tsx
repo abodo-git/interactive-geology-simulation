@@ -268,7 +268,9 @@ export default function RockCycle() {
             })}
             {NODES.map((n) => <div key={n.id} data-node-label={n.id} data-drawing-label="node" className="absolute text-center whitespace-nowrap" style={{ left: n.x, top: n.y, transform: "translate(-50%, -50%)", direction: "rtl" }}>
               <div className="text-[15px] font-black leading-[1.5] text-white">{ROCKS[n.id].name}</div>
-              <div className="text-[13px] font-bold leading-[1.5]" style={{ color: ROCKS[n.id].color }}>{ROCKS[n.id].sub}</div>
+              {/* اللون نفسه على مسحة من نفسه يعطي 3.92؛ الصندوق والحلقة يحملان اللون
+                    الصريح، والحبر نسخة أفتح منه بنفس الصبغة. */}
+                <div className="text-[13px] font-bold leading-[1.5]" style={{ color: `color-mix(in oklab, ${ROCKS[n.id].color} 72%, white)` }}>{ROCKS[n.id].sub}</div>
             </div>)}
           </div>
           </div>

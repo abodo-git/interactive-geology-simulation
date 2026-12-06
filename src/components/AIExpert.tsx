@@ -360,7 +360,7 @@ export default function AIExpert() {
                 <div className="flex gap-2">
                   <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && ask(input)}
                     placeholder={hasKey ? "اسأل Gemini عن أي ظاهرة جيولوجية..." : "اسأل من المكتبة المحلية أو أضف مفتاح Gemini..."}
-                    className="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-[13px] text-slate-100 outline-none placeholder:text-slate-500 focus:border-magma/50" />
+                    className="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-[13px] text-slate-100 outline-none placeholder-muted-ink focus:border-magma/50" />
                   <button onClick={() => ask(input)} disabled={busy || !input.trim()} className="btn btn-primary !rounded-xl !px-3.5">
                     {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4 -scale-x-100" />}
                   </button>

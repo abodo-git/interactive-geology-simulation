@@ -2,6 +2,9 @@
 //   tap -> changed text: <= 300 ms; result survives leaving the page and coming back.
 // Output: per step the measured time and the before/after text, then a verdict per check.
 import { spawn, execFileSync } from "node:child_process";
+import { quiz } from "../src/data/content.ts"; // the app's own question data: the walk never keeps a copy of the answers
+const RIGHT = new Map(quiz.map((q) => [q.q, q.opts[q.a]]));
+if (RIGHT.size !== quiz.length) { console.error("✗ duplicate question text: the walk keys answers by it"); process.exit(1); }
 const PORT_WEB = 5900 + Math.floor(Math.random() * 90), PORT = 9700 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
 const LIMIT_MS = 300;
@@ -76,6 +79,26 @@ for (const [w, h, mobile] of [[360, 780, true], [1280, 800, false]]) {
   lines.push(`${tag}: review before leaving [${rb}] | after Back [${ra}]`);
   if (!rb) failures.push(`${tag}: could not reach the result screen to test review state`);
   else if (rb !== ra) failures.push(`${tag}: result screen lost on leaving and returning ([${rb}] -> [${ra}])`);
+  // perfect run: every answer taken from the app's own data, then leave and come back on the 100% screen
+  await ev("sessionStorage.clear()"); await send("Page.navigate", { url: BASE + "#/quiz" }); await send("Page.reload"); await sleep(2500);
+  await tap(`[...document.querySelectorAll('button')].filter(b=>/طبقات\\d/.test(b.innerText.replace(/\\s/g,'')))[0]`);
+  guard = 0;
+  while (!(await ev(`(${txt}).includes('النتيجة النهائية')`)) && guard++ < 20) {
+    const qt = await ev(`document.querySelector('h2.font-display.text-lg, h2.font-display.md\\\\:text-xl')?.innerText`);
+    const right = RIGHT.get(qt);
+    if (!right) { failures.push(`${tag}: perfect run: question text not found in app data (${qt})`); break; }
+    await tap(`[...document.querySelectorAll('button')].find(b=>b.parentElement.className.includes('space-y-2.5') && b.getAttribute('aria-label')===${JSON.stringify(right)})`);
+    await tap(`[...document.querySelectorAll('button')].find(b=>/السؤال التالي|عرض النتيجة/.test(b.innerText))`);
+  }
+  const pb = await scoreOf(), pctB = await ev(`(${txt}).match(/\\d+%/)?.[0]`), bestB = await ev("localStorage.getItem('geo_quiz_best')");
+  await send("Page.navigate", { url: BASE + "#/glossary" }); await sleep(1200);
+  if (CLEAR_PLANT) await ev("sessionStorage.clear()");
+  await ev("history.back()"); await sleep(2000);
+  const pa = await scoreOf(), pctA = await ev(`(${txt}).match(/\\d+%/)?.[0]`);
+  lines.push(`${tag}: perfect run before [${pb} ${pctB}] best stored ${bestB} | after Back [${pa} ${pctA}]`);
+  if (!/على (\d+) من \1$/.test(pb || "") || pctB !== "100%") failures.push(`${tag}: perfect run did not score 100% (${pb} ${pctB})`);
+  else if (pb !== pa || pctA !== "100%") failures.push(`${tag}: perfect-score screen lost on leaving and returning ([${pb} ${pctB}] -> [${pa} ${pctA}])`);
+  if (bestB !== "100") failures.push(`${tag}: best score not written after a perfect run (${bestB})`);
   // stale or foreign payload must be dropped, not restored: wrong version and garbage both start fresh
   for (const bad of [JSON.stringify({ v: 99, cat: "x", items: [], idx: 0 }), "{not json"]) {
     await ev(`sessionStorage.setItem('geo_quiz_run', ${JSON.stringify(bad)})`); await send("Page.reload"); await sleep(2000);

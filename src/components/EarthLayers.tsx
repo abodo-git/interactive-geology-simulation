@@ -6,7 +6,7 @@ import { earthLayers, type EarthLayer } from "../data/content";
 import { simState } from "../store";
 import { hasWebGL } from "../utils/webgl";
 import { PageHeader, SliderRow, Panel, InfoRow, Badge, NoWebGL } from "./ui";
-import InteriorLab from "./InteriorLab";
+import InteriorLab, { type Interior } from "./InteriorLab";
 import earthTex from "../assets/earth.jpg";
 
 export default function EarthLayers() {
@@ -20,6 +20,8 @@ export default function EarthLayers() {
   const [selected, setSelected] = useState<EarthLayer | null>(null);
   const selectedRef = useRef<string | null>(null);
   const [spin, setSpin] = useState(true);
+  // الباطن الذي يبنيه الطالب في المختبر هو نفسه الذي تُرسم به الكرة — نموذج واحد لا نموذجان
+  const [interior, setInterior] = useState<Interior>({ cmbDepth: 2891, icbDepth: 5150, solid: false });
   const controlsRef = useRef<OrbitControls | null>(null);
 
   const select = useCallback((layer: EarthLayer | null) => {
@@ -102,10 +104,20 @@ export default function EarthLayers() {
     pickablesRef.current = [];
     matByLayer.current.clear();
 
+    // نصف قطر الكرة البصري 10 وحدات = 6368 كم؛ الحدّان يتبعان أرقام الطالب
+    const k = 10 / 6368;
+    const rCmbU = (6371 - interior.cmbDepth) * k;
+    const rIcbU = (6371 - interior.icbDepth) * k;
+    const override: Record<string, { rOuter?: number; rInner?: number }> = {
+      "lower-mantle": { rInner: rCmbU },
+      "outer-core": { rOuter: rCmbU, rInner: rIcbU },
+      "inner-core": { rOuter: rIcbU },
+    };
+    const builtRadii: { id: string; rOuter: number; rInner: number }[] = [];
     earthLayers.forEach((layer, i) => {
       const group = new THREE.Group();
-      const rO = layer.rOuter;
-      const rI = layer.rInner;
+      const rO = override[layer.id]?.rOuter ?? layer.rOuter;
+      const rI = override[layer.id]?.rInner ?? layer.rInner;
       const isCore = layer.id === "inner-core" || layer.id === "outer-core";
 
       // الغلاف الخارجي
@@ -150,10 +162,14 @@ export default function EarthLayers() {
         matByLayer.current.set(layer.id, [outerMat]);
       }
 
+      builtRadii.push({ id: layer.id, rOuter: rO, rInner: rI });
       group.userData.index = i;
       groupsRef.current.push(group);
       scene.add(group);
     });
+
+    // الأقطار التي بُنيت بها الهندسة فعلاً — تُقرأ من الصفحة للتحقق من أن الكرة تتبع المختبر
+    mount.dataset.radii = JSON.stringify(builtRadii);
 
     // توهج شمسي خلفي خفيف
     const glowGeo = new THREE.SphereGeometry(0.1, 8, 8);
@@ -222,7 +238,7 @@ export default function EarthLayers() {
       renderer.dispose();
       mount.removeChild(renderer.domElement);
     };
-  }, [select]);
+  }, [select, interior]);
 
   useEffect(() => { explodeTarget.current = explode; simState.explode = explode; }, [explode]);
   useEffect(() => { if (controlsRef.current) controlsRef.current.autoRotate = spin; }, [spin]);
@@ -231,7 +247,7 @@ export default function EarthLayers() {
     <div className="anim-page flex h-full flex-col overflow-y-auto">
       <PageHeader icon={Layers} title="محاكاة طبقات الأرض" sub="نموذج مقطعي ثلاثي الأبعاد — اسحب للتدوير، وانقر على أي طبقة لاستكشافها" />
 
-      <InteriorLab />
+      <InteriorLab interior={interior} onInterior={setInterior} />
 
       <div className="lab-stage relative min-h-[420px] flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a]">
         {webgl ? (

@@ -100,4 +100,30 @@ for (const c of CASES) {
   console.log(`✓ ${c.label}: ${tone} · ${r.n} اختلاف من ${r.total} محطة`);
   console.log(`  «${r.verdict.slice(0, 90)}…»`);
 }
+// الكرة تحت المختبر يجب أن تُبنى بأرقام المختبر نفسها — لا نموذجان في صفحة واحدة
+const radii = () => evaluate(`(() => { const el = document.querySelector('[data-radii]'); return el ? JSON.parse(el.dataset.radii) : null; })()`);
+const r0 = await radii();
+if (!r0) fail("لا أقطار مبنية في الكرة — المشهد لم يُبنَ");
+const lm0 = r0.find((x) => x.id === "lower-mantle").rInner;
+const expect0 = ((6371 - 2891) * 10) / 6368;
+if (Math.abs(lm0 - expect0) > 0.02) fail(`حد اللب في الكرة ${lm0} والمتوقّع ${expect0.toFixed(3)}`);
+
+const moved = await evaluate(`(() => {
+  const inp = [...document.querySelectorAll('input[type=range]')].find((i) => i.getAttribute('aria-label') === 'عمق حد اللب والوشاح');
+  if (!inp) return false;
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+  setter.call(inp, '2750');
+  inp.dispatchEvent(new Event('input', { bubbles: true }));
+  return Number(inp.value);
+})()`);
+if (!moved) fail("لم أجد منزلق حد اللب");
+const sliderVal = Number(moved);
+await sleep(900);
+const r1 = await radii();
+const lm1 = r1.find((x) => x.id === "lower-mantle").rInner;
+const expect1 = ((6371 - sliderVal) * 10) / 6368;
+if (Math.abs(lm1 - expect1) > 0.02) fail(`بعد تحريك الحد إلى ${sliderVal}: نصف القطر المبني ${lm1} والمتوقّع ${expect1.toFixed(3)}`);
+if (lm1 - lm0 < 0.1) fail(`الكرة لم تتحرك مع المنزلق (${lm0} ← ${lm1})`);
+console.log(`✓ الكرة تتبع المختبر: حد اللب المبني ${lm0.toFixed(3)} عند 2891 كم ← ${lm1.toFixed(3)} عند ${sliderVal} كم (نزول ${2891 - sliderVal} كم في العمق)`);
+
 process.exit(0);

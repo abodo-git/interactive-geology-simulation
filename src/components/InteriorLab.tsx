@@ -20,10 +20,16 @@ const keyOf = (a: { p: boolean; s: boolean }): Key => `${a.p ? "P" : ""}${a.s ? 
 const colorOf = (k: Key) => (k === "PS" ? "#a78bfa" : k === "P" ? "#60a5fa" : k === "S" ? "#f87171" : "#334155");
 const labelOf = (k: Key) => (k === "PS" ? "P و S" : k === "P" ? "P فقط" : k === "S" ? "S فقط" : "لا شيء");
 
-export default function InteriorLab() {
-  const [cmbDepth, setCmbDepth] = useState(2891);
-  const [icbDepth, setIcbDepth] = useState(5150);
-  const [solid, setSolid] = useState(false);
+export type Interior = { cmbDepth: number; icbDepth: number; solid: boolean };
+
+export default function InteriorLab(props: { interior?: Interior; onInterior?: (i: Interior) => void }) {
+  const [local, setLocal] = useState<Interior>({ cmbDepth: 2891, icbDepth: 5150, solid: false });
+  const interior = props.interior ?? local;
+  const setInterior = props.onInterior ?? setLocal;
+  const cmbDepth = interior.cmbDepth, icbDepth = interior.icbDepth, solid = interior.solid;
+  const setCmbDepth = (v: number) => setInterior({ ...interior, cmbDepth: v });
+  const setIcbDepth = (v: number) => setInterior({ ...interior, icbDepth: v });
+  const setSolid = (v: boolean) => setInterior({ ...interior, solid: v });
   const [pred, setPred] = useState<Key | null>(null);
   const [ran, setRan] = useState(false);
 

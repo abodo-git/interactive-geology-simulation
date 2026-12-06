@@ -59,8 +59,17 @@ export default function InteriorLab() {
 
   const verdict = (() => {
     if (!ran || !pred) return null;
+    const realInterior = Math.abs(cmbDepth - 2891) <= 10 && Math.abs(icbDepth - 5150) <= 10 && !solid;
+    const clashes = STATIONS.filter((d) => keyOf(arrivesAt(bins, d)) !== keyOf(arrivesAt(record, d)));
+    if (pred === truthKey && !realInterior) {
+      return {
+        tone: "warn" as const,
+        text: clashes.length
+          ? `توقّعك صحيح، لكنه ليس نتيجة نموذجك: باطنك يعطي ${labelOf(modelKey)} عند ${ASK}°، والسجل يعطي ${labelOf(truthKey)}. الحلقتان تختلفان عند ${clashes.length === 1 ? `محطة ${clashes[0]}°` : `${clashes.length} من ${STATIONS.length} محطات، أولها ${clashes[0]}°`} — عرفت الجواب من السجل لا من باطنك.`
+          : `توقّعك صحيح وباطنك ليس الباطن الحقيقي، والمحطات المرسومة لا تكشف الفرق: باطنك والسجل يتفقان عند كل محطة نعرضها. هذا حدّ الدليل الذي أمامك، لا برهان على أن نموذجك صحيح.`,
+      };
+    }
     if (modelKey !== truthKey) {
-      if (!solid && modelKey === "P" && truthKey === "P") return null;
       return {
         tone: "bad" as const,
         text: solid
@@ -138,12 +147,21 @@ export default function InteriorLab() {
                   <g key={`${d}-${side}`}>
                     <circle cx={sx} cy={sy} r={4.5} fill={colorOf(k)} stroke="#0b1220" strokeWidth={1} />
                     <circle cx={tx} cy={ty} r={3} fill={colorOf(kt)} fillOpacity={0.85} stroke="#0b1220" strokeWidth={0.8} />
-                    {d === ASK && <circle cx={sx} cy={sy} r={8} fill="none" stroke="#fff" strokeWidth={1.2} />}
+                    {d === ASK && side === 1 && (
+                      <text x={sx + 9} y={sy + 4} fill="#e2e8f0" fontSize={9} fontWeight={700}>157°</text>
+                    )}
                   </g>
                 );
               });
             })}
           </svg>
+          <p className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-center text-[12px] leading-relaxed text-slate-300">
+            عند المحطة <span dir="ltr" className="font-bold">157°</span>: باطنك يعطي{" "}
+            <span className="font-bold" style={{ color: colorOf(keyOf(arrivesAt(bins, ASK))) }}>{labelOf(keyOf(arrivesAt(bins, ASK)))}</span>
+            {" — "}والسجل يعطي{" "}
+            <span className="font-bold" style={{ color: colorOf(keyOf(arrivesAt(record, ASK))) }}>{labelOf(keyOf(arrivesAt(record, ASK)))}</span>
+            {keyOf(arrivesAt(bins, ASK)) === keyOf(arrivesAt(record, ASK)) ? " (متفقان)" : " (مختلفان)"}
+          </p>
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10.5px] font-bold text-slate-400">
             <span>الحلقة الداخلية: باطنك</span>
             <span>الخارجية: السجل</span>

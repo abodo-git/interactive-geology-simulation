@@ -108,7 +108,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
     <Panel className="mb-5">
       <h2 className="font-display text-lg font-black text-white">ابنِ الداخل ثم اختبره بالزلزال</h2>
       <p className="mt-1.5 mb-3 text-[15px] leading-relaxed text-slate-400">
-        لم يرَ أحد باطن الأرض. كل ما نعرفه عنه جاء من زمن وصول الموجات إلى محطات على السطح. ابنِ باطناً، توقّع ما تسجّله محطة على بُعد {ASK}°، ثم شغّل الزلزال وقارن باطنك بالسجل.
+        لم ير أحد باطن الأرض. كل ما نعرفه عنه جاء من زمن وصول الموجات إلى محطات على السطح. ابنِ باطناً، توقّع ما تسجّله محطة على بُعد {ASK}°، ثم شغّل الزلزال وقارن باطنك بالسجل.
       </p>
 
       <div className="grid gap-4 md:grid-cols-[300px_1fr]">
@@ -210,7 +210,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
           <div className="w-full rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2">
             <p className="mb-1 text-[12px] font-bold text-slate-300">ما الخطوط الرقيقة التي تعبر النطاق الظلي؟</p>
             <p className="text-[15px] leading-relaxed text-slate-400">
-            الخطوط البنفسجية الرقيقة التي تعبر النطاق الظلي هي موجات P تعبر اللب الداخلي الصلب (PKIKP) وتصل متأخرة وضعيفة؛ وجودها لا يعني أن النطاق الظلي انتهى، لأن النطاق يُعرَّف بغياب الوصول المباشر القوي لا بغياب كل شيء.
+            الخطوط البنفسجية الرقيقة التي تعبر النطاق الظلي هي موجات P تعبر اللب الداخلي الصلب (PKIKP) وتصل متأخرة وضعيفة؛ وجودها لا يعني أن النطاق الظلي انتهى، لأن النطاق يُعرّف بغياب الوصول المباشر القوي لا بغياب كل شيء.
             </p>
           </div>
         </div>

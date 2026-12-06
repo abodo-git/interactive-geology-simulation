@@ -20,6 +20,12 @@ export function pageForCat(cat: string): PageId | undefined {
   return (Object.keys(MODULE_CAT) as PageId[]).find((p) => MODULE_CAT[p] === cat);
 }
 
+/** المحاكاة التي يفتحها السؤال: ما سمّاه السؤال نفسه، وإلا فئة الورقة */
+export function simFor(q: Question): PageId | undefined {
+  const named = q.sim as PageId | undefined;
+  return named ?? pageForCat(q.cat);
+}
+
 export function questionsFor(page: PageId): Question[] {
   const cat = MODULE_CAT[page];
   return cat ? quiz.filter((q) => q.cat === cat) : [];

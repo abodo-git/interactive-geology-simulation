@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { BrainCircuit, CheckCircle2, XCircle, RotateCcw, Trophy, Lightbulb, Shuffle, ListChecks } from "lucide-react";
 import { quiz, type Question } from "../data/content";
-import { pageForCat } from "../data/worksheet";
+import { simFor } from "../data/worksheet";
 import { NAV } from "../nav";
 import { PageHeader, Badge } from "./ui";
 import { blip } from "../audio";
@@ -171,7 +171,7 @@ export default function Quiz() {
           <div className="mb-2 flex items-center gap-2">
             <Badge color="#fbbf24">{item.q.cat}</Badge>
             {(() => {
-              const sp = pageForCat(item.q.cat);
+              const sp = simFor(item.q);
               if (!sp) return null;
               const lbl = NAV.find((n) => n.id === sp)?.label ?? "";
               return (

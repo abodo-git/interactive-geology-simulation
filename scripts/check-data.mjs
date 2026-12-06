@@ -167,6 +167,11 @@ function buildSheet(questions) {
   return picks;
 }
 
+// كل سؤال يسمّي محاكاة موجودة فعلاً
+for (const q of quiz) {
+  if (q.sim && !MODULE_CAT[q.sim]) warn(`سؤال «${q.q}»: محاكاة غير معروفة «${q.sim}»`);
+}
+
 console.log("توزيع الحروف في أوراق العمل:");
 for (const [page, cat] of Object.entries(MODULE_CAT)) {
   const qs = quiz.filter((q) => q.cat === cat);

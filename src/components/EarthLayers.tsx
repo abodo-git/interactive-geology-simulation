@@ -99,8 +99,8 @@ export default function EarthLayers() {
 
     // الوتد المقطوع يواجه الكاميرا، لا ظهره لها: الكاميرا على (17, 9, 20)،
     // ومركز الفراغ عند φ يُرى من اتجاه π − φ. نجعل π − φ = زاوية الكاميرا.
-    const PLEN = Math.PI * 1.32;
-    const PHI = -Math.atan2(17, 20) - PLEN / 2;
+    const PLEN = Math.PI * 1.58; // فتحة 76°: تكفي لرؤية كل الطبقات وتبقي معظم سطح الأرض ظاهرًا
+    const PHI = -Math.atan2(17, 20) - PLEN / 2 + 0.62; // الفتحة منزاحة عن محور النظر: قوس من السطح يبقى مرئيًا
 
     groupsRef.current = [];
     pickablesRef.current = [];
@@ -147,7 +147,9 @@ export default function EarthLayers() {
 
       // وجها المقطع — حلقات ملونة
       if (rI > 0) {
-        const ringGeo = new THREE.RingGeometry(rI, rO, 72, 1, -Math.PI / 2, Math.PI);
+        // وجه القطع قرص كامل، لا نصف قرص: النصف كان يترك حدًّا رأسيًا حادًّا
+        // حيث ينتهي الوجه فيظهر الباطن بلون آخر — فيُقرأ الجسم جسمين عند خط.
+        const ringGeo = new THREE.RingGeometry(rI, rO, 96, 1);
         const ringMat = new THREE.MeshStandardMaterial({
           color: new THREE.Color(layer.color).lerp(new THREE.Color(0xffffff), 0.18), roughness: 0.7, side: THREE.DoubleSide,
           emissive: new THREE.Color(layer.color),

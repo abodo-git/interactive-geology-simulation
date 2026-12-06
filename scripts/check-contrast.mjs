@@ -494,13 +494,21 @@ for (const route of ROUTES) {
 
     // Ctrl K من حالة لا تركيز فيها: هكذا يكون الشريط صادقًا، فمن لا يملك مؤشّرًا
     // لا يملك زرًّا غير الاختصار.
+    // الحالة تُبنى لا تُورَّث: خطوة سابقة قد تترك نافذة مفتوحة أو تركيزًا في مكان
+    // ما، فيقيس الاختبار ما ورثه لا ما ادّعاه. تُغلق النافذة إن وُجدت، ويُنتظر
+    // غيابها فعلًا، ويُتحقّق من التركيز على body، ثم يُقاس الاختصار وحده.
+    await press("Escape", "Escape", 27);
+    let closed = false;
+    for (let i = 0; i < 20 && !closed; i++) { closed = !(await evaluate(`!!document.querySelector('[role="dialog"]')`)); if (!closed) await sleep(100); }
+    if (!closed) failures.push(`${route}: نافذة البحث لم تُغلق قبل اختبار Ctrl K — الحالة الابتدائية غير معروفة، فالقياس التالي بلا معنى`);
     await evaluate(`(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return 1; })()`);
     const focusedBefore = await evaluate(`document.activeElement === document.body || document.activeElement === null`);
+    if (!focusedBefore) failures.push(`${route}: تعذّر الوصول إلى حالة بلا تركيز قبل Ctrl K (التركيز على ${await evaluate("document.activeElement && document.activeElement.tagName")}) — الشرط لم يتحقّق، فالنتيجة لا تُحسب`);
     for (const type of ["rawKeyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "k", code: "KeyK", windowsVirtualKeyCode: 75, nativeVirtualKeyCode: 75, modifiers: 2 });
-    await sleep(600);
-    const viaKey = await evaluate(`!!document.querySelector('[role="dialog"]')`);
-    if (!viaKey) failures.push(`${route}: Ctrl K لم يفتح النافذة من حالة بلا تركيز (كان التركيز على body: ${focusedBefore}) — الشريط يعلن اختصارًا لا يعمل`);
-    else lines.push(`   Ctrl K فتح النافذة من حالة بلا تركيز`);
+    let viaKey = false;
+    for (let i = 0; i < 20 && !viaKey; i++) { viaKey = await evaluate(`!!document.querySelector('[role="dialog"]')`); if (!viaKey) await sleep(100); }
+    if (!viaKey) failures.push(`${route}: Ctrl K لم يفتح النافذة من حالة بلا تركيز (نافذة مغلقة، التركيز على body: ${focusedBefore}) — الشريط يعلن اختصارًا لا يعمل`);
+    else lines.push(`   Ctrl K فتح النافذة من حالة بلا تركيز، بعد إغلاق النافذة والتأكّد من التركيز على body`);
 
     await evaluate(`(() => { const i = document.querySelector('[role="dialog"] input'); if (i) i.focus(); return 1; })()`);
     await press("Escape", "Escape", 27);

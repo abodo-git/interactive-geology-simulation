@@ -179,7 +179,7 @@ export default function RockCycle() {
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         {/* مخطط الدورة */}
         <Panel className="rock-panel !p-2 md:!p-3 min-w-0">
-          <div className="rock-vertical space-y-3" aria-label="دورة الصخور، أربع حالات وروابط التحول">
+          <div className="rock-vertical space-y-3" role="group" aria-label="دورة الصخور، أربع حالات وروابط التحول" aria-describedby="rock-desc">
             {(["magma", "igneous", "sedimentary", "metamorphic"] as RockId[]).map((id, ni) => {
               const r = ROCKS[id];
               return <div key={id}>

@@ -139,3 +139,19 @@ NaN and failed the run for a slow load rather than a bad build (seen on a rerun 
 long it waited. Plant `SIM_READY_PLANT=1` hides range inputs behind an !important rule: the gate then fails with
 "الشرائط لم تُركَّب خلال 12341ms — الشرط الذي انتهت مهلته: شرائط الزلزال..." and the negative control asserts that it
 did. An inline-style plant does not bite: React rewrites the style attribute on every render.
+
+## Silhouette gate: non-blocking until the pose gate exists (2026-12-06, decision by main)
+The silhouette p10 is not repeatable: on one unchanged build it read 2.81 (red), then 3.19 (green), then 3.14 and 3.39
+from two captures of one page. A gate that cannot certify a build in either direction cannot block a deploy. So as of
+this commit the silhouette result is printed on every run with its pose caveat and does NOT fail the run, and
+`SILHOUETTE_BLOCKING=1` restores the old behaviour.
+Everything else in the labels gate still blocks: ink coverage, tap targets, label reach, text-against-fill. Contrast,
+check:sim, the journey walk and the unit suites are untouched and still block. Deploy goes out only when all of those
+are green, with the silhouette number printed next to them.
+This is not permission to ignore the edge. The only reason it is safe tonight is that these commits touch no canvas
+edge: a glossary listener, a worksheet button label and two component strings. The live site already carries that same
+borderline edge, so the deploy does not worsen what the gate measures; it just does not fix it, and nothing has been
+claimed to the user about it.
+Exception, in the same terms: if a change touches the plates page or the canvas edge, the silhouette result must be
+examined by hand and stated against worst-of-four before that deploy, blocking or not.
+The gate goes back to blocking once the worst-of-four pose gate exists and has been stable across several runs.

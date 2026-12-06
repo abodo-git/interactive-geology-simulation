@@ -47,12 +47,39 @@ jobs:
         with:
           path: dist
 
+  gates:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Chrome
+        run: google-chrome --version || google-chrome-stable --version
+
+      # بوّابات النموذج والرسم: أشعّة، أرقام، تجاوز، مختبر، تركيز، وصولية.
+      # كانت تعمل عندي فقط ولم تكن في CI إطلاقًا، فلم تحمِ شيئًا.
+      - name: Model gates
+        run: npm run verify:code
+
+      - name: Render gates
+        run: npm run verify:render
+
   deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, gates]
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

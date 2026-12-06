@@ -6,7 +6,13 @@ import { spawn, execFileSync } from "node:child_process";
 const PORT_WEB = 4300 + Math.floor(Math.random() * 400);
 const BASE = process.env.A11Y_BASE || `http://127.0.0.1:${PORT_WEB}/`;
 const PORT = 9360;
-const ROUTES = ["layers", "volcano", "quake", "plates", "waves", "rock", "time"];
+const ALL_ROUTES = ["layers", "volcano", "quake", "plates", "waves", "rock", "time"];
+// يمكن تشغيل جزء من المسارات: node scripts/check-a11y-viz.mjs layers quake
+const ROUTES = process.argv.slice(2).length ? process.argv.slice(2) : ALL_ROUTES;
+const t0 = Date.now();
+// إن قُتل الفحص قبل أن ينتهي فهو لم ينجح: نصرّح بالفشل بدل أن يمرّ بصمت
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.error(`\n✗ قُتل الفحص بـ${sig} قبل أن يكمل — لا يُعدّ ناجحًا`); process.exit(1); });
+
 
 let server = null;
 if (!process.env.A11Y_BASE) server = spawn("npx", ["vite", "preview", "--port", String(PORT_WEB), "--strictPort"], { stdio: "ignore" });
@@ -66,4 +72,6 @@ for (const route of ROUTES) {
 ws.close();
 proc.kill("SIGKILL");
 if (failures) { console.error(`\n✗ ${failures} من ${ROUTES.length} معامل ناقص الاسم أو الوصف أو المنطقة الحيّة`); process.exit(1); }
-console.log(`\n✓ ${ROUTES.length} معامل: لكل مشهد اسم ووصف، ولا قماش مكشوف، ولكل نتيجة منطقة حيّة`);
+console.log(`\n✓ ${ROUTES.length} معامل: لكل مشهد اسم ووصف، ولا قماش مكشوف، ولكل نتيجة منطقة حيّة (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+// الخروج الصريح: عملية Chrome المعلّقة تُبقي حلقة الأحداث حيّة، فيُقتل الفحص بعد طباعة نجاحه
+process.exit(0);

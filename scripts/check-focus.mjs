@@ -12,6 +12,9 @@ const PORT = 9358;
 const ALL = ["layers", "volcano", "quake", "plates", "waves", "rock", "time"];
 const ROUTES = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const MAX_STOPS = 80;
+// إن قُتل الفحص قبل أن ينتهي فهو لم ينجح: نصرّح بالفشل بدل أن يمرّ بصمت
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.error(`\n✗ قُتل الفحص بـ${sig} قبل أن يكمل — لا يُعدّ ناجحًا`); process.exit(1); });
+
 
 let server = null;
 if (!process.env.FOCUS_BASE) server = spawn("npx", ["vite", "preview", "--port", String(PORT_WEB), "--strictPort"], { stdio: "ignore" });
@@ -138,3 +141,5 @@ proc.kill("SIGKILL");
 stopServer();
 if (failures) { console.error(`\n✗ ${failures} من ${ROUTES.length} معامل فيها عنصر بلا مؤشر تركيز أو لا يُبلغ بالـTab`); process.exit(1); }
 console.log(`\n✓ ${ROUTES.length} معامل: كل عنصر قابل للتركيز يُبلغ بالـTab وله مؤشر`);
+// الخروج الصريح: بلا هذا يبقى المقبس مفتوحًا فيُقتل الفحص بعد أن يقول إنه نجح
+process.exit(0);

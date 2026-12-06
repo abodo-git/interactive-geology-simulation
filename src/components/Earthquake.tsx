@@ -825,7 +825,6 @@ export default function Earthquake() {
           for (let x = 0; x < W; x += 20) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
           for (let y = 0; y < H; y += 15) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
           const cols = ["#38bdf8", "#fbbf24", "#ef4444"];
-          const names = ["X", "Y", "Z"];
           seismoData.forEach((ch, ci) => {
             const cy = (H / 3) * ci + H / 6;
             g.strokeStyle = cols[ci];
@@ -837,9 +836,6 @@ export default function Earthquake() {
               if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
             });
             g.stroke();
-            g.fillStyle = cols[ci];
-            g.font = "bold 9px Tajawal";
-            g.fillText(names[ci], 4, cy - H / 6 + 11);
           });
         }
       }
@@ -969,10 +965,10 @@ export default function Earthquake() {
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="relative flex size-2.5">
-                  <span className={`absolute inline-flex h-full w-full rounded-full ${active ? "bg-red-500" : "bg-emerald-500"} opacity-60`} style={{ animation: "pingRing 1.6s infinite" }} />
-                  <span className={`relative inline-flex size-2.5 rounded-full ${active ? "bg-red-500" : "bg-emerald-500"}`} />
+                  {active && <span className="absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-60" style={{ animation: "pingRing 1.6s infinite" }} />}
+                  <span className={`relative inline-flex size-2.5 rounded-full ${active ? "bg-red-500" : "bg-slate-500"}`} />
                 </span>
-                <span className="text-[13px] font-black text-slate-200">راسم الموجات السيزمي — تسجيل مباشر</span>
+                <span className="text-[13px] font-black text-slate-200">{active ? "راسم الموجات السيزمي — تسجيل مباشر" : "راسم الموجات السيزمي — بانتظار هزة"}</span>
               </div>
               <div className="flex gap-2 text-[13px] font-bold text-slate-400">
                 <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-sky-400" />P/X</span>
@@ -980,7 +976,10 @@ export default function Earthquake() {
                 <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-red-400" />سطحي/Z</span>
               </div>
             </div>
-            <canvas ref={seismoRef} width={380} height={120} className="w-full rounded-lg border border-white/[0.08]" />
+            <div className="relative">
+              <canvas ref={seismoRef} width={380} height={120} className="w-full rounded-lg border border-white/[0.08]" aria-hidden="true" />
+              {!active && <p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[13px] font-bold text-slate-400">لا إشارة بعد — شغّل الزلزال ليبدأ التسجيل</p>}
+            </div>
           </div>
         </div>
 

@@ -192,7 +192,7 @@ export default function RockCycle() {
                 <div className="mx-4 border-s border-slate-600 ps-3 pt-2 space-y-2">
                   {EDGES.filter((e) => e.from === id).map((e, i) => <button key={i} disabled={current !== id} onClick={() => apply(e)}
                     data-drawing-label="process" className="flex w-full flex-wrap items-center justify-between gap-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-[13px] font-bold text-slate-200 disabled:cursor-default disabled:text-slate-400">
-                    <span>{e.process}</span><span style={{ color: ROCKS[e.to].color }}>{e.to === (["igneous", "sedimentary", "metamorphic", "magma"] as RockId[])[ni] && ni < 3 ? "↓" : `↻ إلى ${ROCKS[e.to].name}`}</span>
+                    <span>{e.process}</span>{e.to !== (["igneous", "sedimentary", "metamorphic", "magma"] as RockId[])[ni] && <span style={{ color: ROCKS[e.to].color }}>↻ إلى {ROCKS[e.to].name}</span>}
                   </button>)}
                   {ni < 3 && <div aria-hidden="true" className="text-center text-slate-400">↓</div>}
                 </div>

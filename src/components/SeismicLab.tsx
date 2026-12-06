@@ -105,6 +105,7 @@ export default function SeismicLab() {
           <div className="glass overflow-hidden rounded-2xl border border-white/[0.08] p-2">
             <p role="status" aria-live="polite" className="sr-only">{solved ? "حُدد موقع البؤرة بتقاطع دوائر المحطات الثلاث" : "لم يُحدد موقع البؤرة بعد: حرّك المحطات حتى تتقاطع الدوائر"}</p>
             <p id="seis-desc" className="sr-only">خريطة عليها ثلاث محطات رصد، حول كل محطة دائرة نصف قطرها مسافة وصول الموجة الزلزالية. تقاطع الدوائر الثلاث يحدد موقع البؤرة.</p>
+            <p className="mb-1 px-1 text-[15px] font-bold text-slate-400">حرّك نصف قطر كل محطة من البطاقات أدناه حتى تتقاطع الدوائر الثلاث في نقطة واحدة — تلك النقطة هي البؤرة.</p>
             <div className="relative" style={{ aspectRatio: "5 / 4", direction: "ltr" }}>
             <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl" role="img" aria-label="خريطة محطات الرصد ودوائر المسافة" aria-describedby="seis-desc">
               <image href={regionMap} x="0" y="0" width={W} height={H} />

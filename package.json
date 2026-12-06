@@ -30,7 +30,8 @@
     "check:contrast:wide:2": "node scripts/check-contrast.mjs --wide --shard 2",
     "check:text-layout:2": "node scripts/check-text-layout.mjs --shard 2",
     "check:sim": "node scripts/check-sim.mjs --shard 1",
-    "check:sim:2": "node scripts/check-sim.mjs --shard 2"
+    "check:sim:2": "node scripts/check-sim.mjs --shard 2",
+    "report:quiz-terms": "node scripts/report-quiz-terms.mjs"
   },
   "dependencies": {
     "@types/three": "^0.186.0",

@@ -11,8 +11,9 @@
     "check:data": "node scripts/check-data.mjs",
     "check:model": "node scripts/check-model.mjs",
     "check:print": "node scripts/check-print.mjs",
+    "check:numerals": "node scripts/check-numerals.mjs",
     "check:dist": "node scripts/check-dist.mjs",
-    "verify": "npm run typecheck && npm run check:data && npm run check:model && npm run build && npm run check:dist"
+    "verify": "npm run typecheck && npm run check:data && npm run check:model && npm run build && npm run check:dist && npm run check:numerals"
   },
   "dependencies": {
     "@types/three": "^0.186.0",

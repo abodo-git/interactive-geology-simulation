@@ -172,7 +172,7 @@ export default function Volcano() {
   const volume = VEI_VOLUME[Math.min(8, vei)];
   const sup = (n: number) => String(n).replace(/[0-9]/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]);
   // الحجم بالكيلومتر المكعّب بأرقام عادية: الأسس المرتفعة تنكسر في RTL ويفقد الخط رموزها
-  const km3 = (m: number) => (m / 1e9).toLocaleString("ar-EG", { maximumFractionDigits: 5 });
+  const km3 = (m: number) => (m / 1e9).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 5 });
   const volKm = `${km3(volume.lo)} – ${km3(volume.hi)} كم³`;
 
   useEffect(() => { refsRef.current = { silica, gas, erupting }; simState.volcano = { silica, gas, erupting, style }; }, [silica, gas, erupting, style]);

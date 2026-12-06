@@ -67,9 +67,9 @@ const check = async (label, expectDiffer) => {
     if (!nums.includes(total)) fail(`${label}: الحكم لا يذكر مجموع المحطات (${total})`);
     if (!nums.includes(first)) fail(`${label}: الحكم لا يذكر أول محطة مختلفة (${first}). النص: ${verdict}`);
     if (!ask.includes("مختلفان")) fail(`${label}: جملة المحطة 157 لا تقول إنهما مختلفان. النص: ${ask}`);
-    if (!ask.includes(String(n))) fail(`${label}: جملة المحطة 157 لا تذكر عدد المحطات المختلفة (${n})`);
+
   } else {
-    if (!nums.includes(total)) fail(`${label}: جملة الاتفاق لا تذكر مجموع المحطات (${total}). النص: ${verdict}`);
+    if (!nums.includes(total)) fail(`${label}: الحكم لا يذكر مجموع المحطات (${total}). النص: ${verdict}`);
     if (!ask.includes("متفقان")) fail(`${label}: جملة المحطة 157 لا تقول إنهما متفقان. النص: ${ask}`);
   }
   return { n, total, first, verdict };

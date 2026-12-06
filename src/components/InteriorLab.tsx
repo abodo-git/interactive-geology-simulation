@@ -38,7 +38,7 @@ export default function InteriorLab() {
   const truthKey = keyOf(arrivesAt(record, ASK));
 
   // الهندسة: نصف قطر الشكل 132 بكسل، الزاوية 0 عند القطب، والمسافة الزلزالية تقيس الزاوية من المصدر
-  const SZ = 300, C = SZ / 2, R = 132;
+  const SZ = 320, C = SZ / 2, R = 126;
   const pt = (deg: number, rKm: number, side = 1) => {
     const a = (deg * Math.PI) / 180;
     const r = (rKm / 6368) * R;
@@ -74,8 +74,8 @@ export default function InteriorLab() {
       return {
         tone: "bad" as const,
         text: solid
-          ? `باطنك يمرّر موجات S إلى المحطة على بُعد ${ASK}°، والسجل لا يسجّل لها أثراً هناك. النواة الخارجية سائلة في الواقع، وموجات القص لا تعبر السائل، فباطنك لا يطابق ما رصدته المحطات: الحلقتان تختلفان عند ${clashes.length} من ${stations.length} محطات، أولها ${clashes[0]}°.`
-          : `باطنك لا يطابق السجل عند ${ASK}°: باطنك يعطي ${labelOf(modelKey)} والسجل يعطي ${labelOf(truthKey)}.`,
+          ? `توقّعت ${labelOf(pred)} عند ${ASK}°، والسجل يعطي ${labelOf(truthKey)}. وبشكل منفصل، باطنك لا يفسّر هذا السجل: النواة الخارجية سائلة في الواقع، وموجات القص لا تعبر السائل، فباطنك يمرّر S حيث لم تُسجَّل. الحلقتان تختلفان عند ${clashes.length} من ${stations.length} محطات، أولها ${clashes[0]}°.`
+          : `توقّعت ${labelOf(pred)} عند ${ASK}°، والسجل يعطي ${labelOf(truthKey)}. وبشكل منفصل، باطنك لا يطابق السجل: يعطي ${labelOf(modelKey)}. الحلقتان تختلفان عند ${clashes.length} من ${stations.length} محطات، أولها ${clashes[0]}°.`,
       };
     }
     if (pred !== modelKey)
@@ -139,6 +139,19 @@ export default function InteriorLab() {
               </g>
             ))}
             <circle cx={C} cy={C - R} r={3} fill="#fbbf24" stroke="#0b1220" strokeWidth={1} />
+            {(() => {
+              const a = (ASK * Math.PI) / 180;
+              const r1 = R * 1.16, r2 = R * 1.30;
+              const x1 = C + r1 * Math.sin(a), y1 = C - r1 * Math.cos(a);
+              const x2 = C + r2 * Math.sin(a), y2 = C - r2 * Math.cos(a);
+              return (
+                <g>
+                  <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#e2e8f0" strokeWidth={1} strokeOpacity={0.8} />
+                  <circle cx={C + R * 1.06 * Math.sin(a)} cy={C - R * 1.06 * Math.cos(a)} r={7} fill="none" stroke="#e2e8f0" strokeWidth={1.6} />
+                  <text x={x2} y={y2 + 4} fill="#e2e8f0" fontSize={10} fontWeight={800} textAnchor="middle">157°</text>
+                </g>
+              );
+            })()}
             {stations.map(({ d, model: k, record: kt }) => {
               return [1, -1].map((side) => {
                 const [sx, sy] = pt(d, 6368, side * 1.06);
@@ -158,9 +171,7 @@ export default function InteriorLab() {
             <span className="font-bold" style={{ color: colorOf(modelKey) }}>{labelOf(modelKey)}</span>
             {" — "}والسجل يعطي{" "}
             <span className="font-bold" style={{ color: colorOf(truthKey) }}>{labelOf(truthKey)}</span>
-            {modelKey === truthKey
-              ? ` (متفقان؛ والمحطات ${stations.length} كلها متفقة)`
-              : ` (مختلفان؛ والحلقتان تختلفان عند ${stations.filter((x) => x.model !== x.record).length} من ${stations.length} محطات)`}
+            {modelKey === truthKey ? " (متفقان)" : " (مختلفان)"}
           </p>
           <div className="flex flex-wrap items-center justify-start gap-x-3 gap-y-1 text-[11px] font-bold text-slate-400">
             <span>الحلقة الداخلية: باطنك</span>

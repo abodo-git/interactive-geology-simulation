@@ -213,6 +213,10 @@ canvas { display: block; }
   .lab-stage { min-height: 0 !important; overflow: visible !important; border: 0 !important; background: #fff !important; }
   .lab-stage > .absolute { position: static !important; width: auto !important; max-width: none !important; max-height: none !important; overflow: visible !important; margin: 0 0 8px 0 !important; }
 
+  /* البطل على الورق: صورة داكنة تحت نص أسود = نص غير مقروء، فنُخفي الصورة والحجاب ونُبيّض الخلفية */
+  .hero { background: #fff !important; border: 1px solid #d4d4d4 !important; }
+  .hero picture, .hero .hero-veil { display: none !important; }
+
   /* ورقة العمل: هي وحدها ما يُطبع */
   body.ws-open #root { display: none !important; }
   body.ws-open .worksheet { position: static !important; inset: auto !important; overflow: visible !important; background: #fff !important; }

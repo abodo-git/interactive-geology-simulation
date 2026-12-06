@@ -20,14 +20,14 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
   return (
     <div className="anim-page h-full overflow-y-auto">
       {/* البطل */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/[0.08]" style={{ minHeight: 420 }}>
+      <div className="hero relative overflow-hidden rounded-3xl border border-white/[0.08]" style={{ minHeight: 420 }}>
         <picture>
           <source type="image/avif" srcSet={`./hero-800.avif 800w, ./hero-1600.avif 1600w`} sizes="100vw" />
           <source type="image/webp" srcSet={`./hero-800.webp 800w, ./hero-1600.webp 1600w`} sizes="100vw" />
           <img src="./hero-fallback.jpg" alt="ثوران بركاني" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         </picture>
-        <div className="absolute inset-0" style={{ background: "rgba(8,9,13,0.52)" }} />
-        <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse 90% 70% at 50% 110%, rgba(249,115,22,0.22), transparent 60%)" }} />
+        <div className="hero-veil absolute inset-0" style={{ background: "rgba(8,9,13,0.52)" }} />
+        <div className="hero-veil absolute inset-0" style={{ background: "radial-gradient(ellipse 90% 70% at 50% 110%, rgba(249,115,22,0.22), transparent 60%)" }} />
         <div className="relative z-10 flex min-h-[420px] flex-col items-center justify-center px-6 py-14 text-center">
           <div className="anim-fade-up mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/40 px-4 py-1.5 text-[12px] font-bold text-orange-200 backdrop-blur-md">
             <Sparkles className="size-3.5 text-ember" /> منصة علوم الأرض التفاعلية — نسخة ثلاثية الأبعاد

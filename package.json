@@ -12,7 +12,7 @@
     "check:model": "node scripts/check-model.mjs",
     "check:print": "node scripts/check-print.mjs",
     "check:numerals": "node scripts/check-numerals.mjs",
-    "check:dist": "node scripts/check-dist.mjs",
+    "check:dist": "node scripts/check-dist.mjs && node scripts/check-copy.mjs",
     "verify": "npm run verify:code && npm run verify:render",
     "check:overflow": "node scripts/check-overflow.mjs",
     "check:focus": "node scripts/check-focus.mjs",
@@ -24,7 +24,8 @@
     "check:text-layout": "node scripts/check-text-layout.mjs",
     "check:stage": "node scripts/check-stage.mjs",
     "check:rays": "node scripts/check-rays.mjs",
-    "check:lab": "node scripts/check-lab-verdict.mjs"
+    "check:lab": "node scripts/check-lab-verdict.mjs",
+    "check:copy": "node scripts/check-copy.mjs"
   },
   "dependencies": {
     "@types/three": "^0.186.0",

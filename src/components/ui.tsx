@@ -25,7 +25,9 @@ export function SliderRow({ label, value, display, min, max, step, onChange, ton
 }) {
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between text-[13px]">
+      {/* القيمة بجوار ما تقيسه: على شاشة ضيّقة يفصل بينهما المنزلق كامل العرض
+          فيُقرأ الرقم وحده بلا اسمه، ويُظنّ أنه مقياس آخر. */}
+      <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px]">
         <span className="font-bold text-slate-300">{label}</span>
         <span className="scene-tag text-ember">{display}</span>
       </div>

@@ -825,6 +825,14 @@ export default function Earthquake() {
           for (let x = 0; x < W; x += 20) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
           for (let y = 0; y < H; y += 15) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
           const cols = ["#38bdf8", "#fbbf24", "#ef4444"];
+          // خط أساس ممتد على عرض الرسم لكل قناة: بدونه تُقرأ المقاطع القصيرة
+          // الأولى كآثار توقّفت لا كمحاور تنتظر إشارة.
+          cols.forEach((c, ci) => {
+            const cy = (H / 3) * ci + H / 6;
+            g.strokeStyle = c; g.globalAlpha = 0.35; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(0, cy); g.lineTo(W, cy); g.stroke();
+            g.globalAlpha = 1;
+          });
           seismoData.forEach((ch, ci) => {
             const cy = (H / 3) * ci + H / 6;
             g.strokeStyle = cols[ci];
@@ -971,9 +979,9 @@ export default function Earthquake() {
                 <span className="text-[13px] font-black text-slate-200">{active ? "راسم الموجات السيزمي — تسجيل مباشر" : "راسم الموجات السيزمي — بانتظار هزة"}</span>
               </div>
               <div className="flex gap-2 text-[13px] font-bold text-slate-400">
-                <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-sky-400" />P/X</span>
-                <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-amber-400" />S/Y</span>
-                <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-red-400" />سطحي/Z</span>
+                <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-sky-400" />X شرقي-غربي</span>
+                <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-amber-400" />Y شمالي-جنوبي</span>
+                <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-red-400" />Z رأسي</span>
               </div>
             </div>
             <div className="relative">

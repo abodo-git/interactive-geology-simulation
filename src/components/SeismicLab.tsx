@@ -105,7 +105,6 @@ export default function SeismicLab() {
           <div className="glass overflow-hidden rounded-2xl border border-white/[0.08] p-2">
             <p role="status" aria-live="polite" className="sr-only">{solved ? "حُدد موقع البؤرة بتقاطع دوائر المحطات الثلاث" : "لم يُحدد موقع البؤرة بعد: حرّك المحطات حتى تتقاطع الدوائر"}</p>
             <p id="seis-desc" className="sr-only">خريطة عليها ثلاث محطات رصد، حول كل محطة دائرة نصف قطرها مسافة وصول الموجة الزلزالية. تقاطع الدوائر الثلاث يحدد موقع البؤرة.</p>
-            <p className="mb-1 px-1 text-[15px] font-bold text-slate-400">حرّك نصف قطر كل محطة من البطاقات أدناه حتى تتقاطع الدوائر الثلاث في نقطة واحدة — تلك النقطة هي البؤرة.</p>
             <div className="relative" style={{ aspectRatio: "5 / 4", direction: "ltr" }}>
             <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl" role="img" aria-label="خريطة محطات الرصد ودوائر المسافة" aria-describedby="seis-desc">
               <image href={regionMap} x="0" y="0" width={W} height={H} />
@@ -129,6 +128,7 @@ export default function SeismicLab() {
             </svg>
             {STATIONS.map((s) => <span key={s.id} data-drawing-label="station" className="absolute whitespace-nowrap rounded bg-slate-950/85 px-1 text-[12px] font-bold text-slate-200" style={{ left: `${px(s.lon) / W * 100}%`, top: `${py(s.lat) / H * 100}%`, transform: "translate(8px, -50%)", direction: "rtl" }}>{s.name}</span>)}
             {solved && <span data-drawing-label="epicenter" className="absolute whitespace-nowrap rounded bg-slate-950/85 px-1 text-[12px] font-bold text-orange-300" style={{ left: `${px(epi.lon) / W * 100}%`, top: `${py(epi.lat) / H * 100}%`, transform: "translate(8px, -100%)", direction: "rtl" }}>البؤرة</span>}
+              <p className="pointer-events-none absolute inset-x-1 bottom-1 rounded-lg bg-slate-950/85 px-2 py-1 text-center text-[13px] font-bold text-slate-200">حرّك نصف قطر كل محطة حتى تتقاطع الدوائر الثلاث</p>
             </div>
           </div>
 

@@ -454,3 +454,24 @@ Recording the print after the padding cut produced `1d06f52e0c0e9b39`, and a cle
 under `dist`, so a leftover `Plates-*.js` from an experiment changes it. A print taken on a dirty `dist` is not a property
 of the source. Always `rm -rf dist` before the build whose print is recorded, and re-measure the three contrast stages on
 that print. Done here: `1d4e423a33dd9283`, 15 of 15 routes clean at 360x780, 4 of 4 in each wide shard.
+
+## E cannot be measured by this gate, and the silhouette item closes at 2.72
+
+The geometric classifier changed nothing about the numbers, which is the check that it is a classifier and not a filter:
+with it in place, the four poses read 0° 3.59 · 90° 3.64 · 180° 2.72 · 270° 6.60, exactly as before, with 0 suspicious
+samples on every label.
+
+E (dark casing 10 units under a light stroke) could not be measured at all, and not because of contrast. The truncation
+gate finds a pill's border by its colour: `edges()` looks for orange pixels along the border path. A light stroke has none,
+so all six labels read 0 percent edge coverage, the gate went red with eight failures, and its own healthy witness read
+0 percent — "the instrument cannot see a whole pill, so its verdict on the others is void". That is the same colour-proxy
+defect the silhouette sampler had, in the gate that blocks deploys.
+
+So E is unmeasured, not failed, and measuring it would mean making the truncation detector positional as well. That is a
+change to a blocking gate and it needs its own validation (and its own plant) rather than being done at one in the morning
+to settle a decorative number.
+
+Per the fallback fixed before measuring, the silhouette item closes at 2.72 at 180 degrees: two-tone is the strongest
+construction available for a mid-tone ground, the label's legibility comes from text at 15.03, and one ground at one pose
+out of four is not a defect worth more of the night. The gate keeps printing the number as a diagnostic, with the fill
+number beside it, and stays non-blocking.

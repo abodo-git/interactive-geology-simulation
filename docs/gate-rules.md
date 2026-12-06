@@ -503,3 +503,17 @@ Three expectations were fixed in `scripts/label-ink-plant.py` before it was run,
 The old test was `orange(px)`, so the gate would have read 0 percent, and failed a healthy build, the moment the border colour changed; and it could not tell a missing border from a border it could not see. That is the false red and the false green in one line.
 
 `check:labels` on the new classifier: 106.1 s, green, one wide screen with full ink coverage and two narrow screens with no floating labels and a touch that names the plate. Truncated 0, every label's ink inside its own border, as before.
+
+## The walk now visits the four reading pages (2026-12-07)
+
+Same bar as the rest of the journey: from the press to the page text changing, 300 ms or less, and every control that claims an output has to produce it. Added to `scripts/journey-walk.mjs`, run at 1280x800 and 360x780:
+
+- glossary filter `الزلزال`: 76 cards to 8, 8 ms at 1280 and 20 ms at 360, and every remaining card carries the term
+- disasters kind filter `براكين`: 23 cards to 8, 17 ms at 1280 and 11 ms at 360, and every remaining name is a volcano from the app's own data
+- disasters map view: 13 ms at 1280 and 10 ms at 360, and the world map image is actually drawn
+- safety mode `البراكين والثوران`: 19 ms at 1280 and 7 ms at 360, the text changes (1394 to 1173 chars) and the chosen mode is marked
+- home search `الزلزال` from `#/home`: 55 ms at 1280 and 42 ms at 360, eight matching results, and the page it opens shows the term
+
+The negative control is `WALK_PAGE_PLANT=1`: the disasters case clicks `الكل` instead of `براكين`, the list stays at 23, and the walk fails with the finding named. A case that cannot fail is not a case.
+
+Two of my own mistakes are worth recording, because both looked like app defects for a minute: the chip's label carries its count (`براكين8`), so exact-text matching found nothing and clicked a nav button instead, and `innerText` on the cards carries direction marks that the data strings do not, so names compared unequal. Match on the prefix, and strip the invisible marks before comparing.

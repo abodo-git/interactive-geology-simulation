@@ -1,8 +1,13 @@
 // Journey walk: real clicks through the quiz and back. Thresholds are fixed before measuring:
 //   tap -> changed text: <= 300 ms; result survives leaving the page and coming back.
 // Output: per step the measured time and the before/after text, then a verdict per check.
+// Also walked: the glossary filter narrows to cards that carry the term, the disasters kind
+// filter narrows to one kind and the map view draws the world map, the safety mode switch
+// replaces the content and marks the chosen mode, and a home search opens a page that shows
+// the searched term. WALK_PAGE_PLANT=1 makes the disasters case click «الكل»: it must fail.
 import { spawn, execFileSync } from "node:child_process";
-import { quiz, earthLayers, glossary } from "../src/data/content.ts"; // the app's own question data: the walk never keeps a copy of the answers
+import { quiz, earthLayers, glossary, disasters } from "../src/data/content.ts";
+import { ALL, CAT } from "../src/data/copy.ts"; // the app's own question data: the walk never keeps a copy of the answers
 import { NAV } from "../src/nav.ts";
 const RIGHT = new Map(quiz.map((q) => [q.q, q.opts[q.a]]));
 if (RIGHT.size !== quiz.length) { console.error("✗ duplicate question text: the walk keys answers by it"); process.exit(1); }
@@ -10,7 +15,8 @@ const PORT_WEB = 5900 + Math.floor(Math.random() * 90), PORT = 9700 + Math.floor
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
 const LIMIT_MS = 300;
 const CLEAR_PLANT = process.env.WALK_CLEAR_PLANT === "1"; // proof: with the stored run cleared before Back the walk must fail
-const STALE_PLANT = process.env.WALK_STALE_PLANT === "1"; // proof: a leftover glossary search must fail the search case
+const STALE_PLANT = process.env.WALK_STALE_PLANT === "1";
+const PAGE_PLANT = process.env.WALK_PAGE_PLANT === "1"; // proof: the disasters filter case clicks «الكل» and must fail // proof: a leftover glossary search must fail the search case
 // المصطلح يُؤخذ من بيانات التطبيق، ويُشترط ألا يبدأ به اسم قسم حتى تكون نتيجة البحث الأولى مصطلحًا
 const TERM = glossary.map((g) => g.t).find((t) => !NAV.some((n) => n.label.startsWith(t))) ?? glossary[0].t;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -208,6 +214,83 @@ for (const c of simCases.filter((x) => !process.env.WALK_CASE || process.env.WAL
     const cards = await ev("document.querySelectorAll('article').length");
     lines.push(`${tag}: زيارة تالية — الحقل «${q2}» · ${cards} بطاقة (الكل ${all})`);
     if (q2 !== "" || cards !== all) failures.push(`${tag}: الموسوعة عادت مفلترة ببحث قديم («${q2}»، ${cards} من ${all})`);
+  }
+}
+// ── الموسوعة والكوارث والسلامة وبحث الرئيسية ────────────────────────────────
+// كل زرّ يدّعي مخرَجًا: الفلتر يُصفّي فعلًا، والخريطة تُرسم، ومفتاح السلامة يبدّل
+// المحتوى، وبحث الرئيسية يفتح صفحة تحمل الكلمة. والزمن من الضغط إلى تغيّر النص
+// ≤ 300ms كما في بقية الرحلة. لا يُقاس شيء على صفحة لم تُركَّب: كل حالة تنتظر
+// ظهور عنصرها وتُفشل نفسها إن لم يوجد.
+{
+  const tag = `${vw.w}`;
+  const pageText = `(document.querySelector('.anim-page')||document.querySelector('main')||document.body).innerText`;
+  // فعل يُقاس: يُسجَّل وقت البدء، ثم يُنتظر تغيّر القيمة المقروءة نفسها
+  const timed = async (act, read) => {
+    const before = await ev(read);
+    await ev(`window.__t0=performance.now();window.__chg=null;(function p(){ if((${read})!==${JSON.stringify(before)}){window.__chg=performance.now();return;} requestAnimationFrame(p)})()`);
+    const did = await ev(act);
+    if (did === false) return { before, after: before, ms: null, missing: true };
+    for (let i = 0; i < 40; i++) { await sleep(25); const c = await ev("window.__chg"); if (c) return { before, after: await ev(read), ms: Math.round(c - (await ev("window.__t0"))) }; }
+    return { before, after: await ev(read), ms: null };
+  };
+  const cards = `document.querySelectorAll('article').length`;
+  // علامات الاتجاه والمحاذاة غير المرئية تختلف بين innerText والمصدر: تُطبَّع قبل المقارنة
+  const norm = (t) => (t || "").replace(/[\u200b-\u200f\u202a-\u202e]/g, "").replace(/\s+/g, " ").trim();
+
+  // 1) الموسوعة: كتابة مصطلح تُصفّي البطاقات، وكل بطاقة باقية تحمل الكلمة
+  await send("Page.navigate", { url: BASE + "#/glossary" }); await sleep(2500);
+  const allCards2 = await ev(cards);
+  const g = await timed(`(()=>{const i=document.querySelector('input[placeholder*="ابحث عن مصطلح"]');if(!i)return false;const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,${JSON.stringify(TERM)});i.dispatchEvent(new Event('input',{bubbles:true}));return true})()`, cards);
+  const carries = await ev(`[...document.querySelectorAll('article')].every(a=>a.innerText.includes(${JSON.stringify(TERM)}))`);
+  lines.push(`${tag}: glossary filter «${TERM}» ${allCards2} -> ${g.after} cards in ${g.ms}ms, every card carries it: ${carries}`);
+  if (g.missing || g.ms === null || g.ms > LIMIT_MS) failures.push(`${tag}: glossary filter ${g.ms}ms (limit ${LIMIT_MS})`);
+  if (!(g.after > 0 && g.after < allCards2)) failures.push(`${tag}: glossary filter did not narrow the list (${allCards2} -> ${g.after})`);
+  if (!carries) failures.push(`${tag}: a visible glossary card does not carry the searched term`);
+
+  // 2) الكوارث: مفتاح النوع يُصفّي إلى نوع واحد، ومفتاح الخريطة يرسم خريطة العالم
+  await send("Page.navigate", { url: BASE + "#/history" }); await sleep(2500);
+  const names = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('article h3')].map(h=>h.innerText))`));
+  const volcanoNames = disasters.filter((d) => d.kind === "volcano").map((d) => d.name);
+  const h = await timed(`(()=>{const want=${JSON.stringify(CAT.volcano)};const plant=${PAGE_PLANT};const b=[...document.querySelectorAll('.anim-page button')].find(x=>{const t=x.innerText.replace(/[\u200b-\u200f\u202a-\u202e]/g,'').trim();return plant?t.startsWith(${JSON.stringify(ALL)}):t.startsWith(want)});if(!b)return false;b.click();return true})()`, `JSON.stringify([...document.querySelectorAll('article h3')].map(h=>h.innerText))`);
+  const shown = JSON.parse(h.after);
+  lines.push(`${tag}: history filter «${CAT.volcano}» ${names.length} -> ${shown.length} cards in ${h.ms}ms`);
+  if (h.missing || h.ms === null || h.ms > LIMIT_MS) failures.push(`${tag}: history kind filter ${h.ms}ms (limit ${LIMIT_MS})`);
+  if (!shown.length || !shown.every((n) => volcanoNames.some((v) => norm(v) === norm(n)))) failures.push(`${tag}: history filter shows non-volcano cards (${JSON.stringify(shown.slice(0, 3))})`);
+  const worldCount = `document.querySelectorAll('img[alt="خريطة العالم"]').length`;
+  const mv = await timed(`(()=>{const b=[...document.querySelectorAll('.anim-page button')].find(x=>/خريطة/.test(x.innerText));if(!b)return false;b.click();return true})()`, worldCount);
+  lines.push(`${tag}: history map view in ${mv.ms}ms, map image present: ${(await ev(worldCount)) > 0}`);
+  if (mv.missing || mv.ms === null || mv.ms > LIMIT_MS) failures.push(`${tag}: history map view ${mv.ms}ms (limit ${LIMIT_MS})`);
+  if (!((await ev(worldCount)) > 0)) failures.push(`${tag}: map view drew no world map`);
+
+  // 3) السلامة: مفتاح البراكين يبدّل المحتوى فعلًا، لا يلوّن الزرّ وحده
+  await send("Page.navigate", { url: BASE + "#/safety" }); await sleep(2500);
+  const before3 = await ev(pageText);
+  const sv = await timed(`(()=>{const b=[...document.querySelectorAll('.anim-page button')].find(x=>/البراكين والثوران/.test(x.innerText));if(!b)return false;b.click();return true})()`, pageText);
+  const after3 = await ev(pageText);
+  const onBtn = await ev(`[...document.querySelectorAll('.anim-page button')].filter(x=>/البراكين والثوران/.test(x.innerText)).some(b=>b.className.includes('on'))`);
+  lines.push(`${tag}: safety volcano mode in ${sv.ms}ms, text changed: ${after3 !== before3}, button marked on: ${onBtn}, ${before3.length} -> ${after3.length} chars`);
+  if (sv.missing || sv.ms === null || sv.ms > LIMIT_MS) failures.push(`${tag}: safety mode switch ${sv.ms}ms (limit ${LIMIT_MS})`);
+  if (after3 === before3) failures.push(`${tag}: safety mode switch changed nothing on the page`);
+  if (!onBtn) failures.push(`${tag}: safety mode switch did not mark the chosen mode`);
+
+  // 4) بحث الرئيسية: Ctrl+K من الرئيسية، كتابة مصطلح، أوّل نتيجة تفتح صفحة تحمله
+  await send("Page.navigate", { url: BASE + "#/home" }); await sleep(2500);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "k", modifiers: 2, code: "KeyK" });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "k", modifiers: 2, code: "KeyK" });
+  await sleep(600);
+  const box = await ev(`!!document.querySelector('[aria-label="نص البحث"]')`);
+  if (!box) failures.push(`${tag}: home search did not open with Ctrl+K`);
+  else {
+    await ev(`(()=>{const i=document.querySelector('[aria-label="نص البحث"]');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,${JSON.stringify(TERM)});i.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
+    await sleep(500);
+    const firstResult = await ev(`[...document.querySelectorAll('[role="dialog"] button')].filter(x=>x.innerText.includes(${JSON.stringify(TERM)})).length`);
+    const hs = await timed(`(()=>{const b=[...document.querySelectorAll('[role="dialog"] button')].find(x=>x.innerText.includes(${JSON.stringify(TERM)}));if(!b)return false;b.click();return true})()`, pageText);
+    const hash = await ev("location.hash");
+    const shows = await ev(`(${pageText}).includes(${JSON.stringify(TERM)})`);
+    lines.push(`${tag}: home search «${TERM}» -> ${hash} in ${hs.ms}ms, ${firstResult} matching results, page shows the term: ${shows}`);
+    if (!firstResult) failures.push(`${tag}: home search returned no result for «${TERM}»`);
+    if (hs.missing || hs.ms === null || hs.ms > LIMIT_MS) failures.push(`${tag}: home search open ${hs.ms}ms (limit ${LIMIT_MS})`);
+    if (!shows) failures.push(`${tag}: the page opened from home search does not show «${TERM}» (${hash})`);
   }
 }
 }

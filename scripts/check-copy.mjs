@@ -68,4 +68,67 @@ for (const f of targets) {
   }
 }
 if (hits) { console.error(`\n✗ ${hits} موضعًا فيه فتحة على راء: الراء تُقرأ زايًا فتُقرأ الكلمة كلمة أخرى`); process.exit(1); }
+
+// ── كلمة مكرّرة مرّتين متتاليتين في نصّ يُقرأ ────────────────────────────────
+// وُجدت هذه الفئة بالعين لا ببوّابة: عنوان بحث كان يُقرأ وفيه كلمة مرّتين،
+// ومرّ على كل فحص عندنا — الحجم والتباين والتغطية والسلوك — لأنها كلها تقيس
+// الرسم لا المعنى. هذا الفحص يقرأ المعنى بأضيق ما يمكن: كلمة متلوّة بمثلها.
+//
+// يُفحص النصّ الذي يُشحن (الحزمة المبنية)، لأن المعلّق لا يُرسم وما يُبنى هو ما
+// يُقرأ. والتكرار المقصود مسموح، لكنه يُعلَن هنا باسمه وبسببه — لا يمرّ صامتًا.
+const REPEAT_ALLOW = [
+  // [الكلمة, سبب التكرار المقصود]
+  ["لا", "«لا لا» تكرار مقصود للتأكيد في نبرة النصوص الإرشادية"],
+  ["اولي", "قائمة متوازية: «أسماك دروع، أولى البرمائيات، أولى الغابات» — كل عنصر يبدأ بـ«أولى» عن قصد"],
+];
+const ALLOWED_PAIRS = new Set(REPEAT_ALLOW.map(([w]) => w));
+const stripMark = (w) => w.replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+// الفصل لا يكسر الأرقام العشرية: «2.2» رقم واحد لا «2» و«2».
+const words = (str) => str.split(/\s+|[،؛؟!«»"'()\[\]{}·–—…]+|\.(?=\s|$)/).filter(Boolean);
+// «كارثة أو كارثة» تكرار يفصله حرف واحد، وليس متلاصقًا حرفيًا. يُقرأ بتلميح
+// قصير: كلمة غير وظيفية تعود خلال ثلاث كلمات. النثر الذي يذكر كلمة مرّتين
+// بفاصل أطول لا يُخفق — وإلا صار الفحص ضجيجًا يُطفأ.
+const STOP = new Set(["او", "و", "في", "من", "علي", "الي", "عن", "مع", "ثم", "قد", "ما", "لا"]);
+let repeats = 0;
+const scanned = [];
+for (const f of targets) {
+  const src = readFileSync(f, "utf8");
+  // النصوص الحرفية وحدها: تُستخرج من علامات التنصيص، ولا يُفحص شيفرة.
+  for (const m of src.matchAll(/"((?:[^"\\]|\\.){2,400})"/g)) {
+    const str = m[1];
+    if (!/[\u0600-\u06FF]/.test(str)) continue;
+    // النطاق: نصوص الواجهة القصيرة، لا الفقرات. فقرة تذكر «طبقة» مرّتين في
+    // جملتين مشروعتان؛ عنوان أو وسم فيه الكلمة مرّتين هو العيب. وتُستبعد
+    // القوالب البرمجية التي التقطها استخراج علامات التنصيص.
+    if (str.length > 60) continue;
+    if (/[${}=;`<>|]/.test(str)) continue;
+    scanned.push(str);
+    const ws = words(str).map(stripMark);
+    let flagged = false;
+    for (let i = 0; i < ws.length && !flagged; i++) {
+      if (ws[i].length < 2 || STOP.has(ws[i]) || ALLOWED_PAIRS.has(ws[i])) continue;
+      for (let j = i + 1; j < Math.min(ws.length, i + 3); j++) {
+        if (ws[j] === ws[i]) {
+          console.log(`✗ ${f}: «${str.slice(0, 90)}» — «${ws[i]}» مرّتين على مسافة ${j - i}`);
+          repeats++;
+          flagged = true;
+          break;
+        }
+      }
+    }
+  }
+}
+// نبات: نصّ مزروع بكلمة مكرّرة يجب أن يُخفق ويُسمّى.
+if (process.env.COPY_REPEAT_PLANT === "1") {
+  const planted = "قسم، مصطلح، كارثة أو كارثة";
+  const ws = words(planted).map(stripMark);
+  let hit = false;
+  for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < Math.min(ws.length, i + 3); j++) if (ws[i] === ws[j] && !STOP.has(ws[i])) hit = true;
+  console.log(`${hit ? "✗" : "?"} نبات التكرار: «${planted}» — التكرار ${hit ? "مقروء" : "لم يُقرأ"}`);
+  if (!hit) { console.error("✗ النبات لم يُقرأ: الفحص أعمى عن التكرار"); process.exit(1); }
+  repeats++;
+}
+if (repeats) { console.error(`\n✗ ${repeats} نصًّا فيه كلمة متكرّرة متتالية — يُقرأ خطأً أو يُقرأ مرّتين`); process.exit(1); }
+console.log(`✓ لا كلمة متكرّرة متتالية في ${scanned.length} نصًّا عربيًّا من ${targets.length} ملفًا مبنيًا`);
+
 console.log(`✓ لا فتحة على راء في ${targets.length} ملفًا مبنيًا: كل كلمة تُرسم كلمة`);

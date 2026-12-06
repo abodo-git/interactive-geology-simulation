@@ -86,13 +86,25 @@ export default function App() {
     const hash = window.location.hash;
     const query = pageFromHash() === page && hash.includes("?") ? hash.slice(hash.indexOf("?")) : "";
     const target = `#/${page}${query}`;
-    if (window.location.hash !== target) {
+    // رابط الورقة المباشر (#/worksheet/…) ليس صفحة: استبداله برابط الصفحة يمحو الرابط قبل أن ينسخه المعلم أو يعيد تحميله
+    const sheetLink = /^#\/worksheet\//i.test(hash);
+    if (!sheetLink && window.location.hash !== target) {
       window.history.replaceState(null, "", target);
     }
     const meta = NAV.find((n) => n.id === page);
     if (meta) document.title = meta.title;
     try { localStorage.setItem(LAST_PAGE_KEY, page); } catch { /* لا شيء */ }
   }, [page]);
+
+  // إغلاق الورقة يعيد الرابط إلى صفحة الوحدة، فلا يبقى الرابط يقول "ورقة" بعد إغلاقها
+  const closeSheet = () => {
+    const open = sheet;
+    setSheet(null);
+    if (open && /^#\/worksheet\//i.test(window.location.hash)) {
+      setPage(open.page);
+      window.history.replaceState(null, "", `#/${open.page}`);
+    }
+  };
 
   const go = (id: PageId) => {
     if (id === page) return;
@@ -258,7 +270,7 @@ export default function App() {
       )}
       {tour && <Tour go={go} onClose={() => setTour(false)} />}
       {search && <GlobalSearch go={go} onClose={() => setSearch(false)} />}
-      {sheet && <Worksheet module={sheet.page} withKey={sheet.withKey} onClose={() => setSheet(null)} />}
+      {sheet && <Worksheet module={sheet.page} withKey={sheet.withKey} onClose={closeSheet} />}
       {!focus && <AIExpert open={aiOpen} onOpenChange={setAiOpen} />}
     </div>
   );

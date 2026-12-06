@@ -475,3 +475,13 @@ Per the fallback fixed before measuring, the silhouette item closes at 2.72 at 1
 construction available for a mid-tone ground, the label's legibility comes from text at 15.03, and one ground at one pose
 out of four is not a defect worth more of the night. The gate keeps printing the number as a diagnostic, with the fill
 number beside it, and stays non-blocking.
+
+## check 5 — links and outputs (2026-12-07)
+
+Probe: headless Chrome over `vite preview` on the built `dist`. Two earlier probe runs were buggy and produced nothing usable: the sheet routes are not React pages (`pageFromHash` returns null for them), so an in-app `location.hash` change only works after the mount effect, and the first run typed into the wrong node. Both are recorded here because their "results" were not results.
+
+Found and fixed — **the direct worksheet link did not survive its own load.** `#/worksheet/quake` mounted the sheet, then the page-sync effect immediately rewrote the hash to `#/home`, because the sheet is not a page. A teacher who copied the address bar got the home page; a reload lost the sheet. The effect now skips the rewrite while the hash is a worksheet link, and closing the sheet returns the link to that sheet's module (`#/quake`), not to `#/home`.
+
+Measured after the fix (dist rebuilt): fresh load keeps `#/worksheet/quake` and the sheet is present; a reload of the same URL still shows it; `#/worksheet/quake/key` renders the teacher key (sheet text 3057 chars without the key, 4598 with it); the print button calls `window.print` exactly once; closing returns `#/quake` with the sheet gone.
+
+Search: typing `سيليكا` into `[aria-label="نص البحث"]` lists `مصطلح السيليكا SiO₂…` first. The earlier "empty-query default list" reading was the buggy probe, not the app.

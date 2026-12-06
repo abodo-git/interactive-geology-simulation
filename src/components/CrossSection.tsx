@@ -128,7 +128,7 @@ export default function CrossSection({
     <section className="anim-page rounded-2xl border border-white/[0.07] bg-[#05060a] p-3 md:p-4" aria-labelledby="xs-title">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="xs-title" className="font-display text-sm font-black text-white">مقطع الأرض بمقياسه الحقيقي</h2>
-        <p className="text-[11px] font-bold text-slate-400">
+        <p className="text-[15px] font-bold text-slate-400">
           مقطع كامل من السطح إلى المركز، والخمس طبقات بحدودها الحقيقية في العمق. القشرة وحدها مرسومة أعرض من الحقيقة كي تُرى، ورقمها عند شريطها.
           {Math.abs(interior.cmbDepth - 2891) > 10 || Math.abs(interior.icbDepth - 5150) > 10
             ? ` · وحدّا اللب كما ضبطتهما في المختبر: ${interior.cmbDepth} و${interior.icbDepth} كم`
@@ -147,7 +147,7 @@ export default function CrossSection({
           <line x1={CX - SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 40 : 24)} x2={CX + SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 40 : 24)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
           <line x1={CX - SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 36 : 20)} x2={CX - SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 44 : 28)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
           <line x1={CX + SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 36 : 20)} x2={CX + SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 44 : 28)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
-          <text x={CX + SCALE_BAR_UNITS / 2 + 10} y={CY + R_PX + (compact ? 43.6 : 27.6)} textAnchor="start" direction="ltr" className="fill-slate-300 text-[10.5px] font-bold" style={{ fontVariantNumeric: "tabular-nums" }}>{SCALE_BAR_KM} كم</text>
+          <text x={CX + SCALE_BAR_UNITS / 2 + 10} y={CY + R_PX + (compact ? 43.6 : 27.6)} textAnchor="start" direction="ltr" className={`fill-slate-300 font-bold ${compact ? "text-[15px]" : "text-[13px]"}`} style={{ fontVariantNumeric: "tabular-nums" }}>{SCALE_BAR_KM} كم</text>
         </g>
 
         {/* القشرة: سماكتها الحقيقية عند شريطها نفسه. التضخيم يخصّها وحدها،
@@ -157,7 +157,7 @@ export default function CrossSection({
           <g aria-hidden="true">
             <line x1={CX - R_PX * Math.cos(Math.PI / 4)} y1={CY + R_PX * Math.sin(Math.PI / 4)} x2={CX - R_PX * Math.cos(Math.PI / 4) - 34} y2={CY + R_PX * Math.sin(Math.PI / 4) + 26} stroke="#ffffff" strokeOpacity={0.3} strokeWidth={1} />
             <circle cx={CX - R_PX * Math.cos(Math.PI / 4)} cy={CY + R_PX * Math.sin(Math.PI / 4)} r={2.2} fill="#ffffff" fillOpacity={0.5} />
-            <text data-crust-note={true} x={CX - R_PX * Math.cos(Math.PI / 4) - 40} y={CY + R_PX * Math.sin(Math.PI / 4) + 29} textAnchor="start" direction="rtl" className="fill-slate-300 text-[10.5px] font-bold">
+            <text data-crust-note={true} x={CX - R_PX * Math.cos(Math.PI / 4) - 40} y={CY + R_PX * Math.sin(Math.PI / 4) + 29} textAnchor="start" direction="rtl" className="fill-slate-300 text-[13px] font-bold">
               القشرة {(crust ? crust.rOuter - crust.rInner : 35).toFixed(0)} كم، مرسومة {crustFactor.toFixed(1)} أضعافها
             </text>
           </g>
@@ -167,8 +167,8 @@ export default function CrossSection({
         <g aria-hidden="true" className={compact ? "hidden" : ""}>
           {/* الوحدة والاتجاه على المحور نفسه: أربعة أرقام بلا وحدة تُقرأ
               ارتفاعًا، والخطّ يقيس نصف قطر إلى الداخل من السطح. */}
-          <text x={CX + R_PX + 33} y={CY - R_PX - 12} textAnchor="start" direction="ltr" className="fill-slate-400 text-[11px] font-bold">العمق من السطح (كم)</text>
-          <text x={CX + R_PX + 33} y={CY + 26} textAnchor="start" direction="ltr" className="fill-slate-500 text-[11px] font-bold">المركز</text>
+          <text x={CX + R_PX + 33} y={CY - R_PX - 12} textAnchor="start" direction="ltr" className="fill-slate-400 text-[13px] font-bold">العمق من السطح (كم)</text>
+          <text x={CX + R_PX + 33} y={CY + 26} textAnchor="start" direction="ltr" className="fill-slate-500 text-[13px] font-bold">المركز</text>
           <line x1={CX + R_PX + 26} y1={CY - R_PX} x2={CX + R_PX + 26} y2={CY} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={1} />
           {ticks.map((d) => (
             <g key={d}>
@@ -177,7 +177,7 @@ export default function CrossSection({
                 x={CX + R_PX + 33}
                 y={depthY(d) + 3.2}
                 textAnchor="start"
-                className="fill-slate-400 text-[10px] font-bold"
+                className="fill-slate-400 text-[13px] font-bold"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
                 {String(d)}
@@ -197,10 +197,10 @@ export default function CrossSection({
             return (
               <g key={b.layer.id}>
                 <rect x={LEGEND_RIGHT} y={y - 9} width={9} height={9} rx={2} fill={b.layer.color} />
-                <text x={LEGEND_RIGHT - 14} y={y} textAnchor="start" direction="rtl" className="fill-slate-200 text-[12px] font-black">{b.layer.name}</text>
+                <text x={LEGEND_RIGHT - 14} y={y} textAnchor="start" direction="rtl" className="fill-slate-200 text-[13px] font-black">{b.layer.name}</text>
                 {/* المدى سطر مستقلّ باتجاه LTR: خلطه بنص عربي في سطر واحد
                     يعيد ترتيبه فيُقرأ «35–0» بدل «0–35» */}
-                <text data-row-depth={`${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`} x={LEGEND_RIGHT - 14} y={y + 13} textAnchor="start" direction="ltr" className="fill-slate-400 text-[10.5px] font-bold" style={{ fontVariantNumeric: "tabular-nums" }}>
+                <text data-row-depth={`${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`} x={LEGEND_RIGHT - 14} y={y + 13} textAnchor="start" direction="ltr" className="fill-slate-400 text-[13px] font-bold" style={{ fontVariantNumeric: "tabular-nums" }}>
                   {Math.round(R_KM - b.rOuter)}–{Math.round(R_KM - b.rInner)} كم
                 </text>
               </g>

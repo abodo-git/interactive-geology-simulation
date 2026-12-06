@@ -308,6 +308,52 @@ else if (vd.ink < 14) fail(`حبر الحكم ${vd.ink.toFixed(1)} بكسل عل
 else if (!vd.texts.length || Math.min(...vd.texts.map((t) => t.px)) < 11) fail(`وسم في شكل المحطات أصغر من 11 بكسل على 360: ${vd.texts.map((t) => `${t.t}=${t.px.toFixed(1)}`).join("، ") || "لا نصّ"}`);
 else ok(`الحكم بعد التشغيل على 360 داخل الشاشة (${Math.round(vd.top)}–${Math.round(vd.bottom)} من ${vd.vh})، وحبره ${vd.ink.toFixed(1)} بكسل، وأصغر وسم في شكل المحطات ${Math.min(...vd.texts.map((t) => t.px)).toFixed(1)} بكسل`);
 
+// ── 9) مسح أحجام النصّ: لا شيء تحت 12.5 بكسل إلا باستثناء مكتوب ─────────────
+// ثلاثة عناصر صغيرة وُجدت بالعين في جلسة واحدة (شرائح 9، وسم 10، حكم 12.5)،
+// وكل مرة قِسنا الواحد ومضينا. لا سبب للاعتقاد أن الرابع لن يأتي. المسح يقلب
+// الاتجاه: كل نصّ يُرسم يقاس، وما دونه يُكتب سببه في data-small-ok في الكود.
+// والمسح على ثلاثة عروض: حدّ مقيس على أضيق شاشة فقط يُكسر عند أوسعها.
+const textSweep = async (w, h) => {
+  await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });
+  await send("Page.navigate", { url: BASE + "#/layers" });
+  await sleep(4000);
+  return JSON.parse(await evaluate(`(() => {
+    const FLOOR = 11;        // أدنى حجم لأي وسم مقروء
+    const PROSE = 14.5;      // متن: فقرة طويلة تُقرأ لا تُمسح
+    const hiddenAncestor = (el) => { let e = el; while (e && e !== document.body) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return true; e = e.parentElement; } return false; };
+    const reasonFor = (el) => { let e = el; while (e && e !== document.body) { const r = e.getAttribute ? e.getAttribute('data-small-ok') : null; if (r) return r; e = e.parentElement; } return null; };
+    const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+    const bad = []; const allowed = new Set(); let n;
+    while ((n = walker.nextNode())) {
+      const t = n.textContent.trim(); if (!t) continue;
+      const el = n.parentElement;
+      if (hiddenAncestor(el)) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n);
+      const rs = [...rg.getClientRects()].filter((x) => x.width > 0);
+      if (!rs.length) continue;
+      const svg = el.closest('svg');
+      if (svg) {
+        const sr = svg.getBoundingClientRect();
+        const inside = rs.some((r) => r.right > sr.left + 0.5 && r.left < sr.right - 0.5 && r.bottom > sr.top + 0.5 && r.top < sr.bottom - 0.5);
+        if (!inside) continue;
+      }
+      const px = Math.max(...rs.map((x) => x.height));
+      const para = el.closest('p');
+      const isProse = para && (para.textContent || '').trim().length >= 60;
+      const floor = isProse ? PROSE : FLOOR;
+      if (px >= floor) continue;
+      const why = reasonFor(el);
+      if (why) allowed.add(why); else bad.push({ px: +px.toFixed(1), t: t.slice(0, 22), floor: floor });
+    }
+    return JSON.stringify({ bad: bad.slice(0, 8), badCount: bad.length, allowed: [...allowed] });
+  })()`));
+};
+for (const [sw, sh] of [[360, 780], [1120, 900], [1440, 900]]) {
+  const r = await textSweep(sw, sh);
+  if (r.badCount) fail(`مسح النصّ على ${sw}: ${r.badCount} نصًّا تحت حدّه بلا استثناء — ${r.bad.map((b) => `«${b.t}»=${b.px} (الحدّ ${b.floor})`).join("، ")}`);
+  else ok(`مسح النصّ على ${sw}: لا وسم تحت 11 بكسل ولا متن تحت 14.5، و${r.allowed.length} استثناء موثّق`);
+}
+
 // ── الخلاصة: كل ما فُحص، وكل ما أخفق ───────────────────────────────────────
 console.log(`\nفُحص ${checks.length + failures.length} شرطًا: ${checks.length} نجح، ${failures.length} أخفق.`);
 if (failures.length) {

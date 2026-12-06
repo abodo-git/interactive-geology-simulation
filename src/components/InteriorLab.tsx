@@ -107,7 +107,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
   return (
     <Panel className="mb-5">
       <h2 className="font-display text-lg font-black text-white">ابنِ الداخل ثم اختبره بالزلزال</h2>
-      <p className="mt-1.5 mb-3 text-[12.5px] leading-relaxed text-slate-400">
+      <p className="mt-1.5 mb-3 text-[15px] leading-relaxed text-slate-400">
         لم يرَ أحد باطن الأرض. كل ما نعرفه عنه جاء من زمن وصول الموجات إلى محطات على السطح. ابنِ باطناً، توقّع ما تسجّله محطة على بُعد {ASK}°، ثم شغّل الزلزال وقارن باطنك بالسجل.
       </p>
 
@@ -187,7 +187,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
               });
             })}
           </svg>
-          <p data-testid="lab-ask" className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-start text-[12px] leading-relaxed text-slate-300">
+          <p data-testid="lab-ask" className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-start text-[15px] leading-relaxed text-slate-300">
             عند المحطة <span dir="ltr" className="font-bold">157°</span>: باطنك يعطي{" "}
             <span className="font-bold" style={{ color: colorOf(modelKey) }}>{labelOf(modelKey)}</span>
             {" — "}والسجل يعطي{" "}
@@ -209,7 +209,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
           )}
           <div className="w-full rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2">
             <p className="mb-1 text-[12px] font-bold text-slate-300">ما الخطوط الرقيقة التي تعبر النطاق الظلي؟</p>
-            <p className="text-[12.5px] leading-relaxed text-slate-400">
+            <p className="text-[15px] leading-relaxed text-slate-400">
             الخطوط البنفسجية الرقيقة التي تعبر النطاق الظلي هي موجات P تعبر اللب الداخلي الصلب (PKIKP) وتصل متأخرة وضعيفة؛ وجودها لا يعني أن النطاق الظلي انتهى، لأن النطاق يُعرَّف بغياب الوصول المباشر القوي لا بغياب كل شيء.
             </p>
           </div>

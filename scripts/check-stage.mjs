@@ -71,6 +71,7 @@ const lumaOf = (cells) => median(cells.map((i) => luma(grid[i])));
 // عن الظهور لا عن المساواة ببقية الأشرطة
 const MIN_CELLS = { "inner-core": 4, crust: 4 };
 const minFor = (id) => MIN_CELLS[id] ?? 25;
+console.log("خلايا: " + [...cellsOf.entries()].map(([k, v]) => `${k}=${v.length}`).join(" · "));
 const bands = colors.map((c) => {
   const cells = cellsOf.get(c.id);
   if (cells.length < minFor(c.id)) fail(`طبقة «${c.id}» لا تُرى في الحالة الافتراضية: ${cells.length} خلية (المطلوب ≥ ${minFor(c.id)})`);
@@ -119,7 +120,7 @@ const SOFT = 0.15;
 if (median(surface.map((c) => c.luma)) < diagramL * SOFT) fail(`الأرض تكاد تختفي بجانب المخطط: ${median(surface.map((c) => c.luma)).toFixed(1)} مقابل ${diagramL.toFixed(1)}`);
 console.log(`✓ السطح يُقرأ كوكبًا: محيط ${oceanL.toFixed(0)} مقابل فضاء ${spaceL.toFixed(0)} · يابسة ${landL.toFixed(0)} مقابل محيط ${oceanL.toFixed(0)} · الأرض ${median(surface.map((c) => c.luma)).toFixed(0)} مقابل المخطط ${diagramL.toFixed(0)}`);
 
-const pal = colors.map((c) => ({ id: c.id, rgb: hex(c.color) }));
+const pal = colors.map((c) => ({ id: c.id, rgb: hex(c.color), name: c.name, depthKm: c.depthKm }));
 
 // 5) ألوان الأشرطة هي ألوان الأسطورة في غرفة التحكم
 const legend = await evaluate(`(() => JSON.stringify([...document.querySelectorAll('[data-legend-layer]')].map((s) => ({ id: s.getAttribute('data-legend-layer'), color: getComputedStyle(s).backgroundColor }))))()`);
@@ -133,6 +134,54 @@ for (const sw of swatches) {
   if (dist(rgb, own.rgb) > 2) fail(`لون «${sw.id}» في الأسطورة ${rgb.join(",")} وفي المشهد ${own.rgb.join(",")}`);
 }
 console.log(`✓ الأسطورة والمشهد يتفقان على ${swatches.length} ألوان`);
+
+// 5) المقياس: كل شريط يُرسم من حدوده الحقيقية في العمق، والقشرة وحدها تُضخّم
+const TRUE_KM = { "inner-core": 1220, "outer-core": 3480, "lower-mantle": 5711, "upper-mantle": 6336, crust: 6371 };
+const R_KM = 6371, R_U = 10;
+const shells = JSON.parse(await evaluate(`(() => { const el = document.querySelector('[data-radii]'); return el ? el.dataset.radii : '[]'; })()`));
+const discs = JSON.parse(await evaluate(`(() => { const el = document.querySelector('[data-discs]'); return el ? el.dataset.discs : '[]'; })()`));
+if (!shells.length) fail("لا أنصاف أقطار مبنية في الصفحة");
+const TOL = 0.006;
+for (const sh of shells) {
+  const want = (TRUE_KM[sh.id] / R_KM) * R_U;
+  if (Math.abs(sh.rOuter - want) > TOL * R_U) fail(`نصف قطر «${sh.id}» المبني ${sh.rOuter.toFixed(3)} والحقيقي ${want.toFixed(3)} (${TRUE_KM[sh.id]} كم)`);
+}
+const crustDisc = discs.find((d) => d.id === "crust");
+const others = discs.filter((d) => d.id !== "crust");
+if (!crustDisc) fail("لا قرص للقشرة");
+const crustShell = shells.find((s) => s.id === "crust");
+const extra = crustDisc.rOuter - crustShell.rOuter;
+if (extra <= 0.05) fail(`القشرة غير مكبَّرة في المقطع (زيادة ${extra.toFixed(3)}) — كانت ستختفي`);
+for (const d of others) {
+  const sh = shells.find((s) => s.id === d.id);
+  if (Math.abs(d.rOuter - sh.rOuter) > 0.001) fail(`«${d.id}» مكبَّرة في المقطع (${d.rOuter.toFixed(3)} مقابل ${sh.rOuter.toFixed(3)}) — التضخيم للقشرة وحدها`);
+}
+const crustFactor = extra / (crustShell.rOuter - crustShell.rInner);
+const printed = await evaluate(`(() => { const t = document.body.innerText; const m = t.match(/بسماكة ([0-9.]+)×/); return m ? m[1] : ""; })()`);
+if (!printed) fail("الصفحة لا تطبع معامل تضخيم القشرة");
+if (Math.abs(Number(printed) - crustFactor) > 0.3) fail(`المعامل المطبوع ${printed}× والمرسوم ${crustFactor.toFixed(1)}×`);
+console.log(`✓ المقياس: كل شريط عند حده الحقيقي، والقشرة وحدها مكبَّرة ${crustFactor.toFixed(1)}× (مطبوع ${printed}×)`);
+
+// 6) قراءة المرور: الطبقة تحت المؤشّر تُقرأ بلا نقر، ثم تختفي عند الخروج
+const HOVER = 3;
+for (const p of pal.slice(0, HOVER)) {
+  const px = data.bandPx?.[p.id];
+  if (!px) fail(`لا إحداثيات بكسلات لطبقة «${p.id}»`);
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: px[0], y: px[1], buttons: 0 });
+  await sleep(250);
+  const txt = await evaluate(`(() => { const el = document.querySelector('[data-testid="stage-hover"]'); return el ? el.textContent.replace(/\\s+/g, " ").trim() : ""; })()`);
+  if (!txt.includes(p.name)) fail(`المرور على «${p.name}» لا يعرض اسمها. المعروض: «${txt.slice(0, 80)}»`);
+  if (!txt.includes(p.depthKm)) fail(`المرور على «${p.name}» لا يعرض عمقها (${p.depthKm}). المعروض: «${txt.slice(0, 80)}»`);
+}
+console.log(`✓ قراءة المرور تعمل على ${HOVER} طبقات: الاسم والعمق يظهران تحت المؤشّر`);
+const away = data.rect ? [Math.round(data.rect.left + 8), Math.round(data.rect.top + 8)] : null;
+if (away) {
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: away[0], y: away[1], buttons: 0 });
+  await sleep(250);
+  const gone = await evaluate(`(() => { const el = document.querySelector('[data-testid="stage-hover"]'); return el ? el.textContent.trim().length : 0; })()`);
+  if (gone > 0) fail(`قراءة المرور باقية خارج الجسم: «${gone} حرفًا»`);
+  console.log("✓ القراءة تختفي عند الخروج من الجسم");
+}
 
 ws.close();
 proc.kill("SIGKILL");

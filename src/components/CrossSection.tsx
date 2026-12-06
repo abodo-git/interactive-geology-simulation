@@ -10,13 +10,13 @@ import type { Interior } from "./InteriorLab";
 const R_KM = 6371;
 const CRUST_EXTRA_KM = 191; // 0.3 من وحدة نصف القطر (10 وحدات = 6371 كم)
 const R_PX = 185;
-const CX = 820;
+const CX = 698;
 const CY = 235;
 const PX = R_PX / R_KM;
-const LEGEND_RIGHT = 524;
+const LEGEND_RIGHT = 402;
 const LEGEND_Y = 146;
 // نقطة على حافة القشرة عند 150°: أعلى يسار القرص، حيث يخرج الخط الدالّ
-const CRUST_ANCHOR: [number, number] = [CX - R_PX * 0.866, CY - R_PX * 0.5];
+const CRUST_ANCHOR: [number, number] = [CX - R_PX * Math.cos(Math.PI / 9), CY - R_PX * Math.sin(Math.PI / 9)];
 
 type Band = { layer: EarthLayer; rOuter: number; rInner: number; drawOuter: number; drawInner: number };
 
@@ -139,7 +139,7 @@ export default function CrossSection({
                 className="fill-slate-400 text-[10px] font-bold"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
-                {d === 6371 ? "6371 كم" : String(d)}
+                {String(d)}
               </text>
             </g>
           ))}
@@ -149,7 +149,7 @@ export default function CrossSection({
             يصل القشرة بصفها. aria-hidden: الأشرطة نفسها تحمل الاسم والعمق
             والحرارة والحالة، فالقارئ الصوتي يسمعها مرة واحدة لا مرتين. */}
         <g aria-hidden="true">
-          <line x1={CRUST_ANCHOR[0]} y1={CRUST_ANCHOR[1]} x2={LEGEND_RIGHT + 16} y2={LEGEND_Y - 3} stroke="#ffffff" strokeOpacity={0.3} strokeWidth={1} />
+          <line x1={CRUST_ANCHOR[0]} y1={CRUST_ANCHOR[1]} x2={LEGEND_RIGHT + 14} y2={LEGEND_Y - 3} stroke="#ffffff" strokeOpacity={0.3} strokeWidth={1} />
           <circle cx={CRUST_ANCHOR[0]} cy={CRUST_ANCHOR[1]} r={2.2} fill="#ffffff" fillOpacity={0.5} />
           {bands.map((b, i) => {
             const y = LEGEND_Y + i * 42;
@@ -160,7 +160,7 @@ export default function CrossSection({
                 {/* المدى سطر مستقلّ باتجاه LTR: خلطه بنص عربي في سطر واحد
                     يعيد ترتيبه فيُقرأ «35–0» بدل «0–35» */}
                 <text data-row-depth={`${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`} x={LEGEND_RIGHT - 14} y={y + 13} textAnchor="start" direction="ltr" className="fill-slate-400 text-[10.5px] font-bold" style={{ fontVariantNumeric: "tabular-nums" }}>
-                  {Math.round(R_KM - b.rOuter)}–{Math.round(R_KM - b.rInner)} km
+                  {Math.round(R_KM - b.rOuter)}–{Math.round(R_KM - b.rInner)} كم
                 </text>
               </g>
             );

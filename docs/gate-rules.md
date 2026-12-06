@@ -116,3 +116,26 @@ differ by 270k to 300k pixels across the whole canvas and the p10 on a 2px strok
 A case that needs a remount must leave through a real route, and it must assert that the unmount happened before it
 asserts the remount state. `#/` changes the hash without changing the page, so a case that "leaves" that way keeps the
 same mounted instance and measures component state while believing it measured a remount.
+
+## Silhouette history is not comparable (2026-12-06)
+The globe auto-rotates, so every silhouette number recorded before this date is one frame of a rotation, not a
+property of the build. No past value can be compared with any other, and no past movement on that gate can be read as
+an improvement or a regression: 2.81, 3.14, 3.19, 3.22, 3.31, 3.39 are poses, not builds.
+
+## Pose plan for the silhouette gate (decided 2026-12-06)
+- Four poses 90 degrees apart, one capture each. The verdict is the worst of the four: a gate that certifies a frozen
+  favourable azimuth is the same failure as a gate that passes with its subject removed, in a new shape.
+- A frozen pose is diagnostic only, printed alongside, never gated: it tells you whether a change came from the build
+  or from the camera.
+- Each capture asserts the pose that was set is the pose that was asked for. Drift is caught on the input, not by a
+  pixel diff on the output, so one capture per pose is enough.
+- The two-capture stability witness stays only for measurements not yet brought under a defined pose.
+- If four poses cost too much ink time, gate worst-of-four at one width and print the other; do not drop poses.
+
+## Simulator gate: readiness before measurement (2026-12-06)
+check-sim waited a fixed 4200 ms after navigation. When the sliders had not mounted, it read "no-slider", then measured
+NaN and failed the run for a slow load rather than a bad build (seen on a rerun of f798777: "quake: شريط مفقود" and
+"PGA المرسوم NaN"). It now waits for the named sliders, and a timeout fails with the condition that expired and how
+long it waited. Plant `SIM_READY_PLANT=1` hides range inputs behind an !important rule: the gate then fails with
+"الشرائط لم تُركَّب خلال 12341ms — الشرط الذي انتهت مهلته: شرائط الزلزال..." and the negative control asserts that it
+did. An inline-style plant does not bite: React rewrites the style attribute on every render.

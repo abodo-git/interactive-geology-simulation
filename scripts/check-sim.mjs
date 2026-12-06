@@ -109,6 +109,27 @@ const num = (s) => {
   return m ? Number(m[0]) : NaN;
 };
 const nums = (s) => (String(s || "").replace(/\u066B/g, ".").replace(/[\u066C,]/g, "").match(/\d+(?:\.\d+)?/g) || []).map(Number);
+// ── الجهوزية قبل القياس ──────────────────────────────────────────────────
+// كان الانتظار ثابتًا (4200ms): إن لم تكن الشرائط قد رُكّبت، تُقرأ "no-slider"
+// وتُقاس NaN، فيُفشل التشغيلَ تأخّرُ تحميل لا عيبٌ في البناء. الشرط الآن صريح
+// ومسمّى: يُنتظر حتى توجد الشرائط التي سيُقاس بها، ويُفشل الغيابُ برسالته هو.
+const READY_PLANT = process.env.SIM_READY_PLANT === "1";
+if (READY_PLANT) {
+  // الإثبات السالب: تأخير تركيب الشرائط عشر ثوانٍ — يجب أن تفشل الجهوزية باسمها
+  // الإخفاء بقاعدة !important: ستايل السطر الذي تضعه React يُستبدل مع كل رسم، فإخفاء
+  // السطر يُرى في اللحظة بين الرسم والضبط التالي ولا يُفشل الانتظار.
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `(()=>{const add=()=>{const s=document.createElement('style');s.textContent='input[type=range]{display:none !important}';document.head&&document.head.appendChild(s)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',add):add()})()` });
+}
+const waitFor = async (what, expr, ms = 12000) => {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    if (await evaluate(expr)) return { ok: true, ms: Date.now() - t0 };
+    await sleep(150);
+  }
+  return { ok: false, ms: Date.now() - t0, what };
+};
+const slidersReady = (labels) => `(() => { const want = ${JSON.stringify(labels)}; const els = [...document.querySelectorAll('input[type="range"]')]; return want.every((l) => els.some((e) => e.getAttribute('aria-label') === l && e.getBoundingClientRect().width > 0)); })()`;
+
 
 // الشريحة: التشغيل الكامل مئة ثانية، قريبًا من سقف 120. شريحتان: كل محاكٍ
 // يُقاس كاملًا، لكن على دفعتين، ولكلٍّ حكمه.
@@ -122,7 +143,10 @@ if (SHARD) console.log(`SHARD ${SHARD}/${SHARDS.length} — ${ONLY}`);
 // ── 1) البركان ────────────────────────────────────────────────────────────
 if (ONLY !== "quake") {
 await send("Page.navigate", { url: BASE + "#/volcano" });
-await sleep(4200);
+const rv = await waitFor("شرائط البركان: نسبة السيليكا SiO₂ وضغط الغازات المحتبسة", slidersReady(["نسبة السيليكا SiO₂", "ضغط الغازات المحتبسة"]));
+if (!rv.ok) fail(`volcano: الشرائط لم تُركَّب خلال ${rv.ms}ms — الشرط الذي انتهت مهلته: ${rv.what}`);
+else if (READY_PLANT) fail(`volcano: الإثبات السالب — تأخيرُ تركيب الشرائط لم يُفشل الجهوزية`);
+else pass(`volcano: الشرائط جاهزة بعد ${rv.ms}ms`);
 let veiRuns = 0;
 for (const silica of [45, 50, 60, 70, 78]) {
   for (const gas of [0, 25, 50, 75, 100]) {
@@ -153,7 +177,10 @@ if (!failures.length) pass(`البركان: ${veiRuns} موضعًا (سيليك�
 // ── 2) الزلزال: PGA مقابل النموذج ─────────────────────────────────────────
 if (ONLY !== "volcano") {
 await send("Page.navigate", { url: BASE + "#/quake" });
-await sleep(4200);
+const rq = await waitFor("شرائط الزلزال: مقياس ريختر (العزم) وعمق البؤرة (كم)", slidersReady(["مقياس ريختر (العزم)", "عمق البؤرة (كم)"]));
+if (!rq.ok) fail(`quake: الشرائط لم تُركَّب خلال ${rq.ms}ms — الشرط الذي انتهت مهلته: ${rq.what}`);
+else if (READY_PLANT) fail(`quake: الإثبات السالب — تأخيرُ تركيب الشرائط لم يُفشل الجهوزية`);
+else pass(`quake: الشرائط جاهزة بعد ${rq.ms}ms`);
 const depth = 15;
 for (const mw of [5.2, 7.2, 9.5]) {
   const a = await setRange("مقياس ريختر (العزم)", mw);

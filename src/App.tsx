@@ -13,6 +13,7 @@ import TimeScale from "./components/TimeScale";
 import Tour from "./components/Tour";
 import GlobalSearch from "./components/GlobalSearch";
 import Worksheet from "./components/Worksheet";
+import Present from "./components/Present";
 import { questionsFor } from "./data/worksheet";
 import AIExpert from "./components/AIExpert";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -64,15 +65,21 @@ export default function App() {
   // الورقة تُقرأ من الهاش بعد التركيب لا أثناء الرسم: قراءة location داخل مُهيّئ الحالة تجعل الرسم غير نقي
   const [sheet, setSheet] = useState<{ page: PageId; withKey: boolean } | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [present, setPresent] = useState(false);
   useEffect(() => {
     // روابط مباشرة: #/worksheet/quake (ورقة الطالب) و#/worksheet/quake/key (مع المفتاح)
     const m = window.location.hash.match(/^#\/worksheet\/([a-z]+)(\/key)?/i);
     if (m && isPageId(m[1])) setSheet({ page: m[1] as PageId, withKey: !!m[2] });
+    // عرض على الشاشة: مسار مستقلّ يُفتح بالرابط كما يُفتح بالزرّ
+    if (/^#\/present\b/i.test(window.location.hash)) setPresent(true);
   }, []);
 
   // التنقل عبر الهاش: زر الرجوع في المتصفح يعمل، والرابط يفتح الوحدة نفسها
   useEffect(() => {
     const onHash = () => {
+      const h = window.location.hash;
+      if (/^#\/present\b/i.test(h)) { setPresent(true); return; }
+      setPresent(false);
       const next = pageFromHash();
       if (next) setPage(next);
     };
@@ -87,7 +94,7 @@ export default function App() {
     const query = pageFromHash() === page && hash.includes("?") ? hash.slice(hash.indexOf("?")) : "";
     const target = `#/${page}${query}`;
     // رابط الورقة المباشر (#/worksheet/…) ليس صفحة: استبداله برابط الصفحة يمحو الرابط قبل أن ينسخه المعلم أو يعيد تحميله
-    const sheetLink = /^#\/worksheet\//i.test(hash);
+    const sheetLink = /^#\/(worksheet|present)\b/i.test(hash);
     if (!sheetLink && window.location.hash !== target) {
       window.history.replaceState(null, "", target);
     }
@@ -104,6 +111,12 @@ export default function App() {
       setPage(open.page);
       window.history.replaceState(null, "", `#/${open.page}`);
     }
+  };
+
+  // إغلاق العرض يعيد الرابط إلى صفحة الوحدة، فلا يبقى الرابط يقول "عرض" بعد إغلاقه
+  const closePresent = () => {
+    setPresent(false);
+    if (/^#\/present\b/i.test(window.location.hash)) window.history.replaceState(null, "", `#/${page}`);
   };
 
   const go = (id: PageId) => {
@@ -270,6 +283,7 @@ export default function App() {
       )}
       {tour && <Tour go={go} onClose={() => setTour(false)} />}
       {search && <GlobalSearch go={go} onClose={() => setSearch(false)} />}
+      {present && <Present onClose={closePresent} />}
       {sheet && <Worksheet module={sheet.page} withKey={sheet.withKey} onClose={closeSheet} />}
       {!focus && <AIExpert open={aiOpen} onOpenChange={setAiOpen} />}
     </div>

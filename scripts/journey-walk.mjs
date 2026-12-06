@@ -46,7 +46,10 @@ const tap = async (finder) => {
   return { ok: true, ms: null, before, after: await ev(txt) };
 };
 const sub = async () => (await ev(`(${txt}).match(/سؤال \\d+ من \\d+/)?.[0]`)) || null;
-for (const [w, h, mobile] of process.env.WALK_ONLY === "sim" ? [] : [[360, 780, true], [1280, 800, false]]) {
+// نفس WALK_VIEWS يحكم رحلة الاختبار أيضًا: الرحلة كاملةً تتجاوز مهلة النداء الواحد،
+// فتُشغَّل مقاسًا مقاسًا بدل أن تُختصر. الافتراضي المقاسان كلاهما.
+const QUIZ_VIEWS = (process.env.WALK_VIEWS || "360,1280").split(",").map((w) => (w === "360" ? [360, 780, true] : [1280, 800, false]));
+for (const [w, h, mobile] of process.env.WALK_ONLY === "sim" ? [] : QUIZ_VIEWS) {
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile });
   await send("Page.navigate", { url: BASE + "#/quiz" }); await sleep(2500);
   await ev("localStorage.clear();sessionStorage.clear()"); await send("Page.navigate", { url: BASE + "#/quiz" }); await send("Page.reload"); await sleep(2500);
@@ -291,6 +294,37 @@ for (const c of simCases.filter((x) => !process.env.WALK_CASE || process.env.WAL
     if (!firstResult) failures.push(`${tag}: home search returned no result for «${TERM}»`);
     if (hs.missing || hs.ms === null || hs.ms > LIMIT_MS) failures.push(`${tag}: home search open ${hs.ms}ms (limit ${LIMIT_MS})`);
     if (!shows) failures.push(`${tag}: the page opened from home search does not show «${TERM}» (${hash})`);
+  }
+
+  // 5) العرض على الشاشة: مسافة تكشف، والسهم الأيمن ينتقل — والانتقال يعمل بلا كشف
+  await send("Page.navigate", { url: BASE + "#/present" }); await sleep(2200);
+  const mountedP = await ev(`!!document.querySelector('.present-body') && typeof window.__presentSet === 'function'`);
+  if (!mountedP) failures.push(`${tag}: presentation route did not mount`);
+  else {
+    const p0 = await ev(`document.querySelector('.present-q').innerText`);
+    const t0 = Date.now();
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
+    let rev = 0;
+    for (let i = 0; i < 30 && !rev; i++) { await sleep(10); rev = await ev(`document.querySelectorAll('.present-why').length`); }
+    const revealMs = Date.now() - t0;
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+    await sleep(250);
+    const p1 = await ev(`document.querySelector('.present-q').innerText`);
+    const revAfter = await ev(`document.querySelectorAll('.present-why').length`);
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+    await sleep(250);
+    const p2 = await ev(`document.querySelector('.present-q').innerText`);
+    const rev2 = await ev(`document.querySelectorAll('.present-why').length`);
+    lines.push(`${tag}: presentation — space revealed in ${revealMs}ms, right advanced ${p1 !== p0}, reveal cleared ${revAfter === 0}, advance without reveal ${p2 !== p1} with reveal closed ${rev2 === 0}`);
+    if (!rev) failures.push(`${tag}: space did not reveal the answer`);
+    if (revealMs > LIMIT_MS) failures.push(`${tag}: reveal took ${revealMs}ms (limit ${LIMIT_MS})`);
+    if (p1 === p0) failures.push(`${tag}: right arrow did not advance after reveal`);
+    if (revAfter !== 0) failures.push(`${tag}: advance did not clear the reveal`);
+    if (p2 === p1) failures.push(`${tag}: right arrow did not advance without a reveal`);
+    if (rev2 !== 0) failures.push(`${tag}: advancing without a reveal showed the answer`);
   }
 }
 }

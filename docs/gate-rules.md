@@ -517,3 +517,18 @@ Same bar as the rest of the journey: from the press to the page text changing, 3
 The negative control is `WALK_PAGE_PLANT=1`: the disasters case clicks `الكل` instead of `براكين`, the list stays at 23, and the walk fails with the finding named. A case that cannot fail is not a case.
 
 Two of my own mistakes are worth recording, because both looked like app defects for a minute: the chip's label carries its count (`براكين8`), so exact-text matching found nothing and clicked a nav button instead, and `innerText` on the cards carries direction marks that the data strings do not, so names compared unequal. Match on the prefix, and strip the invisible marks before comparing.
+
+## Projector mode: `#/present` (2026-12-07)
+
+A question, its four options and its explanation fill the screen for a classroom. Space or Enter reveals, Right advances, and Right works whether or not the answer was revealed, so a teacher can skip a question or move on after a discussion. Escape closes. The route is its own; no measured page was changed (the quiz-page entry button was built, measured, and removed again because it pushed one more text into clipping on the quiz route at 360x780 — the gate said so, and the route alone is the entry point until main decides where a button belongs).
+
+The bar, before measuring: every one of the 83 questions, with its explanation shown, fits the projector viewport with no overflow; the page itself does not scroll; the explanation on screen is that question's explanation; all four options are present. Viewports 1280x720 and 1920x1080.
+
+Result: 83 of 83 fit at both sizes, worst overflow 0 px. Type sizes, stated as numbers: question `clamp(24px, 3.4vw, 64px)`, options `clamp(16px, 2.2vw, 40px)`, option letters `clamp(14px, 1.8vw, 32px)`, explanation `clamp(14px, 1.7vw, 30px)`. At 1280x720 that is 43 px question, 28 px options, 22 px explanation; the longest question (81, safety) still leaves about 100 px of headroom top and bottom.
+
+Two things this gate had to be taught before it could be trusted:
+
+- The first measure read `scrollHeight - clientHeight` on a flex box centred vertically. Overflow at the start edge is not counted in `scrollHeight`, so a question that overflowed could read 0. The measure is now the content children's bounding rects against the body's rect, both edges.
+- The plant is `PRESENT_PLANT=1`, which injects a 60 px explanation size. It must read as an overflow and name the worst question: it reports 27 px at question 81 (safety) on 1280x720. Without that, a green here would mean the ruler is blind.
+
+The question is set at weight 700, not 900: at 43 px the synthetic 900 weight overlapped glyphs inside a word ("ما الإجراء" rendered as one jammed cluster). The frame showed it, not the numbers, and the fix is the weight, not the size.

@@ -53,7 +53,9 @@ export default function CrossSection({
 
   // مقياس العمق على نصف قطر رأسي: 0 عند الحافة، 6371 في المركز
   const depthY = (depthKm: number) => CY - R_PX + depthKm * PX;
-  const ticks = [0, 35, 660, 2891, 5150, 6371];
+  // 35 كم تبعد بكسلًا واحدًا عن السطح على هذا المقياس، فتُكتب وحدها بلا
+  // علامة الصفر: رقمان متلاصقان يُقرآن رقمًا واحدًا مشوّهًا.
+  const ticks = [35, 660, 2891, 5150, 6371];
 
   const ring = (b: Band) => {
     const rMid = ((b.drawOuter + b.drawInner) / 2) * PX;
@@ -110,7 +112,7 @@ export default function CrossSection({
         </p>
       </div>
 
-      <div className="grid items-center gap-4 md:grid-cols-[minmax(0,560px)_minmax(0,340px)] md:justify-center">
+      <div className="grid items-center gap-4 md:mx-auto md:max-w-[940px] md:grid-cols-[minmax(0,560px)_minmax(0,340px)]">
         <svg viewBox="0 0 560 460" className="w-full" role="group" aria-label="مقطع نصفي لطبقات الأرض — خمس طبقات، كل واحدة قابلة للاختيار بلوحة المفاتيح">
           {/* خلفية القرص: يملأ الفراغ بين الأشرطة فيبقى القرص قرصًا لا حلقات */}
           <circle cx={CX} cy={CY} r={R_PX} fill="#0b0a09" />
@@ -122,7 +124,7 @@ export default function CrossSection({
             <line x1={CX - R_PX - 26} y1={CY - R_PX} x2={CX - R_PX - 26} y2={CY} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={1} />
             {ticks.map((d) => (
               <g key={d}>
-                <line x1={CX - R_PX - 26} y1={depthY(d)} x2={CX - R_PX - 18} y2={depthY(d)} stroke="#ffffff" strokeOpacity={d === 0 || d === 6371 ? 0.45 : 0.3} strokeWidth={1} />
+                <line x1={CX - R_PX - 26} y1={depthY(d)} x2={CX - R_PX - 18} y2={depthY(d)} stroke="#ffffff" strokeOpacity={d === 6371 ? 0.45 : 0.3} strokeWidth={1} />
                 <text
                   x={CX - R_PX - 31}
                   y={depthY(d) + 3.2}
@@ -130,7 +132,7 @@ export default function CrossSection({
                   className="fill-slate-400 text-[10px] font-bold"
                   style={{ fontVariantNumeric: "tabular-nums" }}
                 >
-                  {d === 0 ? "0" : d === 6371 ? "6371 كم" : String(d)}
+                  {d === 6371 ? "6371 كم" : String(d)}
                 </text>
               </g>
             ))}

@@ -324,3 +324,29 @@ check that would have caught the text overflow before it was seen in a still, an
 Four poses after the fit, on border samples: 0° 3.09 · 90° 3.94 · 180° 2.30 · 270° 6.63, worst 2.30 at 180°, truncated 0
 at every pose, text-versus-fill 15.03. The 180° number moved from 1.88 to 2.30 because the pills are wider and the border
 samples now sit on different ground, not because anything was tuned.
+
+## Light-stroke A/B on the fitted pills: it trades one pose for another
+
+Bar stated before measuring: close 180° from 2.30 to at least 3.0, keep the other three poses at or above 3.0, and no drop
+in text-against-fill. Variant B was the plate colour border with white at 0.55 drawn over it, so the border becomes a
+light tint of the plate colour.
+
+```
+           0°      90°     180°    270°    worst      text/fill
+A (now)    3.09    3.94    2.30    6.63    2.30 @180°  15.03
+B (light)  2.01    6.32    3.74   10.75    2.01 @0°    14.90
+```
+
+180° does close, from 2.30 to 3.74. But 0° falls from 3.09 to 2.01, below the floor, so the bar is not met and B is not
+committed. Text-against-fill also dips, 15.03 to 14.90.
+
+The reason is visible in the samples. At 180° the light border now beats the teal water it used to match. At 0° the border
+has become a washed orange, rgb(185,134,90), sitting on bright orange ground, rgb(254,169,78), at 1.66 — lightening the
+border moved the failure from dark water to bright land instead of removing it. A single stroke colour cannot clear both.
+
+What would clear both is the standard map-label construction: a dark casing outside the coloured stroke, so the edge is
+light against dark ground and dark against light ground. That is the next variant to try, with the same bar and the same
+four poses.
+
+The fitted pills change the built output, so the contrast skip baselines no longer describe the shipping build: the dist
+print is now 8d115b217d4a0282 and the recorded baseline was 6c0ca60a9ed542ed. Re-measure before recording the new one.

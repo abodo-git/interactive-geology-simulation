@@ -174,6 +174,7 @@ for (const [w, h] of WIDE) {
           if (!sil.every(num) || !med.every(num)) fail(`${w}×${h}: لم يُقَس تباين حافّة الحبّة لتسمية أو أكثر (غائب أو غير رقمي أو خارج المدى) — الغياب إخفاق`);
           else {
             const lo = Math.min(...sil), md = Math.min(...med);
+            for (const l of ink.labels) lines.push(`      ${l.name}: ${Object.entries(l.silhouette).map(([k, v]) => `${k} p10 ${v.p10}/med ${v.median}`).join(" · ")}`);
             lines.push(`   ${w}×${h}: تباين الحافّة مع ما خلفها (كل الأضلاع، 60/16 عيّنة): أدنى مئين عاشر ${lo} · أدنى وسيط ${md} · الحدّ ${ink.sil_floor} · الهامش ${(lo - ink.sil_floor).toFixed(2)}`);
             if (lo < ink.sil_floor) fail(`${w}×${h}: حافّة حبّة تسمية تحت ${ink.sil_floor}:1 مع خلفيتها عند المئين العاشر (${lo})`);
           }

@@ -14,10 +14,15 @@
 // الإثباتات السالبة (كلّها يجب أن تُفشل):
 //   LABELS_PLANT=1          يعدّ كل تسمية مرسومة.
 //   LABELS_OVERLAP_PLANT=1  يضع تسميتين مرسومتين في الموضع نفسه.
+//   LABELS_LIMB_PLANT=1     يقلب تأكيد الحدّ: يشترط أن تسمّي اللمسة عند موضع
+//                           صفيحة خلفية تلك الصفيحة نفسها، وهو ما لا يحدث في
+//                           التطبيق السليم — فيجب أن تُفشل البوّابة.
+//   RING_PLANT=1            يجعل لون الحلقة هو لون الخلفية (حلقة غير مرئية).
 //   LABELS_TAP_PLANT=1      يزحزح اللمسة 90 بكسل عن مركز الصفيحة؛ عندئذ يجب أن
 //                           تفشل البوّابة، لأن اسمًا آخر (أو لا اسم) يظهر في
 //                           اللوحة — وهذا يُثبت أن التأكيد حيّ لا زينة.
 import { spawn, execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 
 const PW = 5900 + Math.floor(Math.random() * 90);
 const BASE = `http://127.0.0.1:${PW}/`;
@@ -26,6 +31,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PLANT = process.env.LABELS_PLANT === "1";
 const PLANT_OVERLAP = process.env.LABELS_OVERLAP_PLANT === "1";
 const PLANT_TAP = process.env.LABELS_TAP_PLANT === "1";
+const PLANT_LIMB = process.env.LABELS_LIMB_PLANT === "1";
 const WIDE = [[1280, 800]];
 const NARROW = [[360, 780], [360, 640]];
 const MIN_DRAWN_WIDE = 4; // المقيس اليوم 6 عند 1280×800
@@ -159,6 +165,18 @@ for (const [w, h] of NARROW) {
       const inside = m.x - m.w / 2 >= 0 && m.x + m.w / 2 <= mk.cw && m.y - m.h / 2 >= 0 && m.y + m.h / 2 <= mk.ch;
       lines.push(`   ${w}×${h}: حلقة الاختيار ${m.visible ? `مرسومة عند (${m.x},${m.y}) ${m.w}×${m.h}` : "غير مرسومة"}`);
       if (m.visible && !inside) fail(`${w}×${h}: حلقة الاختيار مرسومة وهي تخرج عن القماش — قوس مقطوع عند الحدّ يُقرأ عيب رسم`);
+      if (m.visible) {
+        const shot = `/tmp/labels-ring-${w}x${h}-${process.pid}.png`;
+        writeFileSync(shot, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
+        const meta = `/tmp/labels-ring-${w}x${h}-${process.pid}.json`;
+        writeFileSync(meta, JSON.stringify({ mk: m, cx: d.cx, cy: d.cy, dsf: 2 }));
+        const rc = JSON.parse(execFileSync("python3", [new URL("./ring-contrast.py", import.meta.url).pathname, shot, meta], { encoding: "utf8" }));
+        if (rc.error) fail(`${w}×${h}: ${rc.error}`);
+        else {
+          lines.push(`   ${w}×${h}: حلقة ${rc.radius}px (حدّ ${rc.stroke}px) · تباينها على ${rc.n} زاوية: أدنى ${rc.min} · وسيط ${rc.median} · تحت ${rc.floor}: ${rc.below}`);
+          if (rc.below) fail(`${w}×${h}: حلقة الاختيار تحت ${rc.floor}:1 في ${rc.below} زاوية من ${rc.n} (أدناها ${rc.min}) — الحلقة لا تُرى على ما تمرّ عليه`);
+        }
+      }
     }
     const hit = status.trim().startsWith(a.p.name);
     lines.push(`   ${w}×${h}: لمسة على «${a.p.name}» عند (${px - d.cx},${py - d.cy}) ← «${status.trim().slice(0, 32)}»`);
@@ -167,6 +185,20 @@ for (const [w, h] of NARROW) {
     const again = await tapAndRead(px, py);
     if (again.trim().startsWith(a.p.name)) fail(`${w}×${h}: لمسة ثانية على «${a.p.name}» لم تُلغِ الاختيار`);
     break;
+  }
+  // الحدّ: اللمس عند موضع صفيحة على الوجه البعيد يجب ألا يسمّيها. هذا هو العيب
+  // الذي كان قائمًا: الشعاع كان يأخذ أقرب صفيحة زاويةً على الكرة كلها.
+  for (const far of d.anchors.filter((x) => !x.facing).slice(0, 3)) {
+    const fx = Math.round(d.cx + far.x), fy = Math.round(d.cy + far.y);
+    const status = await tapAndRead(fx, fy);
+    const named = status.trim().startsWith(far.p.name);
+    lines.push(`   ${w}×${h}: لمسة عند موضع «${far.p.name}» (وجه بعيد) ← «${status.trim().slice(0, 30)}»`);
+    if (PLANT_LIMB) {
+      if (!named) fail(`${w}×${h}: الإثبات السالب — اشترطتُ أن تُسمّى «${far.p.name}» فلم تُسمَّ، والبوّابة لم تُفشل نفسها`);
+    } else if (named) {
+      fail(`${w}×${h}: لمسة عند موضع صفيحة على الوجه البعيد سمّتها — التطبيق يجيب عن شيء لا يراه المستخدم`);
+    }
+    await tapAndRead(fx, fy); // إلغاء التحديد قبل اللمسة التالية
   }
 }
 

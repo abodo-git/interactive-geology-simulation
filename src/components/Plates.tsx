@@ -191,13 +191,21 @@ export default function Plates() {
       const c = document.createElement("canvas");
       c.width = 256; c.height = 256;
       const g = c.getContext("2d")!;
-      g.strokeStyle = "rgba(251,191,36,0.32)"; g.lineWidth = 30;
+      // حلقة بلونين: حدّ غامق عريض تحت حبر كهرماني. القياس على الصورة أعطى
+      // 28 زاوية من 90 تحت 1.5 تباينًا بحلقة لون واحد — تُرى على المحيط ولا
+      // تُرى على أرض مضيئة. أحد اللونين يتفوّق على أي خلفية، فتُقرأ الحلقة دائمًا.
+      g.strokeStyle = "rgba(4,7,14,0.92)"; g.lineWidth = 34;
       g.beginPath(); g.arc(128, 128, 96, 0, Math.PI * 2); g.stroke();
-      g.strokeStyle = "#fbbf24"; g.lineWidth = 12;
+      g.strokeStyle = "#fbbf24"; g.lineWidth = 14;
       g.beginPath(); g.arc(128, 128, 96, 0, Math.PI * 2); g.stroke();
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+      // depthTest: false — الحلقة تُحيط بموضع على سطح الكرة، ونصفها يقع خلف
+      // تقوّس السطح عند الحدّ فكانت تُرسم هلالًا لا حلقة. القياس: 28 زاوية من
+      // 90 بلا بكسل حلقة إطلاقًا. الحلقة علامة اختيار لا جسم في المشهد، فترسم
+      // فوقه كاملة.
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
+      sp.renderOrder = 999;
       sp.scale.set(2.6, 2.6, 1);
       sp.visible = false;
       scene.add(sp);

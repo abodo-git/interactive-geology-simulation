@@ -1,9 +1,22 @@
-// بوّابة التسميات: كل تسمية صفيحة إمّا داخل القماش كاملةً أو لا تُرسم.
-// التسميات كائنات sprite في المشهد لا عناصر DOM، فالتطبيق يعرض صناديقها
-// بالبكسل عبر window.__plateLabels. البوّابة تحكم على الهندسة بنفسها — تقارن
-// x±w/2 و y±h/2 بحدود القماش المقروءة من الصفحة — ولا تثق بعلم inside الذي
-// يحسبه التطبيق، بل تُفشل نفسها إن اختلف العلم عن حكمها.
-// الإثبات السالب: LABELS_PLANT=1 يجعل البوّابة تعدّ كل تسمية مرئية، فيجب أن تُفشل.
+// بوّابة التسميات واللمس على الكرة: كل ما يُرسم من أسماء الصفائح، وأي صفيحة
+// تختارها اللمسة.
+//
+// التسميات كائنات sprite في المشهد لا عناصر DOM، فالتطبيق يعرض صناديقها بالبكسل
+// عبر window.__plateLabels ومراسيها عبر window.__plateAnchors. البوّابة تحكم على
+// الهندسة بنفسها (x±w/2 و y±h/2 مقابل حدود القماش، والتقاطع بين صندوقين) ولا
+// تثق بعلم inside الذي يحسبه التطبيق.
+//
+// الشاشات الواسعة: تسميات عائمة، وكلها داخل القماش، ولا واحدة لصفيحة على الوجه
+// البعيد، ولا زوج متراكب.
+// الشاشات الضيّقة: لا تسميات عائمة إطلاقًا، والاسم يأتي بلمس الصفيحة في اللوحة،
+// وهدف اللمس ≥ 44 بكسل، والاسم المعروض هو نفسه اسم الصفيحة من بياناتها.
+//
+// الإثباتات السالبة (كلّها يجب أن تُفشل):
+//   LABELS_PLANT=1          يعدّ كل تسمية مرسومة.
+//   LABELS_OVERLAP_PLANT=1  يضع تسميتين مرسومتين في الموضع نفسه.
+//   LABELS_TAP_PLANT=1      يزحزح اللمسة 90 بكسل عن مركز الصفيحة؛ عندئذ يجب أن
+//                           تفشل البوّابة، لأن اسمًا آخر (أو لا اسم) يظهر في
+//                           اللوحة — وهذا يُثبت أن التأكيد حيّ لا زينة.
 import { spawn, execFileSync } from "node:child_process";
 
 const PW = 5900 + Math.floor(Math.random() * 90);
@@ -11,7 +24,12 @@ const BASE = `http://127.0.0.1:${PW}/`;
 const PORT = 9700 + Math.floor(Math.random() * 200);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PLANT = process.env.LABELS_PLANT === "1";
-const VIEWS = [[360, 780], [360, 640], [1280, 800]];
+const PLANT_OVERLAP = process.env.LABELS_OVERLAP_PLANT === "1";
+const PLANT_TAP = process.env.LABELS_TAP_PLANT === "1";
+const WIDE = [[1280, 800]];
+const NARROW = [[360, 780], [360, 640]];
+const MIN_DRAWN_WIDE = 4; // المقيس اليوم 6 عند 1280×800
+const MIN_TAP_TARGET_PX = 44; // قطر الهدف، لا نصف قطره
 
 const failures = [];
 const lines = [];
@@ -41,57 +59,123 @@ const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnB
 await send("Page.enable"); await send("Runtime.enable");
 await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
 
-for (const [w, h] of VIEWS) {
+const open = async (w, h) => {
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: w < 700 });
-  await send("Page.navigate", { url: BASE + "#/plates" });
+  await send("Page.navigate", { url: `${BASE}?t=${Math.random()}#/plates` });
   await sleep(4500);
-  // المشهد يدور من نفسه؛ تُطفأ الدوران ليستقرّ الإسقاط، ثم تُقاس لقطة أولى،
-  // ثم تُدار الكرة بإصبع حقيقي وتُقاس ثانية — تسمية تخرج أثناء الدوران تُفشل أيضًا.
+  // المشهد يدور من نفسه: تُطفأ الدوران ليستقرّ الإسقاط قبل أي قياس.
   await ev(`(() => { const b = [...document.querySelectorAll("button")].find((x) => /دوران/.test(x.textContent || "")); if (b) b.click(); return 1; })()`);
   await sleep(4000);
-  const read = async (tag) => JSON.parse(await ev(`(() => {
-    const c = document.querySelector("canvas");
-    if (!c) return JSON.stringify({ error: "لا قماش" });
-    const r = c.getBoundingClientRect();
-    const f = window.__plateLabels;
-    if (typeof f !== "function") return JSON.stringify({ error: "لا قياس: window.__plateLabels غائب" });
-    const all = f();
-    return JSON.stringify({ cw: Math.round(r.width), ch: Math.round(r.height), cx: Math.round(r.x), cy: Math.round(r.y), labels: all });
-  })()`));
-  const judge = (d, tag) => {
-    if (d.error) { fail(`${tag}: ${d.error}`); return; }
-    const shown = PLANT ? d.labels : d.labels.filter((l) => l.visible);
-    const out = shown.filter((l) => l.x - l.w / 2 < 0 || l.x + l.w / 2 > d.cw || l.y - l.h / 2 < 0 || l.y + l.h / 2 > d.ch);
-    // الاتجاه الخطر وحده: التطبيق يقول «داخل» والهندسة تقول «خارج». العكس
-    // (يُخفي تسمية تكاد تلامس الحدّ) تشدّد مقبول وليس إخفاقًا.
-    const disagree = d.labels.filter((l) => {
-      const inside = l.x - l.w / 2 >= 0 && l.x + l.w / 2 <= d.cw && l.y - l.h / 2 >= 0 && l.y + l.h / 2 <= d.ch;
-      return l.inside && !inside;
-    });
-    lines.push(`   ${tag}: القماش ${d.cw}×${d.ch} · ${d.labels.length} تسمية · مرسومة ${d.labels.filter((l) => l.visible).length} · خارج القماش ${out.length}`);
-    if (d.labels.length !== 12) fail(`${tag}: ${d.labels.length} تسمية لا 12 — صفيحة بلا تسمية أو تسمية مكرّرة`);
-    if (out.length) fail(`${tag}: ${out.length} تسمية مرسومة تخرج عن القماش — ${out.map((l) => `«${l.name}» عند ${l.x}±${Math.round(l.w / 2)}`).join("، ")}`);
-    if (disagree.length) fail(`${tag}: التطبيق يعدّ ${disagree.length} تسمية داخل القماش وهي خارجه — ${disagree.map((l) => `«${l.name}» عند ${l.x}±${Math.round(l.w / 2)}`).join("، ")}`);
-    if (d.labels.filter((l) => l.visible).length < 4) fail(`${tag}: ${d.labels.filter((l) => l.visible).length} تسمية فقط مرسومة — إطفاء التسميات كلها ليس حلًّا`);
-  };
-  judge(await read("ساكن"), `${w}×${h} ساكن`);
-  if (w < 700) {
-    const cx = Math.round(await ev(`(() => { const r = document.querySelector("canvas").getBoundingClientRect(); return r.x + r.width / 2; })()`));
-    const cy = Math.round(await ev(`(() => { const r = document.querySelector("canvas").getBoundingClientRect(); return r.y + r.height / 2; })()`));
-    await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: cx, y: cy }] });
-    for (let i = 1; i <= 8; i++) { await send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: cx + i * 12, y: cy }] }); await sleep(45); }
-    await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await sleep(1500);
-    judge(await read("بعد السحب"), `${w}×${h} بعد السحب`);
+};
+
+const read = async () => JSON.parse(await ev(`(() => {
+  const c = document.querySelector("canvas");
+  if (!c) return JSON.stringify({ error: "لا قماش" });
+  const r = c.getBoundingClientRect();
+  const f = window.__plateLabels, a = window.__plateAnchors;
+  if (typeof f !== "function") return JSON.stringify({ error: "لا قياس: window.__plateLabels غائب" });
+  if (typeof a !== "function") return JSON.stringify({ error: "لا مراسٍ: window.__plateAnchors غائب" });
+  return JSON.stringify({ cw: Math.round(r.width), ch: Math.round(r.height), cx: Math.round(r.x), cy: Math.round(r.y),
+    labels: f(), anchors: a(), radius: window.__plateTapRadius });
+})()`));
+
+const judgeLabels = (d, tag, expectDrawn) => {
+  if (d.error) { fail(`${tag}: ${d.error}`); return; }
+  const shown = PLANT ? d.labels : d.labels.filter((l) => l.visible);
+  if (PLANT_OVERLAP && shown.length >= 2) {
+    shown[1].x = shown[0].x; shown[1].y = shown[0].y; shown[1].w = shown[0].w; shown[1].h = shown[0].h;
+  }
+  if (d.labels.length !== 12) fail(`${tag}: ${d.labels.length} تسمية لا 12 — صفيحة بلا اسم أو اسم مكرّر`);
+  const outside = shown.filter((l) => l.x - l.w / 2 < 0 || l.x + l.w / 2 > d.cw || l.y - l.h / 2 < 0 || l.y + l.h / 2 > d.ch);
+  const back = shown.filter((l) => !l.facing);
+  const disagree = shown.filter((l) => {
+    const inside = l.x - l.w / 2 >= 0 && l.x + l.w / 2 <= d.cw && l.y - l.h / 2 >= 0 && l.y + l.h / 2 <= d.ch;
+    return l.inside && !inside;
+  });
+  let pairs = 0; const who = [];
+  for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) {
+    const a = shown[i], b = shown[j];
+    const ox = Math.min(a.x + a.w / 2, b.x + b.w / 2) - Math.max(a.x - a.w / 2, b.x - b.w / 2);
+    const oy = Math.min(a.y + a.h / 2, b.y + b.h / 2) - Math.max(a.y - a.h / 2, b.y - b.h / 2);
+    if (ox > 2 && oy > 2) { pairs++; if (who.length < 3) who.push(`«${a.name}»×«${b.name}»`); }
+  }
+  lines.push(`   ${tag}: القماش ${d.cw}×${d.ch} · مرسومة ${shown.length} · خارج ${outside.length} · خلفية ${back.length} · متراكبة ${pairs}`);
+  if (expectDrawn === 0) {
+    if (shown.length) fail(`${tag}: ${shown.length} تسمية عائمة مرسومة على شاشة ضيّقة — القرار: لا تسميات عائمة هناك (${shown.map((l) => `«${l.name}»`).slice(0, 3).join("، ")})`);
+    return;
+  }
+  if (outside.length) fail(`${tag}: ${outside.length} تسمية مرسومة تخرج عن القماش — ${outside.map((l) => `«${l.name}» عند ${l.x}±${Math.round(l.w / 2)}`).join("، ")}`);
+  if (disagree.length) fail(`${tag}: التطبيق يعدّ ${disagree.length} تسمية داخل القماش وهي خارجه — ${disagree.map((l) => `«${l.name}»`).join("، ")}`);
+  if (back.length) fail(`${tag}: ${back.length} تسمية مرسومة لصفيحة على الوجه البعيد — تُرسم فوق الوجه القريب: ${back.map((l) => `«${l.name}»`).join("، ")}`);
+  if (pairs) fail(`${tag}: ${pairs} زوج تسميات مرسومة متراكبة — نصّان عربيان فوق بعضهما غير مقروءين: ${who.join("، ")}`);
+  if (shown.length < MIN_DRAWN_WIDE) fail(`${tag}: ${shown.length} تسمية مرسومة والحدّ ${MIN_DRAWN_WIDE} — كرة عارية على شاشة واسعة`);
+};
+
+const tapAndRead = async (x, y) => {
+  await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  await sleep(90);
+  await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await sleep(900);
+  return await ev(`(() => { const st = document.querySelector('[role=status]')?.textContent || ""; return st; })()`);
+};
+
+// ── الشاشات الواسعة: تسميات عائمة سليمة ───────────────────────────────────
+for (const [w, h] of WIDE) {
+  await open(w, h);
+  const d = await read();
+  judgeLabels(d, `${w}×${h}`, 1);
+  if (!d.error) {
+    const names = new Set(d.labels.map((l) => l.name));
+    const stray = d.anchors.filter((a) => !names.has(a.p.name));
+    if (stray.length) fail(`${w}×${h}: ${stray.length} مرسى باسم لا يقابل اسم تسمية — مصدران للاسم`);
+  }
+}
+
+// ── الشاشات الضيّقة: لا تسميات، واللمس يسمّي الصفيحة ──────────────────────
+for (const [w, h] of NARROW) {
+  await open(w, h);
+  const d = await read();
+  judgeLabels(d, `${w}×${h}`, 0);
+  if (d.error) continue;
+  const target = Math.round(Number(d.radius) * 2);
+  lines.push(`   ${w}×${h}: هدف اللمس ${target}px · صفائح ظاهرة ${d.anchors.filter((a) => a.facing).length}`);
+  if (!(target >= MIN_TAP_TARGET_PX)) fail(`${w}×${h}: هدف اللمس ${target}px تحت ${MIN_TAP_TARGET_PX}px — صفيحة صغيرة على كرة 302px لا تُلمس بإصبع`);
+  const facing = d.anchors.filter((a) => a.facing).slice(0, 3);
+  if (facing.length < 3) fail(`${w}×${h}: ${facing.length} صفيحة ظاهرة فقط — لا يمكن قياس اللمس`);
+  for (const a of facing) {
+    const rawX = Math.round(d.cx + a.x + (PLANT_TAP ? 90 : 0));
+    const px = Math.min(Math.max(rawX, d.cx + 4), d.cx + d.cw - 4);
+    const py = Math.round(d.cy + a.y);
+    const status = await tapAndRead(px, py);
+    const mk = JSON.parse(await ev(`(() => {
+      const f = window.__plateMarker;
+      if (typeof f !== "function") return JSON.stringify({ error: "لا قياس لحلقة الاختيار" });
+      const c = document.querySelector("canvas").getBoundingClientRect();
+      return JSON.stringify({ m: f(), cw: Math.round(c.width), ch: Math.round(c.height) });
+    })()`));
+    if (mk.error) fail(`${w}×${h}: ${mk.error}`);
+    else {
+      const m = mk.m;
+      const inside = m.x - m.w / 2 >= 0 && m.x + m.w / 2 <= mk.cw && m.y - m.h / 2 >= 0 && m.y + m.h / 2 <= mk.ch;
+      lines.push(`   ${w}×${h}: حلقة الاختيار ${m.visible ? `مرسومة عند (${m.x},${m.y}) ${m.w}×${m.h}` : "غير مرسومة"}`);
+      if (m.visible && !inside) fail(`${w}×${h}: حلقة الاختيار مرسومة وهي تخرج عن القماش — قوس مقطوع عند الحدّ يُقرأ عيب رسم`);
+    }
+    const hit = status.trim().startsWith(a.p.name);
+    lines.push(`   ${w}×${h}: لمسة على «${a.p.name}» عند (${px - d.cx},${py - d.cy}) ← «${status.trim().slice(0, 32)}»`);
+    if (!hit) fail(`${w}×${h}: لمسة على موضع «${a.p.name}» لم تُسمِّه في اللوحة — المعروض «${status.trim().slice(0, 40)}»`);
+    // اللمسة الثانية على الصفيحة نفسها تُلغي الاختيار: اللمس يعمل في الاتجاهين.
+    const again = await tapAndRead(px, py);
+    if (again.trim().startsWith(a.p.name)) fail(`${w}×${h}: لمسة ثانية على «${a.p.name}» لم تُلغِ الاختيار`);
+    break;
   }
 }
 
 if (failures.length) {
-  console.error(`✗ التسميات: ${failures.length} إخفاق`);
+  console.error(`✗ التسميات واللمس: ${failures.length} إخفاق`);
   failures.forEach((f) => console.error(`  ✗ ${f}`));
   lines.forEach((l) => console.log(l));
   process.exit(1);
 }
 lines.forEach((l) => console.log(l));
-console.log(`✓ التسميات: ${VIEWS.length} مقاسات، كل تسمية مرسومة داخل القماش كاملةً`);
+console.log(`✓ التسميات واللمس: ${WIDE.length} شاشة واسعة بتسميات سليمة، و${NARROW.length} ضيّقة بلا تسميات عائمة وبلمسة تسمّي الصفيحة`);
 process.exit(0);

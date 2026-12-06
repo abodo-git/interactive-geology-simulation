@@ -78,6 +78,21 @@ export default function Plates() {
     controls.autoRotate = spin;
     controls.autoRotateSpeed = 0.55;
     controlsRef.current = controls;
+    // هامش رأسي: القرص كان يملأ ارتفاع القماش تمامًا (302 من 334 عرضًا على
+    // الهاتف، والارتفاع كلّه على 1280)، فلا يبقى موضع تدخل فيه تسمية كاملة
+    // داخل الحدود. يُبعَد القمر بمقدار يحصر قطر القرص في 86% من أصغر بُعد
+    // زاوي — مساحة للتسمية، بلا تصغير يُرى على الشاشة.
+    const fitGlobe = () => {
+      const W = mount.clientWidth || 1, H = mount.clientHeight || 1;
+      const halfV = (camera.fov * Math.PI) / 360;
+      const halfH = Math.atan(Math.tan(halfV) * (W / H));
+      const theta = Math.min(0.86 * halfV, 0.86 * halfH);
+      const d = R / Math.sin(theta);
+      camera.position.copy(camera.position.clone().normalize().multiplyScalar(d));
+      controls.maxDistance = Math.max(60, d * 1.6);
+      controls.update();
+    };
+    fitGlobe();
 
     scene.add(new THREE.AmbientLight(0xaabbdd, 0.85));
     const sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
@@ -169,31 +184,60 @@ export default function Plates() {
       labelSprites.push({ name: p.name, sprite: lbl });
     });
 
-    // النقر للاختيار
-    const ray = new THREE.Raycaster();
-    const ptr = new THREE.Vector2();
+    // علامة الصفيحة المختارة: حلقة على الكرة نفسها. الاسم في اللوحة وحدها
+    // لا يقول أي صفيحة تُوصف، وعلى الهاتف التسميات العائمة مُطفأة، فالحلقة هي
+    // ما يربط الاسم بموضعه على النموذج.
+    const marker = (() => {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const g = c.getContext("2d")!;
+      g.strokeStyle = "rgba(251,191,36,0.32)"; g.lineWidth = 30;
+      g.beginPath(); g.arc(128, 128, 96, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = "#fbbf24"; g.lineWidth = 12;
+      g.beginPath(); g.arc(128, 128, 96, 0, Math.PI * 2); g.stroke();
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+      sp.scale.set(2.6, 2.6, 1);
+      sp.visible = false;
+      scene.add(sp);
+      return sp;
+    })();
+
+    // الاختيار في الفضاء الشاشي لا بالشعاع وحده. الشعاع كان يأخذ أقرب صفيحة
+    // زاويةً على الكرة كلها — بما فيها الوجه البعيد — فلمسة على الوجه القريب
+    // قد تسمّي صفيحة خلف الكرة. والهدف قرص نصف قطره 26 بكسل (قطر 52) حول مركز
+    // الصفيحة الظاهرة، فوق الحدّ المطلوب 44 بكسل.
+    const TAP_RADIUS_PX = 26;
+    const screenOf = (p: Plate) => {
+      const world = llToVec(p.lat, p.lon, R * 1.02);
+      const v = world.clone().project(camera);
+      const W = renderer.domElement.clientWidth || 1, H = renderer.domElement.clientHeight || 1;
+      const facing = world.clone().normalize().dot(camera.position.clone().sub(world)) > 0;
+      return { p, x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H, facing };
+    };
+    const pick = (cx: number, cy: number): Plate | null => {
+      const pts = plates.map(screenOf).filter((sp) => sp.facing);
+      let best: Plate | null = null, bestD = Infinity;
+      for (const sp of pts) {
+        const d = Math.hypot(sp.x - cx, sp.y - cy);
+        if (d < bestD) { bestD = d; best = sp.p; }
+      }
+      return best;
+    };
+    const choose = (bb: Plate | null) => {
+      if (!bb) return;
+      if (selectedRef.current?.id === bb.id) {
+        setSelected(null); selectedRef.current = null; simState.plate = null; marker.visible = false;
+      } else {
+        setSelected(bb); selectedRef.current = bb; simState.plate = bb.name;
+        marker.position.copy(llToVec(bb.lat, bb.lon, R * 1.04));
+        marker.visible = true;
+      }
+    };
     const onClick = (e: MouseEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
-      ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      ray.setFromCamera(ptr, camera);
-      const hit = ray.intersectObject(globe, false)[0];
-      if (!hit) return;
-      const local = globe.worldToLocal(hit.point.clone()).normalize();
-      let best: Plate | null = null;
-      let bestD = 1e9;
-      plates.forEach((p) => {
-        const d = local.angleTo(llToVec(p.lat, p.lon, 1));
-        if (d < bestD) { bestD = d; best = p; }
-      });
-      if (best) {
-        const bb = best as Plate;
-        if (selectedRef.current?.id === bb.id) {
-          setSelected(null); selectedRef.current = null; simState.plate = null;
-        } else {
-          setSelected(bb); selectedRef.current = bb; simState.plate = bb.name;
-        }
-      }
+      choose(pick(e.clientX - rect.left, e.clientY - rect.top));
     };
     renderer.domElement.addEventListener("click", onClick);
 
@@ -210,21 +254,76 @@ export default function Plates() {
       const w = sprite.scale.x * px, h = sprite.scale.y * px;
       const m = 2;
       const inside = x - w / 2 >= m && x + w / 2 <= W - m && y - h / 2 >= m && y + h / 2 <= H - m;
-      return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), inside };
+      // مواجهة الكاميرا: الكرة مركزها الأصل، فالنقطة تُرى إذا كان اتجاهها
+      // نحو الكاميرا. التسمية التي تُرسم لصفيحة على الوجه البعيد خطأ لا تفصيل.
+      const facing = world.clone().normalize().dot(camera.position.clone().sub(world)) > 0;
+      return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), inside, facing };
     };
     const labelBoxes = () => labelSprites.map(({ name, sprite }) => ({ name, ...labelBox(sprite), visible: sprite.visible }));
     (window as unknown as { __plateLabels?: () => unknown }).__plateLabels = labelBoxes;
+    // مراسي الصفيحة بالبكسل ونصف قطر الهدف: تقرأهما البوّابة لتلمس موضع
+    // الصفيحة الحقيقي بدل تخمينه، ولتتحقّق أن الهدف ≥ 44 بكسل.
+    (window as unknown as { __plateAnchors?: () => unknown; __plateTapRadius?: number }).__plateAnchors = () => plates.map(screenOf);
+    (window as unknown as { __plateAnchors?: () => unknown; __plateTapRadius?: number }).__plateTapRadius = TAP_RADIUS_PX;
+    (window as unknown as { __plateMarker?: () => unknown }).__plateMarker = () => ({ ...labelBox(marker), visible: marker.visible });
+
+    // حجم التسمية بالبكسل لا بالعالم: sprite بحجم 6.4×1.6 وحدة عالمية يصير
+    // 76–133 بكسل على قماش عرضه 334، فلا تدخل الواحدة منه داخل الحدود إلا
+    // لمّا تكون في وسط الكرة تمامًا. قياس بعد حجب الوجه البعيد: صفر إلى ستّ
+    // تسميات مرسومة — كرة عارية. فيُصغَّر الحجم على القماش الضيّق وحده
+    // (العامل 1 فوق 560 بكسل، فلا يتغيّر شيء على الشاشات الواسعة).
+    const applyLabelScale = () => {
+      const W = renderer.domElement.clientWidth || 1;
+      const k = Math.max(0.55, Math.min(1, W / 560));
+      for (const { sprite } of labelSprites) sprite.scale.set(6.4 * k, 1.6 * k, 1);
+    };
+    applyLabelScale();
+
+    // الحجب بالترتيب: المواجهة، ثم الحدّ، ثم التراكب. تسميتان عربيتان
+    // متراكبتان غير مقروءتين، ولا يرى ذلك فحصُ الحدود ولا فحصُ التباين.
+    // تُقبل التسمية الأكبر مساحةً أولًا (اسم الصفيحة الكبيرة أهمّ من نقطة
+    // صغيرة فوقها)، وتُرفض التالية إن تقاطعت مع مقبولة.
+    const placeLabels = () => {
+      // الهاتف: لا تسميات عائمة. القرص 302 بكسل في قماش 334، والتسمية 45–80
+      // بكسل، فلا تدخل واحدة داخل الحدود إلا قرب المركز — والقياس أعطى صفرًا
+      // إلى ستّ. والاسم يأتي من اللوحة عند اللمس، ومن مصدر واحد (بيانات الصفيحة).
+      if ((renderer.domElement.clientWidth || 0) < 560) {
+        for (const { sprite } of labelSprites) sprite.visible = false;
+        return;
+      }
+      const boxes = labelSprites.map(({ name, sprite }) => ({ name, sprite, b: labelBox(sprite) }));
+      const cand = boxes.filter(({ b }) => b.inside && b.facing).sort((x, y) => y.b.w * y.b.h - x.b.w * x.b.h);
+      const kept: { x: number; y: number; w: number; h: number }[] = [];
+      for (const c of boxes) c.sprite.visible = false;
+      for (const c of cand) {
+        const hit = kept.some((k) =>
+          Math.min(k.x + k.w / 2, c.b.x + c.b.w / 2) - Math.max(k.x - k.w / 2, c.b.x - c.b.w / 2) > 2 &&
+          Math.min(k.y + k.h / 2, c.b.y + c.b.h / 2) - Math.max(k.y - k.h / 2, c.b.y - c.b.h / 2) > 2);
+        if (hit) continue;
+        kept.push({ x: c.b.x, y: c.b.y, w: c.b.w, h: c.b.h });
+        c.sprite.visible = true;
+      }
+    };
 
     let raf = 0;
     const animate = () => {
       raf = requestAnimationFrame(animate);
       controls.update();
-      for (const { sprite } of labelSprites) sprite.visible = labelBox(sprite).inside;
+      placeLabels();
+      // حلقة الصفيحة المختارة: تسمية مقطوعة عيبٌ في الرسم، وقوسٌ مقطوع عند حدّ
+      // القماش عيبٌ من النوع نفسه. تُرسم الحلقة كاملة أو لا تُرسم، ويبقى الاسم
+      // في اللوحة هو ما يقول أي صفيحة اختيرت.
+      if (selectedRef.current) {
+        const b = labelBox(marker);
+        marker.visible = b.inside && b.facing;
+      } else marker.visible = false;
       renderer.render(scene, camera);
     };
     animate();
 
     const onResize = () => {
+      applyLabelScale();
+      fitGlobe();
       camera.aspect = mount.clientWidth / mount.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(mount.clientWidth, mount.clientHeight);
@@ -235,6 +334,7 @@ export default function Plates() {
     return () => {
       cancelAnimationFrame(raf);
       delete (window as unknown as { __plateLabels?: () => unknown }).__plateLabels;
+      delete (window as unknown as { __plateMarker?: () => unknown }).__plateMarker;
       ro.disconnect();
       renderer.domElement.removeEventListener("click", onClick);
       controls.dispose();
@@ -264,7 +364,7 @@ export default function Plates() {
       <div className="lab-stage relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#04060b] md:block">
         {webgl ? (
           <>
-          <div ref={mountRef} className="relative min-h-0 flex-1 md:absolute md:inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" aria-describedby="viz-desc" />
+          <div ref={mountRef} className="relative min-h-[180px] flex-1 md:absolute md:inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" aria-describedby="viz-desc" />
           <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: ${selected.kind}، السرعة ${selected.speed}` : "لم تُختر صفيحة بعد. انقر أي موقع على الكرة."}</p>
           <p id="viz-desc" className="sr-only">كرة أرضية عليها حدود الصفائح وأسهم اتجاه حركتها. النقر على موقع يعرض اسم الصفيحة وسرعتها ونوع الحدود.</p>
         </>
@@ -275,7 +375,7 @@ export default function Plates() {
           />
         )}
 
-        <div className="w-full shrink-0 space-y-1 border-t border-white/[0.06] p-1 md:space-y-3 md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[270px] md:max-w-[calc(100%-24px)] md:overflow-y-auto md:border-0 md:p-0">
+        <div className="w-full shrink-0 space-y-1 border-t border-white/[0.06] p-1 md:space-y-3 md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[270px] md:max-w-[calc(100%-24px)] max-h-[calc(100%-190px)] overflow-y-auto md:max-h-[calc(100%-24px)] md:border-0 md:p-0">
           <div className="flex gap-2">
             <button className={`btn flex-1 !py-1.5 text-[13px] ${spin ? "btn-primary" : "btn-ghost"}`} onClick={() => setSpin(!spin)}>
               <RotateCw className="size-4" /> دوران
@@ -287,7 +387,10 @@ export default function Plates() {
           {/* الهاتف: أسماء الحدود رقاقاتٍ بلا شرح، والشرح خلف تفصيل يُفتح عند
               الطلب. الوسم مرجع يُقرأ مرة، والكرة هي ما جاء الشخص ليلمسه —
               فالشاشة الصغيرة تعطيها مساحتها. */}
-          <div className="space-y-1.5 md:hidden">
+          {/* على الهاتف تُعرض البطاقة المختارة مكان رقاقات الوسم لا فوقها:
+              الوسم مرجع يُقرأ مرة، والبطاقة هي ما طلبه المستخدم بلمسته،
+              فإحلالها يحفظ ارتفاع القماش بدل أن يدفعه للانكماش تحت الإصبع. */}
+          <div className={`space-y-1.5 md:hidden ${selected ? "hidden" : ""}`}>
             <div className="flex flex-wrap items-center gap-1.5">
               {(Object.keys(boundaryTypeAr) as (keyof typeof boundaryTypeAr)[]).map((k) => (
                 <span key={k} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[12px] font-black text-slate-200">

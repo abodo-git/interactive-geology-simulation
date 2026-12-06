@@ -71,13 +71,18 @@ export default function EarthLayers() {
     controlsRef.current = controls;
 
     // إضاءة
-    scene.add(new THREE.AmbientLight(0x8899bb, 0.75));
+    scene.add(new THREE.AmbientLight(0x8899bb, 1.15));
     const key = new THREE.DirectionalLight(0xfff2dd, 2.4);
     key.position.set(14, 10, 18);
     scene.add(key);
     const rim = new THREE.DirectionalLight(0x3b6ea5, 1.1);
     rim.position.set(-16, 4, -14);
     scene.add(rim);
+    // ضوء تعبئة من اتجاه الكاميرا: نصف الكرة الظاهر يجب أن يُقرأ أرضًا،
+    // لا كرة داكنة بجانب مخطط مضيء
+    const fill = new THREE.DirectionalLight(0xffffff, 1.05);
+    fill.position.set(17, 9, 20);
+    scene.add(fill);
 
     // نجوم
     {
@@ -127,7 +132,7 @@ export default function EarthLayers() {
       const outerMat = new THREE.MeshStandardMaterial({
         color: layer.id === "crust" ? 0xffffff : layer.color,
         map: layer.id === "crust" ? tex : null,
-        roughness: 0.9, metalness: 0.05, side: THREE.FrontSide,
+        roughness: 0.72, metalness: 0.05, side: THREE.FrontSide,
         emissive: new THREE.Color(layer.color),
         emissiveIntensity: isCore ? (layer.id === "inner-core" ? 0.7 : 0.45) : 0.05,
       });
@@ -229,6 +234,72 @@ export default function EarthLayers() {
     };
     animate();
 
+    // مسبار القياس: يقرأ الإطار المرسوم نفسه ويعيده شبكة ألوان صغيرة،
+    // فلا تحتاج البوّابة إلى فكّ PNG ولا إلى تقدير بالعين. يُفعَّل بـ?probe=1
+    if (typeof location !== "undefined" && location.search.includes("probe=1")) {
+      (window as unknown as Record<string, unknown>).__geolabProbe = () => {
+        const gl = renderer.getContext();
+        const w = gl.drawingBufferWidth;
+        const h = gl.drawingBufferHeight;
+        const GX = 120, GY = 68;
+        const buf = new Uint8Array(w * h * 4);
+        renderer.render(scene, camera);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        const grid: number[][] = [];
+        for (let gy = 0; gy < GY; gy++) {
+          for (let gx = 0; gx < GX; gx++) {
+            const x0 = Math.floor((gx * w) / GX);
+            const x1 = Math.max(x0 + 1, Math.floor(((gx + 1) * w) / GX));
+            const y0 = Math.floor((gy * h) / GY);
+            const y1 = Math.max(y0 + 1, Math.floor(((gy + 1) * h) / GY));
+            let r = 0, g = 0, b = 0, n = 0;
+            for (let y = y0; y < y1; y++) {
+              for (let x = x0; x < x1; x++) {
+                const i = (y * w + x) * 4;
+                r += buf[i]; g += buf[i + 1]; b += buf[i + 2]; n++;
+              }
+            }
+            grid.push([Math.round(r / n), Math.round(g / n), Math.round(b / n)]);
+          }
+        }
+        // نقاط القياس: مراكز أشرطة المقطع على وجه القطع، ونقاط على سطح الأرض.
+        // تُحسب هنا لأن الكاميرا والهندسة هنا؛ والبوّابة تقرأ اللون من الشبكة.
+        const toScreen = (v: THREE.Vector3) => {
+          const p = v.clone().project(camera);
+          return [Math.round(((p.x + 1) / 2) * (GX - 1)), Math.round(((1 - p.y) / 2) * (GY - 1))];
+        };
+        // وجه القطع المرئي هو الذي ينظر نحوه المعلّم: عموديّته مع اتجاه الكاميرا موجبة
+        const faceNormal = (phi: number) => new THREE.Vector3(-Math.sin(phi), 0, -Math.cos(phi));
+        const camDir = camera.position.clone().normalize();
+        void faceNormal; void camDir;
+        // وجها القطع يُعادان معًا؛ البوّابة تختار الوجه الذي تُقرأ عليه الأشرطة
+        // (أوسع مدى إضاءة) بدل أن نفترض أيّهما المرئي.
+        // لكل شريط تسع نقاط على محيط نصف قطره وسط الشريط، والبوّابة تأخذ الوسيط:
+        // نقطة واحدة قد تقع على خط فاصل أو على حافة.
+        const faceBands = (phi: number) => earthLayers.map((l) => {
+          const rr = l.id === "inner-core" ? l.rOuter * 0.45 : (l.rOuter + l.rInner) / 2;
+          const d = new THREE.Vector3(-Math.cos(phi), 0, Math.sin(phi));
+          const up = new THREE.Vector3(0, 1, 0);
+          const at: number[][] = [];
+          for (const a of [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.2, -2.2]) {
+            const pt = d.clone().multiplyScalar(rr * Math.cos(a)).add(up.clone().multiplyScalar(rr * Math.sin(a)));
+            at.push(toScreen(pt));
+          }
+          return { id: l.id, color: l.color, at };
+        });
+        const bands = faceBands(PHI);
+        const bandsB = faceBands(PHI + PLEN);
+        const planet: { lat: number; lon: number; at: number[] }[] = [];
+        for (const [theta, phiF] of [[1.35, 0.25], [1.75, 0.35], [1.57, 0.5], [1.3, 0.62], [1.8, 0.7]]) {
+          const phi = PHI + PLEN * phiF;
+          const rr = 9.9;
+          const pt = new THREE.Vector3(-rr * Math.cos(phi) * Math.sin(theta), rr * Math.cos(theta), rr * Math.sin(phi) * Math.sin(theta));
+          planet.push({ lat: +(Math.PI / 2 - theta).toFixed(2), lon: +phi.toFixed(2), at: toScreen(pt) });
+        }
+        return { w, h, gx: GX, gy: GY, grid, bands, bandsB, planet, colors: earthLayers.map((l) => ({ id: l.id, color: l.color })) };
+      };
+    }
+
     const onResize = () => {
       camera.aspect = mount.clientWidth / mount.clientHeight;
       camera.updateProjectionMatrix();
@@ -293,7 +364,7 @@ export default function EarthLayers() {
                   {earthLayers.map((l) => (
                     <button key={l.id} onClick={() => select(selected?.id === l.id ? null : l)}
                       className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold transition-all cursor-pointer border ${selected?.id === l.id ? "border-magma/60 bg-magma/15 text-orange-200" : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]"}`}>
-                      <span className="size-2.5 rounded-full" style={{ background: l.color, boxShadow: `0 0 8px ${l.color}` }} />
+                      <span data-legend-layer={l.id} className="size-2.5 rounded-full" style={{ background: l.color, boxShadow: `0 0 8px ${l.color}` }} />
                       {l.name}
                     </button>
                   ))}

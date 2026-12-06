@@ -44,7 +44,7 @@ const distPrint = () => {
 };
 const BUILD_PRINT = distPrint();
 console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"}`);
-const BASELINE_PRINT = "2c411d4fd7a73057";
+const BASELINE_PRINT = "ab2f9c24a0bc78d9";
 if (BUILD_PRINT !== BASELINE_PRINT) {
   console.error(`re-measure: build changed - recorded ${BASELINE_PRINT}, current ${BUILD_PRINT}`);
   console.error("the skip baselines were measured on a different build; re-measure, then record the new print");
@@ -190,12 +190,15 @@ const SKIP_BASELINE = Object.fromEntries(
 // أسئلة الاختبار وخياراته تُخلط في كل تشغيل (makeRun)، فعدد النصوص المقصوصة
 // يتغيّر مع ما اختير لا مع الزمن: 2 مرة و3 أخرى على الشجرة نفسها. خطّ أساس
 // عليه ذرّ قمار — أُخرجت المسارات الثلاثة وأُعلنت غير مقيسة.
-const CLIP_UNMEASURED = new Set(["quiz", "quiz@answered", "quiz@review"]);
+// لم تعد مسارات الاختبار خارج القياس: صار للاختبار بذرة (?seed=N) تُثبّت
+// ترتيب الأسئلة والخيارات، فالترتيب معروف ويُقاس. أُعيد القياس ثلاث مرات
+// بالبذرة نفسها فأعطى 2 و3 و5 في كل مرة، فسُجّلت خطوطًا.
+const CLIP_UNMEASURED = new Set([]);
 const CLIP_BASELINE = {
   "home@360x780": 4, "home@search@360x780": 3,
   "layers@360x780": 4, "volcano@360x780": 3, "quake@360x780": 4, "plates@360x780": 0,
-  "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18, "quiz@360x780": 3,
-  "quiz@answered@360x780": 3, "quiz@review@360x780": 6, "glossary@360x780": 3,
+  "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18,
+  "quiz@360x780": 2, "quiz@answered@360x780": 3, "quiz@review@360x780": 5, "glossary@360x780": 3,
   "history@360x780": 4, "safety@360x780": 3,
   "home@1440x900": 0, "home@search@1440x900": 0, "layers@1440x900": 2, "volcano@1440x900": 1, "quake@1440x900": 4,
   "plates@1440x900": 1, "waves@1440x900": 2, "rock@1440x900": 2,
@@ -363,7 +366,9 @@ for (const route of ROUTES) {
   // المسارات تُقاس وتُطبع.
   if (process.env.CONTRAST_ROUTE_THROW === "1" && route === "layers") throw new Error("planted throw inside one route");
   const [pageId, stateName] = route.split("@");
-  await send("Page.navigate", { url: BASE + `?contrast=${route}#/${pageId}` });
+  // بذرة ثابتة: مسارات الاختبار تخلط الأسئلة والخيارات، فبلا بذرة يقيس الفحص
+  // ترتيبًا جديدًا كل مرة ويسمّي اختلافه عيبًا. بالبذرة يصير الترتيب معروفًا.
+  await send("Page.navigate", { url: BASE + `?contrast=${route}&seed=20261206#/${pageId}` });
   await sleep(3600);
   if (stateName) {
     const problem = await STATES[stateName]();

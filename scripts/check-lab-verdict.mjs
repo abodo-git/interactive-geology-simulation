@@ -10,7 +10,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 const stop = () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } };
 process.on("exit", stop);
-const fail = (m) => { console.error("✗ " + m); process.exit(1); };
+const failures = [];
+const fail = (m) => { failures.push(m); };
 
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"]
   .find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
@@ -134,4 +135,12 @@ if (Math.abs(lm1 - expect1) > 0.02) fail(`بعد تحريك الحد إلى ${sl
 if (lm1 - lm0 < 0.1) fail(`الكرة لم تتحرك مع المنزلق (${lm0} ← ${lm1})`);
 console.log(`✓ الكرة تتبع المختبر: حد اللب المبني ${lm0.toFixed(3)} عند 2891 كم ← ${lm1.toFixed(3)} عند ${sliderVal} كم (نزول ${2891 - sliderVal} كم في العمق)`);
 
+// كل الفحوص نُفِّذت حتى آخر سطر: الإخفاقات تُجمع وتُطبع معًا. توقّف الملف
+// عند أول إخفاق كان يخفي بقية الفحوص، فيبقى نصف البوابة كودًا لم يُشاهد.
+if (failures.length) {
+  console.error(`\n✗ ${failures.length} إخفاق:`);
+  for (const f of failures) console.error("  ✗ " + f);
+  process.exit(1);
+}
+console.log("✓ اكتمل الملف كله بلا إخفاق");
 process.exit(0);

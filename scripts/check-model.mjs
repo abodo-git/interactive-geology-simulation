@@ -5,7 +5,8 @@
 import { readFileSync } from "node:fs";
 
 const src = readFileSync("src/components/Earthquake.tsx", "utf8");
-const fail = (m) => { console.error("✗ " + m); process.exit(1); };
+const failures = [];
+const fail = (m) => { failures.push(m); };
 
 // ===== 1) معادلة التوهين =====
 const eq = src.match(/const logPGA = (-?[\d.]+) \+ ([\d.]+) \* mw - ([\d.]+) \* Math\.log10\(Math\.max\(1, Rhypo\)\) - ([\d.]+) \* Rhypo/);
@@ -62,3 +63,13 @@ flat.forEach((v, i) => { if (v !== ladder[i]) fail(`حد VEI ${i}: ${v} بدل $
 console.log(`✓ نموذج البركان سليم: اللزوجة 10²–10¹²، وجدول VEI ${flat.length / 2} درجة على مقياس Newhall & Self`);
 
 console.log(`✓ نموذج الزلزال سليم: معاملات ${a}/${b}/${c}/${d}، ${windows.length} نقطة مرجعية، ${th.length} عتبة شدة`);
+
+// كل الفحوص نُفِّذت حتى آخر سطر: الإخفاقات تُجمع وتُطبع معًا. توقّف الملف
+// عند أول إخفاق كان يخفي بقية الفحوص، فيبقى نصف البوابة كودًا لم يُشاهد.
+if (failures.length) {
+  console.error(`\n✗ ${failures.length} إخفاق:`);
+  for (const f of failures) console.error("  ✗ " + f);
+  process.exit(1);
+}
+console.log("✓ اكتمل الملف كله بلا إخفاق");
+process.exit(0);

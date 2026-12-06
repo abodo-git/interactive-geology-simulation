@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { buildProfile, curve, trace } from "../src/utils/rays.mjs";
 
 const ref = JSON.parse(readFileSync("scripts/fixtures/rays-reference.json", "utf8"));
-const fail = (m) => { console.error("✗ " + m); process.exit(1); };
+const failures = [];
+const fail = (m) => { failures.push(m); };
 const causticOf = (pts) => {
   const bins = new Map();
   for (const p of pts) {
@@ -72,3 +73,13 @@ const deep = edgesOf(curve(buildProfile(3000, 1221.5, false)));
 if (!(deep.directP_end - liquid.directP_end > 5)) fail("رفع حد اللب لم يحرّك حافة P — المتغيّر بلا أثر.");
 console.log(`\n✓ مطابقة المرجع: أقصى فرق حافة ${worstEdge}° · أقصى فرق زمن ${worstT.toFixed(3)} دقيقة`);
 console.log(`✓ لب سائل: S تنتهي ${liquid.S_end}° · لب صلب: S تنتهي ${solid.S_end}° · حد أعمق: P تنتهي ${deep.directP_end}° بدل ${liquid.directP_end}°`);
+
+// كل الفحوص نُفِّذت حتى آخر سطر: الإخفاقات تُجمع وتُطبع معًا. توقّف الملف
+// عند أول إخفاق كان يخفي بقية الفحوص، فيبقى نصف البوابة كودًا لم يُشاهد.
+if (failures.length) {
+  console.error(`\n✗ ${failures.length} إخفاق:`);
+  for (const f of failures) console.error("  ✗ " + f);
+  process.exit(1);
+}
+console.log("✓ اكتمل الملف كله بلا إخفاق");
+process.exit(0);

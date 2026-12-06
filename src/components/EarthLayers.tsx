@@ -355,7 +355,7 @@ export default function EarthLayers() {
 
   return (
     <div className="anim-page flex h-full flex-col overflow-y-auto">
-      <PageHeader icon={Layers} title="محاكاة طبقات الأرض" sub="نموذج مقطعي ثلاثي الأبعاد — اسحب للتدوير، وانقر على أي طبقة لاستكشافها" />
+      <PageHeader icon={Layers} title="محاكاة طبقات الأرض" sub="كرة مقطوعة اسحبها للتدوير، ومقطع مسطّح بمقياسه الحقيقي — انقر أي طبقة لاستكشافها" />
 
       <InteriorLab interior={interior} onInterior={setInterior} />
 
@@ -366,7 +366,7 @@ export default function EarthLayers() {
           <>
           <div ref={mountRef} className="absolute inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" aria-describedby="viz-desc" />
           <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: العمق ${selected.depthKm} كم، الحرارة ${selected.temp}، الحالة ${selected.state}` : "لم تُختر طبقة بعد. انقر أي طبقة داخل النموذج."}</p>
-          <p id="viz-desc" className="sr-only">نموذج كرة أرضية مقطعية: القشرة، الوشاح العلوي والسفلي، النواة الخارجية والداخلية. مقياس التفكيك يفصل الطبقات، والنقر على طبقة يعرض عمقها وحرارتها وحالتها.</p>
+          <p id="viz-desc" className="sr-only">كرة أرضية نصفها مقطوع: القشرة، الوشاح العلوي والسفلي، النواة الخارجية والداخلية. مقياس التفكيك يفصل الأغلفة، والنقر على طبقة يعرض عمقها وحرارتها وحالتها. النسب الحقيقية تُقرأ في المقطع المسطّح فوق الكرة.</p>
         </>
         ) : (
           <NoWebGL

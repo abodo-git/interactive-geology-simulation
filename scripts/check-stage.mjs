@@ -246,6 +246,27 @@ for (const sw of legend) {
 }
 ok(`الأسطورة والمشهد يتفقان على ${legend.length} ألوان`);
 
+// ── 7) نصوص أزرار الطبقات: لا شيء تحت 11 بكسل، ولا سطر ينكسر ────────────────
+// 9.5 بكسل كان أصغر نصّ في المختبر؛ قيس على الشاشة لا في الورقة، فالحجم
+// المحسوب في CSS لا يقول شيئًا عن البكسل الذي يصل العين.
+const chips = JSON.parse(await evaluate(`(() => {
+  return JSON.stringify([...document.querySelectorAll('[data-chip-temp]')].map((el) => {
+    const rg = document.createRange(); rg.selectNodeContents(el);
+    const r = rg.getBoundingClientRect();
+    return { id: el.dataset.chipTemp, px: r.height, lines: r.height > 20 ? 2 : 1, t: el.textContent, label: (el.closest('button')?.textContent || '').trim() };
+  }));
+})()`));
+if (chips.length !== 5) fail(`أزرار الطبقات ${chips.length} والمطلوب 5`);
+else {
+  const small = chips.filter((c) => c.px < 10.8);
+  const wrapped = chips.filter((c) => c.lines > 1);
+  const named = chips.filter((c) => !c.label.includes(names[c.id]));
+  if (small.length) fail(`نصّ حرارة في ${small.length} زر أصغر من 11 بكسل: ${small.map((c) => `${c.id}=${c.px.toFixed(1)}`).join("، ")}`);
+  else if (wrapped.length) fail(`نصّ الحرارة ينكسر إلى سطرين في: ${wrapped.map((c) => c.id).join("، ")}`);
+  else if (named.length) fail(`زر بلا اسم طبقه: ${named.map((c) => c.id).join("، ")}`);
+  else ok(`أزرار الطبقات الخمسة: حرارة ${Math.min(...chips.map((c) => c.px)).toFixed(1)}–${Math.max(...chips.map((c) => c.px)).toFixed(1)} بكسل، سطر واحد لكل زر، والأسماء سليمة`);
+}
+
 // ── الخلاصة: كل ما فُحص، وكل ما أخفق ───────────────────────────────────────
 console.log(`\nفُحص ${checks.length + failures.length} شرطًا: ${checks.length} نجح، ${failures.length} أخفق.`);
 if (failures.length) {

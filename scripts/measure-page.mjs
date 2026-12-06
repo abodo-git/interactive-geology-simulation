@@ -47,18 +47,17 @@ for (const [w,h] of [[1440,900],[1100,1000],[360,780]]) {
   await send("Page.navigate", { url: BASE + "#/layers" });
   await sleep(4200);
   const m = await evaluate(`(() => {
-    const sec = document.querySelector('section[aria-labelledby="xs-title"]');
-    const svg = sec.querySelector('svg');
-    const g = svg.querySelector('[data-scale-bar]');
-    if (!g) return "no-bar";
-    const lines = [...g.querySelectorAll('line')];
-    const bar = lines[0].getBoundingClientRect();
-    const circles = [...svg.querySelectorAll('circle')].map(c => c.getBoundingClientRect());
-    const outer = circles.reduce((a,b) => b.width > a.width ? b : a);
-    const discPx = outer.width / 2;
-    const expect = discPx * (1000 / 6371);
-    return JSON.stringify({ vw: innerWidth, barPx: +bar.width.toFixed(2), discRadiusPx: +discPx.toFixed(2), expectedPx: +expect.toFixed(2), delta: +(bar.width - expect).toFixed(2), units: g.dataset.scaleUnits, crustNote: (svg.querySelector('[data-crust-note]')?.textContent || "").trim() });
+    const chips = [...document.querySelectorAll('[data-chip-temp]')].map((el) => {
+      const rg = document.createRange(); rg.selectNodeContents(el);
+      const r = rg.getBoundingClientRect();
+      const btn = el.closest('button').getBoundingClientRect();
+      return { id: el.dataset.chipTemp, px: +r.height.toFixed(1), w: Math.round(r.width), chipW: Math.round(btn.width), chipH: Math.round(btn.height), t: el.textContent };
+    });
+    const host = document.querySelector('[data-chip-temp]')?.closest('div.flex.flex-wrap');
+    const hostH = host ? Math.round(host.getBoundingClientRect().height) : 0;
+    return JSON.stringify({ hostH: hostH, chips: chips });
   })()`);
-  console.log(w + "x" + h + " " + m);
+  console.log("=== " + w + "x" + h);
+  console.log(m);
 }
 process.exit(0);

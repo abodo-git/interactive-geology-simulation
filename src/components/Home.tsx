@@ -22,9 +22,9 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
       {/* البطل */}
       <div className="relative overflow-hidden rounded-3xl border border-white/[0.08]" style={{ minHeight: 420 }}>
         <picture>
-          <source type="image/avif" srcSet={`${import.meta.env.BASE_URL}hero-800.avif 800w, ${import.meta.env.BASE_URL}hero-1600.avif 1600w`} sizes="100vw" />
-          <source type="image/webp" srcSet={`${import.meta.env.BASE_URL}hero-800.webp 800w, ${import.meta.env.BASE_URL}hero-1600.webp 1600w`} sizes="100vw" />
-          <img src={`${import.meta.env.BASE_URL}hero-fallback.jpg`} alt="ثوران بركاني" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+          <source type="image/avif" srcSet={`./hero-800.avif 800w, ./hero-1600.avif 1600w`} sizes="100vw" />
+          <source type="image/webp" srcSet={`./hero-800.webp 800w, ./hero-1600.webp 1600w`} sizes="100vw" />
+          <img src="./hero-fallback.jpg" alt="ثوران بركاني" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         </picture>
         <div className="absolute inset-0" style={{ background: "rgba(8,9,13,0.52)" }} />
         <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse 90% 70% at 50% 110%, rgba(249,115,22,0.22), transparent 60%)" }} />

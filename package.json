@@ -9,8 +9,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:data": "node scripts/check-data.mjs",
+    "check:model": "node scripts/check-model.mjs",
     "check:dist": "node scripts/check-dist.mjs",
-    "verify": "npm run typecheck && npm run check:data && npm run build && npm run check:dist"
+    "verify": "npm run typecheck && npm run check:data && npm run check:model && npm run build && npm run check:dist"
   },
   "dependencies": {
     "@types/three": "^0.186.0",

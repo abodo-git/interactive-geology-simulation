@@ -135,9 +135,11 @@ function estimatePGA(mw: number, depthKm: number): number {
   // المسافة الهيبوسنترية = √(depth² + epicDist²)
   const epicDist = 5;
   const Rhypo = Math.sqrt(depthKm * depthKm + epicDist * epicDist);
-  // معادلة توهين مبسّطة مستوحاة من Boore-Atkinson:
-  // log₁₀(PGA) ≈ -1.7 + 0.55·Mw - 1.35·log₁₀(Rhypo) - 0.003·Rhypo
-  const logPGA = -1.7 + 0.55 * mw - 1.35 * Math.log10(Math.max(1, Rhypo)) - 0.003 * Rhypo;
+  // معادلة توهين مبسّطة معايَرة على Boore-Atkinson عند عمق 15 كم:
+  // Mw5 ≈ 0.07g، Mw6 ≈ 0.16g، Mw7 ≈ 0.35g، Mw8 ≈ 0.78g، Mw9 ≈ 1.7g
+  // log₁₀(PGA) ≈ -1.38 + 0.35·Mw - 1.25·log₁₀(Rhypo) - 0.002·Rhypo
+  // (المعامل 0.55 سابقاً كان يرفع Mw6 إلى 0.86g ويشبّع كل ما فوق Mw7 عند السقف، فيموت المنزلق)
+  const logPGA = -1.38 + 0.35 * mw - 1.25 * Math.log10(Math.max(1, Rhypo)) - 0.002 * Rhypo;
   // تشبّع عند 2.5g (الحد الأقصى المسجل فعلياً في أقوى الزلازل)
   return Math.min(2.5, Math.pow(10, logPGA));
 }

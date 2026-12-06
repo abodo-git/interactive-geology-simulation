@@ -5,7 +5,7 @@ import { spawn, execFileSync } from "node:child_process";
 
 const PORT_WEB = 4700 + Math.floor(Math.random() * 300);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
-const PORT = 9341;
+const PORT = 9341 + Math.floor(Math.random() * 300); // منفذ ثابت كان يصل بمتصفّح ميّت من تشغيل سابق
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 const stop = () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } };
@@ -76,7 +76,15 @@ const check = async (label, expectDiffer) => {
 };
 
 await send("Page.navigate", { url: BASE + "#/layers" });
-await sleep(2500);
+// المختبر يُحمَّل كسولًا: ننتظر ظهوره بدل النوم مدة ثابتة، وإلا صار الفحص
+// يفشل على عدّاء بطيء لا على صفحة معطوبة.
+let ready = false;
+for (let i = 0; i < 100; i++) {
+  ready = await evaluate(`!!document.querySelector('[data-testid="lab-stations"]') && [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "سائل")`);
+  if (ready) break;
+  await sleep(300);
+}
+if (!ready) fail("المختبر لم يظهر خلال 30 ثانية");
 
 const CASES = [
   { label: "سائل + توقّع P", solid: false, chip: "P فقط", tone: "good" },

@@ -30,6 +30,19 @@ for (const l of earthLayers) {
   }
 }
 
+// نسب طبقات الأرض في النموذج تقارب أعماقها الحقيقية (باستثناء القشرة المكبَّرة للرؤية)
+{
+  const R = 6371;
+  // الوشاح العلوي مستثنى: سطره الخارجي هو حد القشرة المكبَّرة للرؤية
+  const want = { "النواة الداخلية": 1221, "النواة الخارجية": 3480, "الوشاح السفلي": 5711 };
+  for (const l of earthLayers) {
+    const target = want[l.name];
+    if (!target) continue;
+    const modelKm = l.rOuter * (R / 10);
+    if (Math.abs(modelKm - target) > 120) warn(`طبقة ${l.name}: نصف القطر في النموذج ${Math.round(modelKm)} كم والمتوقع ${target} كم`);
+  }
+}
+
 // الصفائح
 uniqueIds(plates, "الصفائح");
 for (const p of plates) {

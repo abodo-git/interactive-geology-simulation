@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { EPICENTERS } from "../data/seismic";
 import { Radio, Play, RotateCcw, CheckCircle2, Lightbulb, Target, Waves } from "lucide-react";
 import { PageHeader, Panel, Badge } from "./ui";
@@ -48,6 +48,12 @@ export default function SeismicLab() {
   const [solved, setSolved] = useState(false);
   const [rounds, setRounds] = useState(0);
   const [revealed, setRevealed] = useState(false);
+
+  // البؤرة المختارة تصبح جزءاً من الرابط، فيعود التحديث إلى الحالة نفسها
+  useEffect(() => {
+    const target = `#/waves?epi=${EPICENTERS[epiIdx].id}`;
+    if (window.location.hash !== target) window.history.replaceState(null, "", target);
+  }, [epiIdx]);
 
   const epi = EPICENTERS[epiIdx];
 

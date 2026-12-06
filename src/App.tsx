@@ -79,7 +79,10 @@ export default function App() {
 
   // اجعل الرابط الحالي مطابقاً للقسم المعروض (بدون إضافة خطوة إلى سجل المتصفح)
   useEffect(() => {
-    const target = `#/${page}`;
+    // نحافظ على معاملات الرابط (#/waves?epi=aden) حتى يبقى الرابط قابلاً للمشاركة وإعادة التحميل
+    const hash = window.location.hash;
+    const query = pageFromHash() === page && hash.includes("?") ? hash.slice(hash.indexOf("?")) : "";
+    const target = `#/${page}${query}`;
     if (window.location.hash !== target) {
       window.history.replaceState(null, "", target);
     }

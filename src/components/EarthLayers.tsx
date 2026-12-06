@@ -299,7 +299,7 @@ export default function EarthLayers() {
         {/* مقياس الحرارة */}
         <div className="absolute bottom-3 right-3 hidden md:block">
           <div className="glass rounded-xl px-3 py-2">
-            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold text-slate-400"><Info className="size-3" /> مقياس الحرارة نحو المركز</div>
+            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold text-slate-400"><Info className="size-3" /> القشرة مكبَّرة قليلاً لترى؛ النواة والوشاح بمقاييسهما الحقيقية.</div><div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold text-slate-400"><Info className="size-3" /> مقياس الحرارة نحو المركز</div>
             <div className="flex items-center gap-0.5" dir="ltr">
               {["#38bdf8", "#4ade80", "#fbbf24", "#f97316", "#ef4444", "#fde68a"].map((c) => (
                 <span key={c} className="h-2 w-6 rounded-sm" style={{ background: c }} />

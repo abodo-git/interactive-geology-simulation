@@ -34,7 +34,9 @@ export default function CrossSection({
   // رسم بعرض 1150 داخل 320 بكسل يجعل النصّ 4 بكسل، والخط الدالّ خطًّا باهتًا.
   const [compact, setCompact] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
+    // الحدّ مقيس لا مستدير: عند 1120 بكسل يصير اسم الطبقة 10 بكسل، وهو
+    // أصغر مقروء مقبول؛ فوقه يكبر، تحته يهبط إلى 9.1 عند 1024 و7.8 عند 900.
+    const mq = window.matchMedia("(max-width: 1119px)");
     const on = () => setCompact(mq.matches);
     on();
     mq.addEventListener("change", on);
@@ -130,7 +132,7 @@ export default function CrossSection({
         </p>
       </div>
 
-      <svg viewBox={compact ? `${CX - 212} ${CY - 212} 424 424` : "0 0 1150 470"} className="w-full" role="group" aria-label="مقطع نصفي لطبقات الأرض — خمس طبقات، كل واحدة قابلة للاختيار بلوحة المفاتيح">
+      <svg viewBox={compact ? `${CX - 212} ${CY - 212} 424 424` : "0 0 1150 470"} className={compact ? "mx-auto w-full max-w-[340px]" : "w-full"} role="group" aria-label="مقطع نصفي لطبقات الأرض — خمس طبقات، كل واحدة قابلة للاختيار بلوحة المفاتيح">
         {/* خلفية القرص: يملأ الفراغ بين الأشرطة فيبقى القرص قرصًا لا حلقات */}
         <circle cx={CX} cy={CY} r={R_PX} fill="#0b0a09" />
         {[...bands].reverse().map(ring)}
@@ -179,7 +181,7 @@ export default function CrossSection({
       </svg>
 
       {compact && (
-        <ul className="mt-1 space-y-1">
+        <ul className="mx-auto mt-1 w-full max-w-[420px] space-y-1">
           {bands.map((b) => (
             <li key={b.layer.id} className="flex items-center gap-2 text-[12px] font-bold">
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: b.layer.color }} />

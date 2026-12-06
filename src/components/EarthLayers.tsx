@@ -99,8 +99,8 @@ export default function EarthLayers() {
 
     // الوتد المقطوع يواجه الكاميرا، لا ظهره لها: الكاميرا على (17, 9, 20)،
     // ومركز الفراغ عند φ يُرى من اتجاه π − φ. نجعل π − φ = زاوية الكاميرا.
-    const PLEN = Math.PI * 1.58; // فتحة 76°: تكفي لرؤية كل الطبقات وتبقي معظم سطح الأرض ظاهرًا
-    const PHI = -Math.atan2(17, 20) - PLEN / 2 + 0.62; // الفتحة منزاحة عن محور النظر: قوس من السطح يبقى مرئيًا
+    const PLEN = Math.PI; // نصف كرة: سطح الأرض من جهة، ووجه قطع مسطّح من جهة
+    const PHI = -Math.atan2(17, 20) - PLEN / 2 + (1.35 + Math.PI); // وجه القطع عن الكاميرا 45°: يُرى قرصًا والسطح معه
 
     groupsRef.current = [];
     pickablesRef.current = [];
@@ -145,25 +145,36 @@ export default function EarthLayers() {
       });
       group.add(new THREE.Mesh(innerGeo, innerMat));
 
-      // وجها المقطع — حلقات ملونة
-      if (rI > 0) {
+      // وجها المقطع — أقراص ملوّنة مسطّحة
+      // النواة الداخلية (rI = 0) كانت تُستثنى، فثقب أسود في مركز المقطع:
+      // أعمق طبقة كانت الوحيدة الغائبة عن مخطط الطبقات.
+      {
         // وجه القطع قرص كامل، لا نصف قرص: النصف كان يترك حدًّا رأسيًا حادًّا
         // حيث ينتهي الوجه فيظهر الباطن بلون آخر — فيُقرأ الجسم جسمين عند خط.
         const ringGeo = new THREE.RingGeometry(rI, rO, 96, 1);
-        const ringMat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(layer.color).lerp(new THREE.Color(0xffffff), 0.18), roughness: 0.7, side: THREE.DoubleSide,
-          emissive: new THREE.Color(layer.color),
-          emissiveIntensity: isCore ? 0.32 : 0.16,
-        });
+        // مقطع مسطّح بلا إضاءة: شريحة مخطط، لا سطح منحني مضاء. لا تدرّج داخل
+        // الشريحة، فالحدود بين الطبقات هي ما يُقرأ.
+        const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(layer.color), side: THREE.DoubleSide });
         const r1 = new THREE.Mesh(ringGeo, ringMat);
         r1.rotation.y = -PHI;
         group.add(r1);
         const r2 = new THREE.Mesh(ringGeo.clone(), ringMat.clone());
         r2.rotation.y = -(PHI + PLEN);
         group.add(r2);
+
+        // خط فاصل رفيع عند حدّ الطبقة: الحدّ هو المعلومة في المقطع
+        const sepGeo = new THREE.RingGeometry(rO - 0.035, rO + 0.035, 96, 1);
+        const sepMat = new THREE.MeshBasicMaterial({
+          color: 0x120c06, side: THREE.DoubleSide,
+          polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+        });
+        const s1 = new THREE.Mesh(sepGeo, sepMat);
+        s1.rotation.y = -PHI;
+        group.add(s1);
+        const s2 = new THREE.Mesh(sepGeo.clone(), sepMat.clone());
+        s2.rotation.y = -(PHI + PLEN);
+        group.add(s2);
         matByLayer.current.set(layer.id, [...(matByLayer.current.get(layer.id) || []), outerMat, ringMat]);
-      } else {
-        matByLayer.current.set(layer.id, [outerMat]);
       }
 
       builtRadii.push({ id: layer.id, rOuter: rO, rInner: rI });

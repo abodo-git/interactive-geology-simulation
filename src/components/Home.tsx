@@ -1,7 +1,6 @@
 import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass, FileText, FileKey } from "lucide-react";
 import type { PageId } from "../App";
 import { questionsFor } from "../data/worksheet";
-import heroImg from "../assets/hero.jpg";
 
 const modules: { id: PageId; icon: typeof Layers; title: string; desc: string; accent: string; tag: string }[] = [
   { id: "layers", icon: Layers, title: "طبقات الأرض", desc: "كرة مقطعة تكشف النواة والوشاح مع مقياس تفكيك طبقي وبيانات حرارية حية", accent: "#fb923c", tag: "محاكاة 3D" },
@@ -22,7 +21,11 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
     <div className="anim-page h-full overflow-y-auto">
       {/* البطل */}
       <div className="relative overflow-hidden rounded-3xl border border-white/[0.08]" style={{ minHeight: 420 }}>
-        <img src={heroImg} alt="ثوران بركاني" className="absolute inset-0 h-full w-full object-cover" />
+        <picture>
+          <source type="image/avif" srcSet={`${import.meta.env.BASE_URL}hero-800.avif 800w, ${import.meta.env.BASE_URL}hero-1600.avif 1600w`} sizes="100vw" />
+          <source type="image/webp" srcSet={`${import.meta.env.BASE_URL}hero-800.webp 800w, ${import.meta.env.BASE_URL}hero-1600.webp 1600w`} sizes="100vw" />
+          <img src={`${import.meta.env.BASE_URL}hero-fallback.jpg`} alt="ثوران بركاني" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+        </picture>
         <div className="absolute inset-0" style={{ background: "rgba(8,9,13,0.52)" }} />
         <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse 90% 70% at 50% 110%, rgba(249,115,22,0.22), transparent 60%)" }} />
         <div className="relative z-10 flex min-h-[420px] flex-col items-center justify-center px-6 py-14 text-center">

@@ -28,6 +28,8 @@
     <meta name="twitter:image" content="https://abodo-git.github.io/interactive-geology-simulation/og-cover.jpg" />
 
     <!-- الخطوط مستضافة مع الموقع: لا طلبات لجهات خارجية وتعمل بلا إنترنت -->
+    <!-- صورة البطل هي عنصر LCP: نُحمّلها مسبقاً بصيغة AVIF وحدها، والمتصفح يختار العرض من imagesrcset -->
+    <link rel="preload" as="image" type="image/avif" imagesrcset="./hero-800.avif 800w, ./hero-1600.avif 1600w" imagesizes="100vw" />
     <link rel="stylesheet" href="./fonts.css" />
 
     <script type="application/ld+json">

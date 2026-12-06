@@ -48,6 +48,14 @@ const NARROW = [[360, 780], [360, 640]];
 const MIN_DRAWN_WIDE = 4; // المقيس اليوم 6 عند 1280×800
 const MIN_TAP_TARGET_PX = 44; // قطر الهدف، لا نصف قطره
 
+// إثبات مقياس الحدّ قبل أيّ قياس على الصفحة: حبّة بحدّ غير برتقالي تُقرأ كاملة،
+// وحبّة بلا حدّ تُقرأ صفرًا. مقياس لا يرى إلا البرتقالي يعطي أخضرَ على بناء لا يراه،
+// أو أحمرَ كاذبًا على بناء سليم غيّر لون حدّه. يفشل التشغيل كلّه إن أخفق الإثبات.
+{
+  const out = execFileSync("python3", [new URL("./label-ink-plant.py", import.meta.url).pathname], { encoding: "utf8" });
+  for (const l of out.trim().split("\n")) if (l.startsWith("✓") || l.startsWith("✗")) console.log(l);
+}
+
 const failures = [];
 const lines = [];
 const notes = [];

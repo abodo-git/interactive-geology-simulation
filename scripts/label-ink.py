@@ -9,8 +9,8 @@
 # بينهما، ففرق الإطارين يقيس الدوران لا القصّ. أوّل قياس كذلك أعطى انقسامًا
 # نظيفًا (ثلاث تسميات 40–51% وثلاث 88–104%) كان هو نفسه عطل الأداة.
 #
-# ما يُقاس: حدّ الحبّة البرتقالي محيط مغلق، ولونه لا يوجد في المشهد إلا في
-# التسميات وأسهم الاتجاه. تُقاس تغطيته على أضلاعه الأربعة، بعيدًا عن الزوايا
+# ما يُقاس: حدّ الحبّة محيط مغلق. يُوجد بالموضع: بكسل عند المسار يختلف عن الأرض
+# خارجه وعن التعبئة داخله. اللون لا يقرّر شيئًا؛ حبّة بحدّ أزرق تُقرأ كالبرتقالية. تُقاس تغطيته على أضلاعه الأربعة، بعيدًا عن الزوايا
 # الدائرية (إزاحة 15% من كل طرف) وعمّن يتجاوز نصف قطر الزاوية. ضلع بلا حدّ =
 # حبّة مقصوصة، والقصّ يمحو ضلعًا كاملًا أو نصفه، لا بكسلًا.
 #
@@ -32,23 +32,38 @@ TOL = 8        # نصف نافذة البحث حول الحدّ: يستوعب خ
 SIL_FLOOR = 3.0   # WCAG 1.4.11 للمكوّنات غير النصية: تحت المئين العاشر لا الوسيط
 TEXT_FLOOR = 4.5  # WCAG 1.4.3 للنص العادي
 INSET = 0.15
+PROBE = 10      # كم بكسلًا خارج المسار تُقرأ الأرض، وكم داخله تُقرأ التعبئة
+STEP = 0.03     # 8/255: أدنى فرق إضاءة يُعدّ خطًّا مرسومًا على الجانبين
 SIL_PLANT = os.environ.get("LABELS_SIL_PLANT") == "1"   # إزاحة عن طرفَي كل ضلع: الزوايا الدائرية ليست حدًّا مستقيمًا
 
 
 def edges(px, W, H, X, Y, bw, bh, band=None, pill=None):
-    def has(x, y):
+    # الحكم بالموضع لا باللون: عيّنة تقع على مسار الحدّ المرسوم تُعدّ حدًّا إذا وُجد
+    # عندها بكسل يختلف عن الأرض خارجه وعن التعبئة داخله. شرط «برتقالي» كان يجعل
+    # البوّابة عمياء عن أيّ حدّ بلون آخر، وعميًا عن حبّة بلا حدّ في الوقت نفسه.
+    def at(x, y):
         xi, yi = int(round(x)), int(round(y))
-        for dy in range(-TOL, TOL + 1):
-            yy = yi + dy
-            if yy < 0 or yy >= H:
-                continue
-            for dx in range(-TOL, TOL + 1):
-                xx = xi + dx
-                if xx < 0 or xx >= W or (band and band[0] <= xx <= band[1]):
+        return px[xi, yi] if 0 <= xi < W and 0 <= yi < H else None
+
+    def drawn(x, y, dx, dy):
+        if band and band[0] <= x <= band[1]:
+            return None
+        out = at(x + dx * PROBE, y + dy * PROBE)
+        inn = at(x - dx * PROBE, y - dy * PROBE)
+        if out is None or inn is None:
+            return None
+        best = None
+        for o in range(-TOL, TOL + 1):
+            for t in (-1, 0, 1):
+                p = at(x + dx * o - dy * t, y + dy * o + dx * t)
+                if p is None:
                     continue
-                if orange(px[xx, yy]):
-                    return True
-        return False
+                a, b = abs(lum(p) - lum(out)), abs(lum(p) - lum(inn))
+                if a >= STEP and b >= STEP:
+                    v = a + b
+                    if best is None or v > best[0]:
+                        best = (v, p)
+        return best
 
     lx, ty = X - bw / 2, Y - bh / 2
     # الحدّ المرسوم يُقرأ من هندسة الحبّة نفسها (pill) لا من 64/448 ثابتة: الحبّة
@@ -58,12 +73,19 @@ def edges(px, W, H, X, Y, bw, bh, band=None, pill=None):
     h0, h1 = (pu0 + 22) + (pu1 - pu0 - 44) * INSET, (pu0 + 22) + (pu1 - pu0 - 44) * (1 - INSET)
     v0, v1 = (pv0 + 22) + (pv1 - pv0 - 44) * INSET, (pv0 + 22) + (pv1 - pv0 - 44) * (1 - INSET)
     segs = {
-        "top": [(lx + (h0 + (h1 - h0) * i / 59) / 512 * bw, ty + pv0 / 128 * bh) for i in range(60)],
-        "bottom": [(lx + (h0 + (h1 - h0) * i / 59) / 512 * bw, ty + pv1 / 128 * bh) for i in range(60)],
-        "left": [(lx + pu0 / 512 * bw, ty + (v0 + (v1 - v0) * i / 15) / 128 * bh) for i in range(16)],
-        "right": [(lx + pu1 / 512 * bw, ty + (v0 + (v1 - v0) * i / 15) / 128 * bh) for i in range(16)],
+        "top": [((lx + (h0 + (h1 - h0) * i / 59) / 512 * bw, ty + pv0 / 128 * bh), 0, -1) for i in range(60)],
+        "bottom": [((lx + (h0 + (h1 - h0) * i / 59) / 512 * bw, ty + pv1 / 128 * bh), 0, 1) for i in range(60)],
+        "left": [((lx + pu0 / 512 * bw, ty + (v0 + (v1 - v0) * i / 15) / 128 * bh), -1, 0) for i in range(16)],
+        "right": [((lx + pu1 / 512 * bw, ty + (v0 + (v1 - v0) * i / 15) / 128 * bh), 1, 0) for i in range(16)],
     }
-    return {k: round(sum(1 for x, y in pts if has(x, y)) / len(pts), 3) for k, pts in segs.items()}
+    out = {}
+    for k, pts in segs.items():
+        seen = 0
+        for (x, y), dx, dy in pts:
+            if drawn(x, y, dx, dy) is not None:
+                seen += 1
+        out[k] = round(seen / len(pts), 3)
+    return out
 
 
 def lum(p):

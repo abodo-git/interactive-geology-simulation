@@ -489,3 +489,17 @@ Search: typing `سيليكا` into `[aria-label="نص البحث"]` lists `مص�
 ## Re-measure after the worksheet-link fix (2026-12-07)
 
 The App.tsx change moved the bundle, so a clean `dist` now prints `17bd8058e055b0be` (was `1d4e423a33dd9283`). The gate refused to run at the old print, which is what it is for. Re-measured on the new one: 15 of 15 routes clean at 360x780 with 0 failures, lowest visible-text contrast 4.94 (safety); wide shard 1, 4 of 4 clean, lowest 5.84; wide shard 2, 4 of 4 clean, lowest 4.69. Floor unchanged at 4.5. The print is now recorded as `17bd8058e055b0be`.
+
+## The pill's border is found by position, not by colour (2026-12-07)
+
+The bar, written before the plant ran: a sample on the pill's drawn path is a border sample when a pixel within ±8 px of that path differs from the ground 10 px outside by at least 8/255 in luminance and from the fill 10 px inside by at least the same. Colour decides nothing. A pill drawn with a border in any colour reads 100 percent; a pill with no border at all reads 0 percent, because there is no line at the path to find.
+
+Three expectations were fixed in `scripts/label-ink-plant.py` before it was run, and it is called from `check:labels`, so a red plant stops the gate:
+
+- teal border on dark ground, no orange anywhere in the image: 1.000 on all four sides
+- same pill with no border, fill equal to the ground: 0.000 on all four sides
+- near-white border on a light ground: 1.000 on all four sides
+
+The old test was `orange(px)`, so the gate would have read 0 percent, and failed a healthy build, the moment the border colour changed; and it could not tell a missing border from a border it could not see. That is the false red and the false green in one line.
+
+`check:labels` on the new classifier: 106.1 s, green, one wide screen with full ink coverage and two narrow screens with no floating labels and a touch that names the plate. Truncated 0, every label's ink inside its own border, as before.

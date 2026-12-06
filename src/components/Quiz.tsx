@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { BrainCircuit, CheckCircle2, XCircle, RotateCcw, Trophy, Lightbulb, Shuffle, ListChecks } from "lucide-react";
 import { quiz, type Question } from "../data/content";
+import { pageForCat } from "../data/worksheet";
+import { NAV } from "../nav";
 import { PageHeader, Badge } from "./ui";
 import { blip } from "../audio";
 
@@ -168,6 +170,16 @@ export default function Quiz() {
         <div key={`${cat}-${idx}`} className="anim-fade-up glass rounded-3xl p-6 md:p-8">
           <div className="mb-2 flex items-center gap-2">
             <Badge color="#fbbf24">{item.q.cat}</Badge>
+            {(() => {
+              const sp = pageForCat(item.q.cat);
+              if (!sp) return null;
+              const lbl = NAV.find((n) => n.id === sp)?.label ?? "";
+              return (
+                <a href={`#/${sp}`} className="ms-auto text-[11px] font-bold text-amber-300/80 hover:text-amber-200">
+                  جرّب المحاكاة: {lbl} ↗
+                </a>
+              );
+            })()}
           </div>
           <h2 className="mb-5 font-display text-lg font-black leading-relaxed text-white md:text-xl">{item.q.q}</h2>
           <div className="space-y-2.5">

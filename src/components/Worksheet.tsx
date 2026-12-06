@@ -120,7 +120,8 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
                   <p>الفصل: <span className="inline-block w-[70%] border-b border-dashed border-neutral-400 align-bottom">&nbsp;</span></p>
                 </div>
                 <p className="mt-2 text-[11.5px] font-bold text-neutral-600">
-                  اقرأ السؤال ثم ضع دائرة حول الحرف الصحيح. يمكنك تجربة المحاكاة في الموقع قبل الإجابة.
+                  اقرأ السؤال ثم ضع دائرة حول الحرف الصحيح. جرّب المحاكاة قبل الإجابة على:{" "}
+                  <span dir="ltr" className="font-black text-neutral-800">abodo-git.github.io/interactive-geology-simulation/#/{page}</span>
                 </p>
               </header>
 

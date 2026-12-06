@@ -15,6 +15,11 @@ export const MODULE_CAT: Partial<Record<PageId, string>> = {
   safety: "سلامة",
 };
 
+/** الورقة التي تُعرض فيها فئة السؤال: تُستخدم لربط كل سؤال بالمحاكاة التي تشرحه */
+export function pageForCat(cat: string): PageId | undefined {
+  return (Object.keys(MODULE_CAT) as PageId[]).find((p) => MODULE_CAT[p] === cat);
+}
+
 export function questionsFor(page: PageId): Question[] {
   const cat = MODULE_CAT[page];
   return cat ? quiz.filter((q) => q.cat === cat) : [];

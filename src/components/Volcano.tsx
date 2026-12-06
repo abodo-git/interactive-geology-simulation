@@ -593,7 +593,7 @@ export default function Volcano() {
               <div className="grid grid-cols-2 gap-2 border-t border-white/[0.07] pt-3">
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
                   <div className="text-[10px] font-bold text-slate-500">اللزوجة النسبية</div>
-                  <div className="font-display text-sm font-black text-ember">{(Math.pow(10, 2 + visc01 * 6)).toExponential(1)} Pa·s</div>
+                  <div className="font-display text-sm font-black text-ember">{(Math.pow(10, 2 + visc01 * 8)).toExponential(1)} Pa·s</div>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
                   <div className="text-[10px] font-bold text-slate-500">مؤشر الانفجار VEI</div>

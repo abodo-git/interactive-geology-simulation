@@ -88,6 +88,23 @@ for (const d of disasters) {
   }
 }
 
+// سرعات الصفائح معقولة (سم/سنة): لا شيء أسرع من 12 ولا أبطأ من 0.5
+for (const p of plates) {
+  const nums = (p.speed.match(/[0-9.]+/g) || []).map(Number);
+  if (!nums.length) warn(`صفيحة ${p.name}: سرعة بلا رقم`);
+  for (const v of nums) if (v < 0.5 || v > 12) warn(`صفيحة ${p.name}: سرعة غير معقولة (${v} سم/سنة)`);
+}
+
+// كارثتان في السنة نفسها بالإحداثيات نفسها = تكرار
+for (let i = 0; i < disasters.length; i++) {
+  for (let j = i + 1; j < disasters.length; j++) {
+    const a = disasters[i], b = disasters[j];
+    if (a.year === b.year && Math.abs(a.lat - b.lat) < 0.5 && Math.abs(a.lon - b.lon) < 0.5) {
+      warn(`كارثة مكررة: «${a.name}» و«${b.name}» (${a.year})`);
+    }
+  }
+}
+
 // السلامة
 for (const [label, sections] of [["الزلازل", quakeSafety], ["البراكين", volcanoSafety]]) {
   if (sections.length !== 3) warn(`السلامة (${label}): المتوقع 3 أقسام، الموجود ${sections.length}`);

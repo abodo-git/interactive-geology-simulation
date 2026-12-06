@@ -6,9 +6,13 @@
 // فلا تبقى قائمة يدوية تتقادم حين يُضاف فحص. كل فحص يطبع سطرًا واحدًا، فسطر
 // ناقص يعني أن المشغّل نفسه سقط لا أن الفحص نُسي.
 //
+// القاعدة: شغّل الفحوص من هنا، لا بـnode مباشرةً. أطول فحص (check:text-layout)
+// يقارب 120 ثانية، وهو سقف الأمر الواحد في بيئة العمل؛ تشغيله مباشرةً يُقتل
+// بلا تقرير. هذا المشغّل يعطي 300 ثانية لكل فحص ويسمّي القتل.
+//
 // الاستخدام: node scripts/verify-local.mjs [اسم-سكربت ...]
+//            node scripts/verify-local.mjs --kill-selftest   (اختبار المشغّل نفسه)
 // الحدّ الافتراضي 300 ثانية لكل فحص؛ يُغيّر بـCHECK_CAP_SECONDS.
-// أطول فحص مقيس محليًا: check:text-layout 118 ثانية (2026-12-06).
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -34,17 +38,10 @@ const label = (j) => {
   return f ? f[1] : j.owner;
 };
 
-const roots = process.argv.slice(2);
-const jobs = (roots.length ? roots : ["verify"]).flatMap((r) => expand(r));
-if (!jobs.length) {
-  console.error("✗ لا فحوص في القائمة — المشغّل لم يجد ما يشغّله");
-  process.exit(1);
-}
-
-const run = (j) => new Promise((res) => {
+const run = (j, cap = CAP) => new Promise((res) => {
   const started = Date.now();
-  // detached: مجموعة عمليات خاصة بالفحص، فقتل الشل وحده كان يترك الفحص يجري
-  // ويكمل، فيُطبع KILLED عن فحص نجح فعلًا — إخفاق كاذب بنفس سوء النجاح الكاذب.
+  // detached: مجموعة عمليات خاصة بالفحص. قتل الشل وحده كان يترك الفحص يجري
+  // ويكمل، فيُطبع KILLED عن فحص نجح — إخفاق كاذب بنفس سوء النجاح الكاذب.
   const child = spawn("sh", ["-c", j.cmd], { stdio: ["ignore", "pipe", "pipe"], detached: true });
   let out = "";
   child.stdout.on("data", (d) => { out += d; });
@@ -53,12 +50,63 @@ const run = (j) => new Promise((res) => {
   const timer = setTimeout(() => {
     killed = true;
     try { process.kill(-child.pid, "SIGKILL"); } catch { try { child.kill("SIGKILL"); } catch { /* انتهى */ } }
-  }, CAP * 1000);
+  }, cap * 1000);
   child.on("close", (code, signal) => {
     clearTimeout(timer);
-    res({ ...j, secs: (Date.now() - started) / 1000, code, signal, killed, out });
+    res({ ...j, pid: child.pid, secs: (Date.now() - started) / 1000, code, signal, killed, out });
   });
 });
+
+// اختبار المشغّل نفسه: فحص طويل يُقتل عند الحدّ، ثم تُسأل النواة هل ماتت
+// المجموعة كلها — لا يُقبل أن السطر طُبع. النسخة الأولى طبعت KILLED لفحص
+// نجح، ونسخة تقتل الشل وتترك الطفل حيًّا تُطبع الشيء نفسه.
+// «المجموعة ماتت» تعني ألّا يبقى فيها عملية تعمل — لا أن kill(pid,0) يفشل.
+// قتل المجموعة بـSIGKILL يقتل sh قبل أن يستطيع تبنّي طفله، فيبقى node زومبي
+// (stat يبدأ بـZ) في المجموعة ويجيب kill(pid,0) بالنجاح. الزومبي ميت: لا يعمل
+// ولا يحمل حالة؛ الذي يهمّ ألّا يبقى شيء يعمل. تُطبع الحالتان كي يُرى الفرق.
+const groupState = async (pid) => {
+  const { execFileSync } = await import("node:child_process");
+  let rows = [];
+  try {
+    rows = execFileSync("ps", ["-o", "pid=,stat=", "-g", String(pid)], { encoding: "utf8" })
+      .split("\n").map((l) => l.trim()).filter(Boolean);
+  } catch { rows = []; }
+  const live = rows.filter((r) => !/^\d+\s+Z/.test(r));
+  return { rows, live, zombies: rows.length - live.length };
+};
+const groupDead = async (pid, ms = 6000) => {
+  const until = Date.now() + ms;
+  let last = { rows: [], live: [], zombies: 0 };
+  while (Date.now() < until) {
+    last = await groupState(pid);
+    if (last.live.length === 0) return { dead: true, ...last };
+    await new Promise((s) => setTimeout(s, 100));
+  }
+  return { dead: false, ...last };
+};
+
+if (process.argv.includes("--kill-selftest")) {
+  const long = await run({ owner: "selftest", cmd: "node -e \"setTimeout(() => {}, 60000)\"" }, 2);
+  const after = await groupDead(long.pid);
+  const okKill = long.killed && after.dead;
+  console.log(`${okKill ? "✓" : "✗"} القتل عند الحدّ: killed=${long.killed} · لا عملية تعمل في المجموعة=${after.dead} (زومبي ${after.zombies}) · ${long.secs.toFixed(1)}s`);
+  const short = await run({ owner: "selftest", cmd: "node -e \"process.exit(0)\"" }, 30);
+  const okPass = !short.killed && short.code === 0;
+  console.log(`${okPass ? "✓" : "✗"} الفحص القصير: killed=${short.killed} · exit=${short.code}`);
+  const failing = await run({ owner: "selftest", cmd: "node -e \"process.exit(3)\"" }, 30);
+  const okFail = !failing.killed && failing.code === 3;
+  console.log(`${okFail ? "✓" : "✗"} الفحص الفاشل: killed=${failing.killed} · exit=${failing.code}`);
+  const all = okKill && okPass && okFail;
+  console.log(all ? "✓ المشغّل: يقتل ويسمّي، ويمرّر النجاح والإخفاق كما هما" : "✗ المشغّل نفسه معطوب");
+  process.exit(all ? 0 : 1);
+}
+
+const roots = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const jobs = (roots.length ? roots : ["verify"]).flatMap((r) => expand(r));
+if (!jobs.length) {
+  console.error("✗ لا فحوص في القائمة — المشغّل لم يجد ما يشغّله");
+  process.exit(1);
+}
 
 console.log(`حدّ الفحص ${CAP}s لكل فحص · ${jobs.length} فحصًا · ${jobs.map(label).join(" ← ")}`);
 const results = [];

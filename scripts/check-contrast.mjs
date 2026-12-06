@@ -44,7 +44,7 @@ const distPrint = () => {
 };
 const BUILD_PRINT = distPrint();
 console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"}`);
-const BASELINE_PRINT = "f8c0aa7254b7cabd";
+const BASELINE_PRINT = "ee26e1838b476de9";
 if (BUILD_PRINT !== BASELINE_PRINT) {
   console.error(`re-measure: build changed - recorded ${BASELINE_PRINT}, current ${BUILD_PRINT}`);
   console.error("the skip baselines were measured on a different build; re-measure, then record the new print");
@@ -80,6 +80,19 @@ const STATES = {
     }
     if (process.env.CONTRAST_FOCUS_PLANT === "1") {
       await evaluate(`(() => { const b = document.querySelector('[role="dialog"] button[aria-label="إغلاق البحث"]'); if (b) b.setAttribute('tabindex', '1'); return 1; })()`);
+    }
+    // نباتات الأسهم وEnter وCtrl K: كلٌّ يعطّل وعدًا واحدًا من الشريط السفلي.
+    if (process.env.CONTRAST_ARROW_PLANT === "1") {
+      await evaluate(`(() => { document.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') e.stopPropagation(); }, true); return 1; })()`);
+    }
+    if (process.env.CONTRAST_ENTER_PLANT === "1") {
+      await evaluate(`(() => { document.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); const rows = [...document.querySelectorAll('[role="dialog"] button')].filter((b) => b.getAttribute('aria-label') !== 'إغلاق البحث'); if (rows[0]) rows[0].click(); } }, true); return 1; })()`);
+    }
+    if (process.env.CONTRAST_CTRLK_PLANT === "1") {
+      await evaluate(`(() => { document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') e.stopPropagation(); }, true); return 1; })()`);
+    }
+    if (process.env.CONTRAST_TRAP_PLANT === "1") {
+      await evaluate(`(() => { document.addEventListener('keydown', (e) => { if (e.key === 'Tab') e.stopPropagation(); }, true); return 1; })()`);
     }
     if (process.env.CONTRAST_ESC_PLANT === "1") {
       await evaluate(`(() => { document.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.stopPropagation(); }, true); return 1; })()`);
@@ -119,7 +132,11 @@ const WIDE_ROUTES = ["home", "home@search", "layers", "volcano", "quake", "plate
 // ما سُجّل صراحةً — وإلا صارت التخطيات الخفية نجاحًا صامتًا.
 // قيس كل مسار عند العرضين في 2026-12-06: صفر نصّ مغطّى في كلّها. فأي تغطية
 // الآن تخطٍّ جديد، والبوّابة ترفضها حتى تُسجَّل صراحةً.
-const ROUTER_ROUTES = [...readFileSync("src/nav.ts", "utf8").matchAll(/\{\s*id:\s*"([a-z-]+)"/g)].map((m) => m[1]);
+const NAV_SRC = readFileSync("src/nav.ts", "utf8");
+const ROUTER_ROUTES = [...NAV_SRC.matchAll(/\{\s*id:\s*"([a-z-]+)"/g)].map((m) => m[1]);
+// اسم الصفّ ← مساره، من الموجّه نفسه: صفّ البحث يعرض label ويقود إلى id، فالتحقّق
+// من المسار بعد Enter يجب أن يأتي من نفس المصدر لا من قائمة مكتوبة بخط اليد.
+const LABEL_TO_ID = Object.fromEntries([...NAV_SRC.matchAll(/\{\s*id:\s*"([a-z-]+)",\s*label:\s*"([^"]+)"/g)].map((m) => [m[2], m[1]]));
 const BASE_ROUTES = [...new Set(ALL.map((r) => r.split("@")[0]))];
 {
   const missing = ROUTER_ROUTES.filter((r) => !BASE_ROUTES.includes(r));
@@ -301,6 +318,7 @@ const lines = [];
 
 await send("Emulation.setDeviceMetricsOverride", { width: VIEW.w, height: VIEW.h, deviceScaleFactor: DSF, mobile: VIEW.mobile });
 for (const route of ROUTES) {
+ try {
   const [pageId, stateName] = route.split("@");
   await send("Page.navigate", { url: BASE + `?contrast=${route}#/${pageId}` });
   await sleep(3600);
@@ -376,16 +394,70 @@ for (const route of ROUTES) {
     if (!first.inDialog || !/نص البحث/.test(first.label)) failures.push(`${route}: التركيز عند الفتح على «${first.label}» لا على حقل البحث — لوحة المفاتيح تبدأ من خارج النافذة`);
     else lines.push(`   التركيز عند الفتح: «${first.label}» داخل النافذة`);
 
+    // الحبس يُقاس بدورة كاملة: عدد عناصر التركيز داخل النافذة ضغطةً واحدة، فإن
+    // لم يلفّ الترتيب إلى الأول في آخر خطوة فالنافذة تسرّب التركيز إلى الصفحة
+    // خلفها. المشي خمس خطوات كان يقف قبل آخر نتيجة فيشهد لحبس لم يُختبر.
     const dom = await domOrder();
+    const N = dom.length;
     const walk = [];
-    for (let i = 0; i < 5; i++) { await press("Tab", "Tab", 9); walk.push(await activeInfo()); }
-    const expected = dom.slice(1, 6);
+    for (let i = 0; i < N; i++) { await press("Tab", "Tab", 9); walk.push(await activeInfo()); }
+    const expected = [...dom.slice(1), dom[0]];
     const mismatched = walk.map((w, i) => (w.label !== expected[i] ? `#${i + 1} «${w.label}» بدل «${expected[i] ?? "—"}»` : null)).filter(Boolean);
     if (mismatched.length) failures.push(`${route}: ترتيب التركيز يخالف ترتيب العُقد: ${mismatched.join("، ")}`);
-    else lines.push(`   ترتيب التركيز: ${walk.length} خطوات تطابق ترتيب العُقد (${expected.slice(0, 3).join(" ← ")} …)`);
+    else lines.push(`   ترتيب التركيز: ${walk.length} ضغطة تطابق ترتيب ${N} عنصرًا وتلفّ إلى «${expected[expected.length - 1]}»`);
     const escaped = walk.map((w, i) => (w.inDialog ? null : `#${i + 1} «${w.label}»`)).filter(Boolean);
     if (escaped.length) failures.push(`${route}: التركيز خرج من النافذة أثناء Tab: ${escaped.join("، ")} — نافذة aria-modal بلا حبس تركيز`);
-    else lines.push(`   التركيز لم يخرج من النافذة في ${walk.length} خطوات`);
+    else lines.push(`   التركيز لم يخرج من النافذة في ${walk.length} ضغطة (دورة كاملة)`);
+
+    // ── الشريط السفلي وعدٌ بأربعة أشياء، فيُقاس الأربعة ────────────────────
+    // كل وعد في الشريط يُختبر بضغطة حقيقية، وبما يترتّب عليها في الصفحة لا بما
+    // ناداه المعالج: ↵ على صفّ واحد، والمسار يتبع الصفّ، والاختصار يفتح.
+    const marker = async () => JSON.parse(await evaluate(`(() => {
+      const d = document.querySelector('[role="dialog"]');
+      if (!d) return JSON.stringify({ open: false, rows: 0, marked: [], title: null });
+      const rows = [...d.querySelectorAll('button')].filter((b) => b.getAttribute('aria-label') !== 'إغلاق البحث');
+      const marked = rows.map((b, i) => (b.querySelector('svg.lucide-corner-down-left') ? i : -1)).filter((i) => i >= 0);
+      const tEl = marked.length === 1 ? rows[marked[0]].querySelector('.min-w-0 > span') : null;
+      return JSON.stringify({ open: true, rows: rows.length, marked, title: tEl ? (tEl.textContent || '').trim() : null });
+    })()`));
+
+    const m0 = await marker();
+    if (!m0.open || m0.marked.length !== 1 || m0.marked[0] !== 0) failures.push(`${route}: علامة ↵ عند الفتح على ${JSON.stringify(m0.marked)} من ${m0.rows} صفًّا — يجب أن تكون على صفّ واحد، الأول`);
+    else lines.push(`   ↵ عند الفتح: صفّ واحد من ${m0.rows}، وهو الأول`);
+
+    const moves = [];
+    for (const [key, code, vk, want] of [["ArrowDown", "ArrowDown", 40, 1], ["ArrowDown", "ArrowDown", 40, 2], ["ArrowUp", "ArrowUp", 38, 1]]) {
+      await press(key, code, vk);
+      await sleep(140);
+      const m = await marker();
+      moves.push({ key, want, got: m.marked, rows: m.rows });
+      if (m.marked.length !== 1) failures.push(`${route}: بعد ${key} علامة ↵ على ${m.marked.length} صفًّا (${JSON.stringify(m.marked)}) — يجب أن تكون على صفّ واحد دائمًا`);
+      else if (m.marked[0] !== want) failures.push(`${route}: بعد ${key} علامة ↵ على الصفّ ${m.marked[0] + 1} بدل ${want + 1}`);
+    }
+    if (moves.every((m) => m.got.length === 1 && m.got[0] === m.want)) lines.push(`   الأسهم: ↓↓↑ نقلت ↵ إلى ${moves.map((m) => m.got[0] + 1).join(" ← ")}، وصفّ واحد في كل خطوة`);
+
+    const sel = await marker();
+    const targetId = sel.title ? LABEL_TO_ID[sel.title] : undefined;
+    if (!targetId) failures.push(`${route}: صفّ «${sel.title ?? "—"}» ليس في جدول الموجّه — لا يمكن التحقّق من مسار Enter`);
+    else {
+      await press("Enter", "Enter", 13);
+      await sleep(600);
+      const open = await evaluate(`!!document.querySelector('[role="dialog"]')`);
+      const hash = await evaluate(`location.hash`);
+      if (open) failures.push(`${route}: Enter لم يُغلق النافذة`);
+      else if (hash !== `#/${targetId}`) failures.push(`${route}: Enter على صفّ «${sel.title}» فتح «${hash}» بدل «#/${targetId}»`);
+      else lines.push(`   Enter على «${sel.title}»: أُغلقت النافذة ووصل المسار إلى ${hash}`);
+    }
+
+    // Ctrl K من حالة لا تركيز فيها: هكذا يكون الشريط صادقًا، فمن لا يملك مؤشّرًا
+    // لا يملك زرًّا غير الاختصار.
+    await evaluate(`(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return 1; })()`);
+    const focusedBefore = await evaluate(`document.activeElement === document.body || document.activeElement === null`);
+    for (const type of ["rawKeyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "k", code: "KeyK", windowsVirtualKeyCode: 75, nativeVirtualKeyCode: 75, modifiers: 2 });
+    await sleep(600);
+    const viaKey = await evaluate(`!!document.querySelector('[role="dialog"]')`);
+    if (!viaKey) failures.push(`${route}: Ctrl K لم يفتح النافذة من حالة بلا تركيز (كان التركيز على body: ${focusedBefore}) — الشريط يعلن اختصارًا لا يعمل`);
+    else lines.push(`   Ctrl K فتح النافذة من حالة بلا تركيز`);
 
     await evaluate(`(() => { const i = document.querySelector('[role="dialog"] input'); if (i) i.focus(); return 1; })()`);
     await press("Escape", "Escape", 27);
@@ -404,6 +476,10 @@ for (const route of ROUTES) {
   } else {
     lines.push(`✓ ${route}: ${res.runs} نصًّا مقيسًا من البكسل، أدناها ${res.min}، كلها فوق الحدّ`);
   }
+ } catch (err) {
+  // استثناء في مسار كان يُسقط البوابة كلها بلا تقرير عن بقية المسارات.
+  failures.push(`${route}: انقطع القياس بخطأ — ${err && err.message ? err.message : String(err)}`);
+ }
 }
 
 for (const l of lines) console.log(l);

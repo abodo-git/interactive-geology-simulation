@@ -23,6 +23,7 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { inputRef.current?.focus(); }, []);
 
@@ -68,6 +69,25 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
     onClose();
   };
 
+  // حبس التركيز داخل النافذة. النافذة معلنة aria-modal، فمن يفتحها بلوحة
+  // المفاتيح كان يستطيع الخروج منها إلى الصفحة خلفها بعد آخر نتيجة — قيس ذلك
+  // على الموقع الحيّ: الخطوة العاشرة تخرج إلى «تخطَّ إلى المحتوى». الحبس يلفّ
+  // من الأخير إلى الأول ومن الأول إلى الأخير.
+  const trapTab = (e: React.KeyboardEvent) => {
+    if (e.key !== "Tab") return;
+    const root = dialogRef.current;
+    if (!root) return;
+    const items = [...root.querySelectorAll<HTMLElement>('input,button,a[href],[tabindex]:not([tabindex="-1"])')]
+      .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.hasAttribute("disabled"); });
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const act = document.activeElement as HTMLElement | null;
+    const inside = !!act && root.contains(act);
+    if (e.shiftKey && (!inside || act === first)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (!inside || act === last)) { e.preventDefault(); first.focus(); }
+  };
+
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
@@ -77,7 +97,8 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
 
   return (
     <div className="fixed inset-0 z-[70] bg-black/65 p-3 backdrop-blur-sm" onClick={onClose} role="presentation">
-      <div className="mx-auto mt-[10vh] w-full max-w-xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b0e14] shadow-2xl"
+      <div ref={dialogRef} onKeyDown={trapTab}
+        className="mx-auto mt-[10vh] w-full max-w-xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b0e14] shadow-2xl"
         onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="بحث شامل">
         <div className="flex items-center gap-2 border-b border-white/[0.08] px-3">
           <Search className="size-4 shrink-0 muted-ink" />

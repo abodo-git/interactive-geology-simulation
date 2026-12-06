@@ -510,16 +510,20 @@ export default function EarthLayers() {
           </div>
         )}
 
-        {/* مقياس الحرارة */}
-        <div className="absolute bottom-3 right-3 hidden md:block">
+        {/* مقياس الحرارة — يسارًا، بعيدًا عن غرفة التحكّم وأسطورة الطبقات */}
+        <div className="absolute bottom-3 left-16 hidden w-[268px] md:block">
           <div className="glass rounded-xl px-3 py-2">
-            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold text-slate-400"><Info className="size-3" /> القشرة مرسومة بسماكة {CRUST_FACTOR}× لترى؛ بقية الطبقات بمقاييسها الحقيقية من نصف القطر 6371 كم.</div><div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold text-slate-400"><Info className="size-3" /> مقياس الحرارة نحو المركز</div>
+            <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold text-slate-400"><Info className="size-3" /> مقياس الحرارة نحو المركز</div>
             <div className="flex items-center gap-0.5" dir="ltr">
               {["#38bdf8", "#4ade80", "#fbbf24", "#f97316", "#ef4444", "#fde68a"].map((c) => (
                 <span key={c} className="h-2 w-6 rounded-sm" style={{ background: c }} />
               ))}
             </div>
             <div className="mt-1 flex justify-between text-[9px] font-bold text-slate-500" dir="ltr"><span>15°م</span><span>6000°م</span></div>
+            <p className="mt-2 flex items-start gap-1.5 border-t border-white/[0.07] pt-2 text-[10px] font-bold leading-relaxed text-slate-400">
+              <Info className="mt-0.5 size-3 shrink-0" /> <span className="min-w-0 break-words">القشرة {CRUST_FACTOR}× لترى؛ الباقي بمقياسه الحقيقي (6371 كم = نصف قطر الرسم).</span>
+            </p>
+
           </div>
         </div>
       </div>

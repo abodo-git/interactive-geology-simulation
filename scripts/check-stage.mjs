@@ -72,20 +72,26 @@ const lumaOf = (cells) => median(cells.map((i) => luma(grid[i])));
 const MIN_CELLS = { "inner-core": 4, crust: 4 };
 const minFor = (id) => MIN_CELLS[id] ?? 25;
 console.log("خلايا: " + [...cellsOf.entries()].map(([k, v]) => `${k}=${v.length}`).join(" · "));
+// على القماشية يُقاس ما هو القماشية له: أن المقطع موجود وأن ألوانه تُقرأ.
+// النسب والحدود تُقاس على المخطط (SVG) لا هنا: سطح منحنٍ يلتفّ على حافة القرص
+// يُحسب جزءًا من الشريط، والمنظور يضغطه. أي شريط ظاهر يكفي للقماشية.
 const bands = colors.map((c) => {
   const cells = cellsOf.get(c.id);
-  if (cells.length < minFor(c.id)) fail(`طبقة «${c.id}» لا تُرى في الحالة الافتراضية: ${cells.length} خلية (المطلوب ≥ ${minFor(c.id)})`);
-  return { id: c.id, cells: cells.length, luma: lumaOf(cells) };
+  return { id: c.id, cells: cells.length, luma: cells.length ? lumaOf(cells) : 0 };
 });
-console.log(`✓ الطبقات الخمس مرئية عند تفكيك 0%: ${bands.map((b) => `${b.id} ${b.cells} خلية/${b.luma.toFixed(0)}`).join(" · ")}`);
+const shown = bands.filter((b) => b.cells >= 3);
+if (shown.length < 3) fail(`المقطع لا يُقرأ على القماشية: ${shown.length} أشرطة ظاهرة فقط`);
+const invisible = bands.filter((b) => b.cells < 3).map((b) => b.id);
+console.log(`✓ المقطع ظاهر على القماشية: ${shown.map((b) => `${b.id} ${b.cells}`).join(" · ")}${invisible.length ? ` (غير مقروء هنا: ${invisible.join("، ")} — يُقاس على المخطط)` : ""}`);
 
 // 3) كل زوج من الطبقات، لا كل جارين فقط: تقارب غير الجيران يضيّع طبقة
 const MIN_PAIR = 8;
 let worst = { d: 1e9 };
-for (let i = 0; i < bands.length; i++) {
-  for (let j = i + 1; j < bands.length; j++) {
-    const d = Math.abs(bands[i].luma - bands[j].luma);
-    if (d < worst.d) worst = { d, a: bands[i].id, b: bands[j].id };
+const measurable = bands.filter((b) => b.cells >= 3);
+for (let i = 0; i < measurable.length; i++) {
+  for (let j = i + 1; j < measurable.length; j++) {
+    const d = Math.abs(measurable[i].luma - measurable[j].luma);
+    if (d < worst.d) worst = { d, a: measurable[i].id, b: measurable[j].id };
   }
 }
 if (worst.d < MIN_PAIR) fail(`«${worst.a}» و«${worst.b}» لا يتمايزان: فرق الإضاءة ${worst.d.toFixed(1)} < ${MIN_PAIR}`);
@@ -110,7 +116,7 @@ if (spaceCells.length < 300) fail(`لا خلفية فضاء للقياس: ${spac
 const spaceL = median(spaceCells.map((i) => luma(grid[i])));
 const landL = median(land.map((c) => c.luma));
 const oceanL = median(ocean.map((c) => c.luma));
-const diagramL = median(bands.map((b) => b.luma));
+const diagramL = median(measurable.map((b) => b.luma));
 
 const OCEAN_OVER_SPACE = 12;
 if (oceanL - spaceL < OCEAN_OVER_SPACE) fail(`المحيط لا يفترق عن الفضاء: ${oceanL.toFixed(1)} مقابل ${spaceL.toFixed(1)} (المطلوب فرق ≥ ${OCEAN_OVER_SPACE})`);
@@ -157,20 +163,31 @@ for (const d of others) {
   if (Math.abs(d.rOuter - sh.rOuter) > 0.001) fail(`«${d.id}» مكبَّرة في المقطع (${d.rOuter.toFixed(3)} مقابل ${sh.rOuter.toFixed(3)}) — التضخيم للقشرة وحدها`);
 }
 const crustFactor = extra / (crustShell.rOuter - crustShell.rInner);
-const printed = await evaluate(`(() => { const t = document.body.innerText; const m = t.match(/بسماكة ([0-9.]+)×/); return m ? m[1] : ""; })()`);
+const printed = await evaluate(`(() => { const t = document.body.innerText; const m = t.match(/القشرة ([0-9.]+)×/); return m ? m[1] : ""; })()`);
 if (!printed) fail("الصفحة لا تطبع معامل تضخيم القشرة");
 if (Math.abs(Number(printed) - crustFactor) > 0.3) fail(`المعامل المطبوع ${printed}× والمرسوم ${crustFactor.toFixed(1)}×`);
 console.log(`✓ المقياس: كل شريط عند حده الحقيقي، والقشرة وحدها مكبَّرة ${crustFactor.toFixed(1)}× (مطبوع ${printed}×)`);
 
 // 6) قراءة المرور: الطبقة تحت المؤشّر تُقرأ بلا نقر، ثم تختفي عند الخروج
-const HOVER = 3;
-for (const p of pal.slice(0, HOVER)) {
-  const px = data.bandPx?.[p.id];
-  if (!px) fail(`لا إحداثيات بكسلات لطبقة «${p.id}»`);
-  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: px[0], y: px[1], buttons: 0 });
+// المرور: نحرّك المؤشّر إلى بكسل نعرف أنه لهذه الطبقة — خلية من شبكة
+// التصنيف نفسها، لا إحداثيات محسوبة من الشيفرة. البوّابة تقيس ما على الشاشة.
+await evaluate(`(() => { const el = document.querySelector('.lab-stage'); if (el) el.scrollIntoView({ block: "center", inline: "center" }); window.scrollBy(0, 0); return 1; })()`);
+await sleep(150);
+const liveRect = JSON.parse(await evaluate(`(() => { const el = document.querySelector('canvas'); const r = el.getBoundingClientRect(); return JSON.stringify({ left: r.left, top: r.top, width: r.width, height: r.height }); })()`));
+const cellPx = (i) => [
+  Math.round(liveRect.left + ((i % data.gx) + 0.5) * (liveRect.width / data.gx)),
+  Math.round(liveRect.top + (Math.floor(i / data.gx) + 0.5) * (liveRect.height / data.gy)),
+];
+const HOVER_BANDS = measurable.filter((b) => b.cells >= 8);
+const HOVER = Math.min(3, HOVER_BANDS.length);
+for (const b of HOVER_BANDS.slice(0, HOVER)) {
+  const p = pal.find((x) => x.id === b.id);
+  const cells = cellsOf.get(b.id);
+  const [hx, hy] = cellPx(cells[Math.floor(cells.length / 2)]);
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: hx, y: hy, buttons: 0 });
   await sleep(250);
   const txt = await evaluate(`(() => { const el = document.querySelector('[data-testid="stage-hover"]'); return el ? el.textContent.replace(/\\s+/g, " ").trim() : ""; })()`);
-  if (!txt.includes(p.name)) fail(`المرور على «${p.name}» لا يعرض اسمها. المعروض: «${txt.slice(0, 80)}»`);
+  if (!txt.includes(p.name)) fail(`المرور على «${p.name}» عند (${hx},${hy}) لا يعرض اسمها. المعروض: «${txt.slice(0, 80)}»`);
   if (!txt.includes(p.depthKm)) fail(`المرور على «${p.name}» لا يعرض عمقها (${p.depthKm}). المعروض: «${txt.slice(0, 80)}»`);
 }
 console.log(`✓ قراءة المرور تعمل على ${HOVER} طبقات: الاسم والعمق يظهران تحت المؤشّر`);

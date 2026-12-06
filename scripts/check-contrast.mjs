@@ -120,6 +120,18 @@ const evaluate = async (expr) => (await send("Runtime.evaluate", { expression: e
 
 await send("Page.enable"); await send("Runtime.enable");
 
+// إثبات في الاتجاه الآخر: نزرع غطاءً حقيقيًا فوق المحتوى، فيجب أن يظهر في
+// عدد المتخطّى وتُخفق البوابة. بلا هذا، تخطٍّ أعمى يمرّ كنجاح.
+if (process.env.CONTRAST_COVER_TEST === "1") {
+  await send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `document.addEventListener('DOMContentLoaded', () => {
+      const d = document.createElement('div');
+      d.style.cssText = 'position:fixed;left:40px;right:40px;top:140px;height:180px;background:#000;z-index:60';
+      document.body.append(d);
+    });`,
+  });
+}
+
 // التحقق السلبي: نُعيد اللون الذي كان قبل الإصلاح، فيجب أن تُخفق البوابة.
 if (process.env.CONTRAST_NEGATIVE === "1") {
   await send("Page.addScriptToEvaluateOnNewDocument", {
@@ -150,11 +162,24 @@ const collect = `(() => {
   // النصّ الذي يغطّيه عنصر آخر لا يُرى: عنصر ثابت فوقه (شريط سفلي) أو بطاقة
   // فوق بطاقة. يُسأل المتصفح نفسه: ما الذي يُصاب عند نقطة من صندوق النصّ؟
   // إن لم يكن النصّ أو أحد أسلافه أو أحد أبنائه، فالحبر المفحوص ليس حبره.
+  const paintRank = (node) => {
+    let z = 0;
+    for (let e = node; e && e !== document.documentElement; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.position !== 'static') { const zi = parseInt(cs.zIndex, 10); if (!Number.isNaN(zi)) z = Math.max(z, zi); }
+    }
+    return z;
+  };
   const covered = (el, r) => {
     const pts = [[r.x + r.width / 2, r.y + r.height / 2], [r.x + 2, r.y + r.height / 2], [r.x + r.width - 2, r.y + r.height / 2]];
     return !pts.some(([x, y]) => {
       const hit = document.elementFromPoint(x, y);
-      return hit && (hit === el || el.contains(hit) || hit.contains(el));
+      if (!hit) return true;
+      if (hit === el || el.contains(hit) || hit.contains(el)) return true;
+      const hr = paintRank(hit), er = paintRank(el);
+      if (hr > er) return false;
+      if (hr < er) return true;
+      return (hit.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     });
   };
   const out = [];

@@ -103,7 +103,9 @@ export default function SeismicLab() {
       <div className="mx-auto max-w-6xl pb-10">
         <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
           <div className="glass overflow-hidden rounded-2xl border border-white/[0.08] p-2">
-            <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl" role="img" aria-label="خريطة محطات الرصد ودوائر المسافة">
+            <p role="status" aria-live="polite" className="sr-only">{solved ? "حُدد موقع البؤرة بتقاطع دوائر المحطات الثلاث" : "لم يُحدد موقع البؤرة بعد: حرّك المحطات حتى تتقاطع الدوائر"}</p>
+            <p id="seis-desc" className="sr-only">خريطة عليها ثلاث محطات رصد، حول كل محطة دائرة نصف قطرها مسافة وصول الموجة الزلزالية. تقاطع الدوائر الثلاث يحدد موقع البؤرة.</p>
+            <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl" role="img" aria-label="خريطة محطات الرصد ودوائر المسافة" aria-describedby="seis-desc">
               <image href={regionMap} x="0" y="0" width={W} height={H} />
               {STATIONS.map((s, i) => (
                 <circle key={"c" + s.id} cx={px(s.lon)} cy={py(s.lat)} r={kmToPx(radii[i])}

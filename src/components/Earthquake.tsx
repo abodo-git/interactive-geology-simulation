@@ -193,6 +193,8 @@ export default function Earthquake() {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true });
+      // القماش تقني: الحاوية المسمّاة هي التي يقرأها قارئ الشاشة
+      renderer.domElement.setAttribute("aria-hidden", "true");
     } catch {
       // تعريف WebGL ينجح أحياناً بينما يفشل إنشاء السياق (تعريفات قديمة) — نعرض البديل النصي
       setWebgl(false);
@@ -880,7 +882,11 @@ export default function Earthquake() {
       <PageHeader icon={Activity} title="محاكي الزلازل والفوالق" sub="اختبر أنواع الفوالق وشدة الزلزال وشاهد استجابة المباني الواقعية للهزات" accent="#ef4444" />
       <div className="lab-stage relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#1a2030]">
         {webgl ? (
-          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="مشهد ثلاثي الأبعاد لمدينة أثناء هزة أرضية" />
+          <>
+          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="مشهد ثلاثي الأبعاد لمدينة أثناء هزة أرضية" aria-describedby="viz-desc" />
+          <p role="status" aria-live="polite" className="sr-only">{`الشدة المقدرة ${mmi} على مقياس ميركالي، والتسارع الأرضي ${expectedPGA.toFixed(2)} g`}</p>
+          <p id="viz-desc" className="sr-only">مشهد مدينة على سطح صخري يتغير بحسب نوع الفالق وقوة الزلزال وعمق البؤرة والمسافة. النتائج تُقرأ كقيم تسارع أرضي ومقياس ميركالي في لوحة التحكم.</p>
+        </>
         ) : (
           <NoWebGL
             title="محاكي الزلازل"
@@ -950,7 +956,7 @@ export default function Earthquake() {
 
           {report && (
             <div className="mt-3 anim-fade-up">
-              <Panel title="تقرير الأضرار" icon={FileWarning}>
+              <Panel live title="تقرير الأضرار" icon={FileWarning}>
                 <p className="text-[12px] leading-relaxed text-slate-300">{report}</p>
               </Panel>
             </div>

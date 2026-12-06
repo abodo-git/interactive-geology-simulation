@@ -181,7 +181,8 @@ export default function RockCycle() {
       <div className="grid gap-4 lg:h-[calc(100%-96px)] lg:grid-cols-[1fr_340px]">
         {/* مخطط الدورة */}
         <Panel className="flex items-center justify-center !p-2 md:!p-3 min-h-[420px]">
-          <svg viewBox="0 0 900 580" preserveAspectRatio="xMidYMid meet" className="rock-diagram h-full max-h-[calc(100vh-210px)] w-full" role="group" aria-label="مخطط دورة الصخور التفاعلي">
+          <p id="rock-desc" className="sr-only">أربع عقد: الصهارة، صخور نارية، صخور رسوبية، صخور متحولة، تصل بينها أسهم عمليات مثل التبلور والتجوية والانصهار. كل سهم زر ينقل الصخرة الحالية إلى النوع التالي.</p>
+          <svg viewBox="0 0 900 580" preserveAspectRatio="xMidYMid meet" className="rock-diagram h-full max-h-[calc(100vh-210px)] w-full" role="group" aria-label="مخطط دورة الصخور التفاعلي" aria-describedby="rock-desc">
             <defs>
               {EDGES.map((e, i) => (
                 <marker key={i} id={`arw-${i}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -251,7 +252,7 @@ export default function RockCycle() {
 
         {/* اللوحة الجانبية */}
         <div className="flex flex-col gap-4 lg:overflow-y-auto lg:pe-1">
-          <Panel title="الصخرة الحالية" icon={Gem}>
+          <Panel live title="الصخرة الحالية" icon={Gem}>
             <div className="rounded-2xl border p-3" style={{ borderColor: `${rock.color}55`, background: `${rock.color}12` }}>
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-lg font-black" style={{ color: rock.color }}>{rock.name}</h3>

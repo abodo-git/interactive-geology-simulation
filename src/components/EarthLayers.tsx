@@ -46,6 +46,8 @@ export default function EarthLayers() {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true });
+      // القماش تقني: الحاوية المسمّاة هي التي يقرأها قارئ الشاشة
+      renderer.domElement.setAttribute("aria-hidden", "true");
     } catch {
       // تعريف WebGL ينجح أحياناً بينما يفشل إنشاء السياق (تعريفات قديمة) — نعرض البديل النصي
       setWebgl(false);
@@ -230,7 +232,11 @@ export default function EarthLayers() {
 
       <div className="lab-stage relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a]">
         {webgl ? (
-          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" />
+          <>
+          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" aria-describedby="viz-desc" />
+          <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: العمق ${selected.depthKm} كم، الحرارة ${selected.temp}، الحالة ${selected.state}` : "لم تُختر طبقة بعد. انقر أي طبقة داخل النموذج."}</p>
+          <p id="viz-desc" className="sr-only">نموذج كرة أرضية مقطعية: القشرة، الوشاح العلوي والسفلي، النواة الخارجية والداخلية. مقياس التفكيك يفصل الطبقات، والنقر على طبقة يعرض عمقها وحرارتها وحالتها.</p>
+        </>
         ) : (
           <NoWebGL
             title="نموذج طبقات الأرض"
@@ -265,7 +271,7 @@ export default function EarthLayers() {
 
         {/* بطاقة معلومات الطبقة */}
         {selected && (
-          <div key={selected.id} className="anim-fade-up absolute left-3 top-3 w-[290px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">
+          <div key={selected.id} role="status" aria-live="polite" className="anim-fade-up absolute left-3 top-3 w-[290px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">
             <Panel className="border-white/[0.12]">
               <div className="mb-2 flex items-center gap-2">
                 <span className="size-4 rounded-full shrink-0" style={{ background: selected.color, boxShadow: `0 0 14px ${selected.color}` }} />

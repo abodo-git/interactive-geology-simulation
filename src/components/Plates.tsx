@@ -57,6 +57,8 @@ export default function Plates() {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true });
+      // القماش تقني: الحاوية المسمّاة هي التي يقرأها قارئ الشاشة
+      renderer.domElement.setAttribute("aria-hidden", "true");
     } catch {
       // تعريف WebGL ينجح أحياناً بينما يفشل إنشاء السياق (تعريفات قديمة) — نعرض البديل النصي
       setWebgl(false);
@@ -233,7 +235,11 @@ export default function Plates() {
       <PageHeader icon={Globe2} title="الصفائح التكتونية والانجراف القاري" sub="كرة أرضية تفاعلية — انقر على أي موقع لاستكشاف الصفيحة وحركتها وسرعتها، والأسهم البرتقالية تُظهر اتجاه الحركة" accent="#38bdf8" />
       <div className="lab-stage relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#04060b]">
         {webgl ? (
-          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" />
+          <>
+          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" aria-describedby="viz-desc" />
+          <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: ${selected.kind}، السرعة ${selected.speed}` : "لم تُختر صفيحة بعد. انقر أي موقع على الكرة."}</p>
+          <p id="viz-desc" className="sr-only">كرة أرضية عليها حدود الصفائح وأسهم اتجاه حركتها. النقر على موقع يعرض اسم الصفيحة وسرعتها ونوع الحدود.</p>
+        </>
         ) : (
           <NoWebGL
             title="خريطة الصفائح التكتونية"
@@ -264,7 +270,7 @@ export default function Plates() {
             </button>
           </div>
           {selected && (
-            <div className="anim-fade-up">
+            <div className="anim-fade-up" role="status" aria-live="polite">
               <Panel className="border-sky-400/20">
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <h3 className="font-display text-[15px] font-black text-white">{selected.name}</h3>

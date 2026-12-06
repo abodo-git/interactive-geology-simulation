@@ -92,6 +92,8 @@ const MEASURE = `(() => {
   document.querySelectorAll("*").forEach((el) => {
     const st = getComputedStyle(el);
     if (st.display === "none" || st.visibility === "hidden") return;
+    // sr-only: نص مخفي عن العين عمدًا لقارئ الشاشة، وقصّه هو وظيفته
+    if (el.classList.contains("sr-only")) return;
     const ox = st.overflowX, oy = st.overflowY;
     if ((ox === "auto" || ox === "scroll" || ox === "hidden") && el.scrollWidth > el.clientWidth + 1) {
       clipped.push(sel(el) + " [أفقي: قصّ " + (el.scrollWidth - el.clientWidth) + "px] " + text(el));

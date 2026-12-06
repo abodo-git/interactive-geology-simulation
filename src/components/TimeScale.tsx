@@ -215,6 +215,7 @@ export default function TimeScale() {
               </span>
             </div>
 
+            <p id="time-desc" className="sr-only">شريط أفقي عرض كل وحدة فيه بنسبة مدة الوحدة الحقيقية من عمر الأرض. اضغط أي وحدة لقراءة تفاصيلها، أو استخدم زر تكبير دهر الحياة الظاهرة.</p>
             {/* شرائط الدهور والحقب والعصور */}
             <div className="space-y-1.5">
               {((zoom
@@ -223,7 +224,7 @@ export default function TimeScale() {
               ) as { key: "eons" | "eras" | "periods"; h: string; label: string }[]).map((row) => (
                 <div key={row.key} className="flex items-center gap-2">
                   <span className="w-10 shrink-0 text-[10px] font-black text-slate-500">{row.label}</span>
-                  <div data-timebar className={`flex flex-1 ${row.h} overflow-hidden rounded-lg border border-white/[0.07] bg-black/30`}>
+                  <div data-timebar role="img" aria-label={`شريط ${row.label} بنسب مدتها الحقيقية`} aria-describedby="time-desc" className={`flex flex-1 ${row.h} overflow-hidden rounded-lg border border-white/[0.07] bg-black/30`}>
                     {(rows[row.key] as { u: Unit; w: number; vis: boolean }[]).filter((r) => r.vis && r.w > 0).map(({ u, w }) => {
                       const on = u.id === selected;
                       return (
@@ -286,7 +287,7 @@ export default function TimeScale() {
 
         {/* تفاصيل الوحدة */}
         <div className="flex flex-col gap-4">
-          <Panel title="الوحدة المختارة" icon={Search}>
+          <Panel live title="الوحدة المختارة" icon={Search}>
             <div className="rounded-2xl border p-3" style={{ borderColor: `${unit.color}66`, background: `${unit.color}14` }}>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-lg font-black text-white">{unit.name}</h3>

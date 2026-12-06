@@ -189,6 +189,8 @@ export default function Volcano() {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true });
+      // القماش تقني: الحاوية المسمّاة هي التي يقرأها قارئ الشاشة
+      renderer.domElement.setAttribute("aria-hidden", "true");
     } catch {
       // تعريف WebGL ينجح أحياناً بينما يفشل إنشاء السياق (تعريفات قديمة) — نعرض البديل النصي
       setWebgl(false);
@@ -596,7 +598,10 @@ export default function Volcano() {
       <PageHeader icon={Flame} title="محاكي البراكين والانفجارات" sub="تحكّم بخصائص الماغما وشاهد كيف يتغيّر سلوك البركان — من التدفق الهادئ إلى الانفجار البليني" />
       <div className="lab-stage relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#07080c]">
         {webgl ? (
-          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="مشهد ثلاثي الأبعاد لبركان أثناء الثوران" />
+          <>
+          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="مشهد ثلاثي الأبعاد لبركان أثناء الثوران" aria-describedby="viz-desc" />
+          <p id="viz-desc" className="sr-only">مخروط بركاني يتغير شكله وثورانه بحسب نسبة السيليكا في الصهارة، وهي التي تحدد اللزوجة ونوع الثوران ومؤشر VEI.</p>
+        </>
         ) : (
           <NoWebGL
             title="محاكي البراكين"
@@ -630,7 +635,7 @@ export default function Volcano() {
                 <div className="text-[10px] font-bold text-slate-500">حجم المقذوفات وفق VEI</div>
                 <div className="font-display text-[13px] font-black text-ember"><span dir="ltr" className="inline-block">{volKm}</span></div>
               </div>
-              <div className="rounded-xl border p-2.5 text-center" style={{ borderColor: `${styleColor}44`, background: `${styleColor}11` }}>
+              <div role="status" aria-live="polite" className="rounded-xl border p-2.5 text-center" style={{ borderColor: `${styleColor}44`, background: `${styleColor}11` }}>
                 <div className="text-[10px] font-bold text-slate-400 mb-0.5">النمط المتوقع للثوران</div>
                 <div className="font-display text-[15px] font-black" style={{ color: styleColor }}>{style}</div>
               </div>

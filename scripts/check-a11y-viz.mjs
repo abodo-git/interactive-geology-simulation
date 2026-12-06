@@ -1,0 +1,69 @@
+// حدّ قارئ الشاشة للرسم: هل للمشهد اسم ووصف، وهل القماش التقني مخفي،
+// وهل للنتيجة منطقة حيّة يعلنها القارئ عند تغيّرها؟
+// يُقاس من شجرة الوصول الحقيقية (Accessibility.getFullAXTree) لا من السمات في المصدر.
+import { spawn, execFileSync } from "node:child_process";
+
+const PORT_WEB = 4300 + Math.floor(Math.random() * 400);
+const BASE = process.env.A11Y_BASE || `http://127.0.0.1:${PORT_WEB}/`;
+const PORT = 9360;
+const ROUTES = ["layers", "volcano", "quake", "plates", "waves", "rock", "time"];
+
+let server = null;
+if (!process.env.A11Y_BASE) server = spawn("npx", ["vite", "preview", "--port", String(PORT_WEB), "--strictPort"], { stdio: "ignore" });
+process.on("exit", () => { try { server?.kill("SIGKILL"); } catch { /* انتهى */ } });
+
+const chrome = ["google-chrome", "google-chrome-stable", "chromium"]
+  .find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
+if (!chrome) { console.error("✗ لا Chrome"); process.exit(1); }
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+for (let i = 0; i < 40; i++) {
+  try { const r = await fetch(BASE); if (r.ok) break; } catch { /* لم يجهز */ }
+  await sleep(300);
+}
+
+const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`,
+  "--user-data-dir=/tmp/cdp-a11yviz", "about:blank"], { stdio: "ignore" });
+let page;
+for (let i = 0; i < 40; i++) {
+  try {
+    const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+    page = list.find((t) => t.type === "page");
+    if (page) break;
+  } catch { /* لم يجهز */ }
+  await sleep(250);
+}
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+let id = 0; const pending = new Map();
+ws.onmessage = (m) => { const x = JSON.parse(m.data); if (x.id && pending.has(x.id)) { pending.get(x.id)(x); pending.delete(x.id); } };
+const send = (method, params = {}) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })); });
+
+await send("Page.enable");
+await send("Accessibility.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+
+let failures = 0;
+for (const route of ROUTES) {
+  await send("Page.navigate", { url: `${BASE}#/${route}` });
+  await sleep(2600);
+  const tree = await send("Accessibility.getFullAXTree", {});
+  const nodes = tree.result?.nodes || [];
+  const val = (n, k) => n[k]?.value ?? "";
+  const imgs = nodes.filter((n) => ["image", "Canvas", "graphics-document", "group", "figure"].includes(val(n, "role")));
+  const named = imgs.filter((n) => val(n, "name").trim().length > 0);
+  const described = named.filter((n) => val(n, "description").trim().length > 0);
+  const canvases = nodes.filter((n) => val(n, "role") === "Canvas");
+  const status = nodes.filter((n) => ["status", "alert"].includes(val(n, "role")));
+  const ok = named.length > 0 && described.length > 0 && canvases.length === 0 && status.length > 0;
+  if (!ok) failures++;
+  console.log(`${ok ? "✓" : "✗"} ${route}: صور مسمّاة ${named.length}/${imgs.length}، موصوفة ${described.length}، قماش مكشوف ${canvases.length}، منطقة حيّة ${status.length}`);
+  if (named.length === 0) console.error("   لا عقدة صورة مسمّاة");
+  else if (described.length === 0) console.error(`   الاسم «${val(named[0], "name").slice(0, 40)}» بلا وصف`);
+  if (canvases.length) console.error(`   قماش بلا اسم: ${val(canvases[0], "name") || "(فارغ)"}`);
+  if (status.length === 0) console.error("   لا منطقة حيّة للنتيجة");
+}
+ws.close();
+proc.kill("SIGKILL");
+if (failures) { console.error(`\n✗ ${failures} من ${ROUTES.length} معامل ناقص الاسم أو الوصف أو المنطقة الحيّة`); process.exit(1); }
+console.log(`\n✓ ${ROUTES.length} معامل: لكل مشهد اسم ووصف، ولا قماش مكشوف، ولكل نتيجة منطقة حيّة`);

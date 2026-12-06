@@ -63,8 +63,8 @@ export function Seg<T extends string>({ options, value, onChange, blue = false }
   );
 }
 
-export function Panel({ title, children, className = "", icon: Icon, collapsible = false, defaultOpen = true }: {
-  title?: string; children: ReactNode; className?: string; icon?: LucideIcon; collapsible?: boolean; defaultOpen?: boolean;
+export function Panel({ title, children, className = "", icon: Icon, collapsible = false, defaultOpen = true, live = false }: {
+  title?: string; children: ReactNode; className?: string; icon?: LucideIcon; collapsible?: boolean; defaultOpen?: boolean; live?: boolean;
 }) {
   // collapsible: رأس ثابت أعلى اللوحة عندما تكون اللوحة داخل حاوية تمرير.
   // بدونه كان الرأس يتمرّر مع المحتوى فيُقصّ عنوان اللوحة، ويبقى على الجوال
@@ -88,7 +88,8 @@ export function Panel({ title, children, className = "", icon: Icon, collapsible
           <h3 className="font-display text-[13px] font-black text-slate-100">{title}</h3>
         </div>
       ))}
-      {(!collapsible || open) && children}
+      {/* live: لوحة نتيجتها تتغيّر مع المعاملات، فيُعلن قارئ الشاشة التغيير */}
+      {live ? <div role="status" aria-live="polite">{(!collapsible || open) && children}</div> : ((!collapsible || open) && children)}
     </div>
   );
 }

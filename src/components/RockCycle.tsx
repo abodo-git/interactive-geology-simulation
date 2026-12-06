@@ -1,8 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { RefreshCw, RotateCcw, CheckCircle2, Lightbulb, Footprints, Gem } from "lucide-react";
 import { PageHeader, Panel, Badge } from "./ui";
 import { blip } from "../audio";
-import { useSvgUnitsPerPx } from "../utils/svgText";
 
 // ---------- أنواع الصخور ----------
 type RockId = "magma" | "igneous" | "metamorphic" | "sedimentary";
@@ -130,11 +129,7 @@ function shortestPath(from: RockId, to: RockId): Edge[] {
   return [];
 }
 
-const chipW = (s: string) => Math.round(s.length * 6.9 + 20);
-
 export default function RockCycle() {
-  const svgRef = useRef<SVGSVGElement | null>(null);
-  const upx = useSvgUnitsPerPx(svgRef, 900, 580);
   const [current, setCurrent] = useState<RockId>("magma");
   const [log, setLog] = useState<{ process: string; to: RockId }[]>([]);
   const [missionIdx, setMissionIdx] = useState(0);
@@ -173,7 +168,7 @@ export default function RockCycle() {
   };
 
   return (
-    <div className="anim-page h-full overflow-y-auto lg:overflow-hidden">
+    <div className="anim-page h-full overflow-y-auto">
       <PageHeader
         icon={RefreshCw}
         title="دورة الصخور"
@@ -181,11 +176,33 @@ export default function RockCycle() {
         accent="#a78bfa"
       />
 
-      <div className="grid gap-4 lg:h-[calc(100%-96px)] lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         {/* مخطط الدورة */}
-        <Panel className="flex items-center justify-center !p-2 md:!p-3 min-h-[420px]">
+        <Panel className="rock-panel !p-2 md:!p-3 min-w-0">
+          <div className="rock-vertical space-y-3" aria-label="دورة الصخور، أربع حالات وروابط التحول">
+            {(["magma", "igneous", "sedimentary", "metamorphic"] as RockId[]).map((id, ni) => {
+              const r = ROCKS[id];
+              return <div key={id}>
+                <div data-node-shape={id} className="rounded-2xl border px-4 py-3 text-center" style={{ borderColor: r.color, background: `${r.color}12` }}>
+                  <div data-node-label={id} data-drawing-label="node" className="inline-block">
+                    <h3 className="text-[15px] font-black" style={{ color: r.color }}>{r.name}</h3>
+
+                  </div>
+                </div>
+                <div className="mx-4 border-s border-slate-600 ps-3 pt-2 space-y-2">
+                  {EDGES.filter((e) => e.from === id).map((e, i) => <button key={i} disabled={current !== id} onClick={() => apply(e)}
+                    data-drawing-label="process" className="flex w-full flex-wrap items-center justify-between gap-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-[13px] font-bold text-slate-200 disabled:cursor-default disabled:text-slate-400">
+                    <span>{e.process}</span><span style={{ color: ROCKS[e.to].color }}>{e.to === (["igneous", "sedimentary", "metamorphic", "magma"] as RockId[])[ni] && ni < 3 ? "↓" : `↻ إلى ${ROCKS[e.to].name}`}</span>
+                  </button>)}
+                  {ni < 3 && <div aria-hidden="true" className="text-center text-slate-400">↓</div>}
+                </div>
+              </div>;
+            })}
+          </div>
+          <div className="rock-wide w-full">
+          <div data-rock-canvas className="relative mx-auto" style={{ width: 900, height: 580, direction: "ltr" }}>
           <p id="rock-desc" className="sr-only">أربع عقد: الصهارة، صخور نارية، صخور رسوبية، صخور متحولة، تصل بينها أسهم عمليات مثل التبلور والتجوية والانصهار. كل سهم زر ينقل الصخرة الحالية إلى النوع التالي.</p>
-          <svg ref={svgRef} viewBox="0 0 900 580" preserveAspectRatio="xMidYMid meet" className="rock-diagram h-full max-h-[calc(100vh-210px)] w-full" role="group" aria-label="مخطط دورة الصخور التفاعلي" aria-describedby="rock-desc">
+          <svg viewBox="0 0 900 580" width={900} height={580} className="rock-diagram absolute inset-0" role="group" aria-label="مخطط دورة الصخور التفاعلي" aria-describedby="rock-desc">
             <defs>
               {EDGES.map((e, i) => (
                 <marker key={i} id={`arw-${i}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -216,14 +233,7 @@ export default function RockCycle() {
                     strokeWidth={lit ? 3.4 : on ? 2.6 : 1.6}
                     strokeDasharray={on || lit ? undefined : "5 6"}
                     markerEnd={`url(#arw-${i})`} opacity={on || lit ? 1 : 0.55} />
-                  <g transform={`translate(${e.lx}, ${e.ly})`} opacity={on || lit ? 1 : 0.6}>
-                    <rect x={-chipW(e.process) / 2} y={-13} width={chipW(e.process)} height={26} rx={8}
-                      fill="#0b0e14" stroke={lit ? "#22d3ee" : on ? `${ROCKS[e.from].color}aa` : "#334155"} strokeWidth={1.2} />
-                    <text textAnchor="middle" y={4} fontSize={12 * upx} fontWeight={800}
-                      fill={lit ? "#67e8f9" : on ? "#f1f5f9" : "#94a3b8"} style={{ direction: "rtl" }}>
-                      {e.process}
-                    </text>
-                  </g>
+
                 </g>
               );
             })}
@@ -240,15 +250,31 @@ export default function RockCycle() {
                       <animate attributeName="opacity" values="0.6;0.15;0.6" dur="2.4s" repeatCount="indefinite" />
                     </circle>
                   )}
-                  <circle cx={n.x} cy={n.y} r={n.r} fill={`url(#rg-${n.id})`} stroke={r.color} strokeWidth={here ? 2.6 : 1.4} opacity={here ? 1 : 0.78} />
-                  <text x={n.x} y={n.y - 4} textAnchor="middle" fontSize={15 * upx} fontWeight={900} fill="#fff" style={{ direction: "rtl" }}>{r.name}</text>
-                  <text x={n.x} y={n.y + 15} textAnchor="middle" fontSize={12 * upx} fontWeight={700} fill={r.color} style={{ direction: "rtl" }}>{r.sub}</text>
+                  <circle data-node-shape={n.id} cx={n.x} cy={n.y} r={n.r} fill={`url(#rg-${n.id})`} stroke={r.color} strokeWidth={here ? 2.6 : 1.4} opacity={here ? 1 : 0.78} />
+
                 </g>
               );
             })}
           </svg>
+          <div className="absolute inset-0 pointer-events-none" data-rock-label-layer>
+            {EDGES.map((e, i) => {
+              const on = e.from === current;
+              const lit = hint?.includes(e);
+              return <button key={i} data-drawing-label="process" disabled={!on} onClick={() => apply(e)}
+                className="absolute pointer-events-auto whitespace-nowrap rounded-lg border px-2 py-1 text-[13px] font-extrabold disabled:cursor-default"
+                style={{ left: e.lx, top: e.ly, transform: "translate(-50%, -50%)", direction: "rtl", background: "#0b0e14", color: lit ? "#67e8f9" : on ? "#f1f5f9" : "#94a3b8", borderColor: lit ? "#22d3ee" : on ? ROCKS[e.from].color : "#334155" }}>
+                {e.process}
+              </button>;
+            })}
+            {NODES.map((n) => <div key={n.id} data-node-label={n.id} data-drawing-label="node" className="absolute text-center whitespace-nowrap" style={{ left: n.x, top: n.y, transform: "translate(-50%, -50%)", direction: "rtl" }}>
+              <div className="text-[15px] font-black leading-[1.5] text-white">{ROCKS[n.id].name}</div>
+              <div className="text-[13px] font-bold leading-[1.5]" style={{ color: ROCKS[n.id].color }}>{ROCKS[n.id].sub}</div>
+            </div>)}
+          </div>
+          </div>
+          </div>
           {/* شرح على الورق فقط: الحلقة الحمراء تعني «هذه هي الصخرة المعروضة» */}
-          <p className="print-only mt-2 text-[11px] font-bold text-slate-500">
+          <p className="print-only mt-2 text-[13px] font-bold text-slate-500">
             الحلقة الحمراء تحيط بالصخرة التي يعرضها المخطط الآن. كل سهم يمثل انتقالًا واحدًا بين نوعين من الصخور، ويُقرأ من الذيل إلى الرأس.
           </p>
         </Panel>
@@ -274,7 +300,7 @@ export default function RockCycle() {
                   <button key={i} onClick={() => apply(e)}
                     className="flex cursor-pointer items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-right transition-colors hover:border-white/20 hover:bg-white/[0.08]">
                     <span className="text-[13px] font-black text-slate-100">{e.process}</span>
-                    <span className="text-[12px] font-bold text-slate-500">← {ROCKS[e.to].name}</span>
+                    <span className="text-[13px] font-bold text-slate-500">← {ROCKS[e.to].name}</span>
                   </button>
                 ))}
               </div>
@@ -292,33 +318,33 @@ export default function RockCycle() {
               <p className="text-[13px] font-black leading-relaxed text-slate-100">{mission.text}</p>
               {solved.includes(missionIdx) && <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" />}
             </div>
-            <p className="mt-1.5 text-[11.5px] font-bold text-slate-500">
+            <p className="mt-1.5 text-[13px] font-bold text-slate-500">
               البداية: {ROCKS[mission.from].name} · الهدف: {ROCKS[mission.to].name} · خطواتك: {log.length}
             </p>
 
             {reached && (
-              <div className="mt-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[12px] font-black text-emerald-300" role="status">
+              <div className="mt-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-[13px] font-black text-emerald-300" role="status">
                 وصلت! {ROCKS[mission.to].name} في {log.length} {log.length === 1 ? "خطوة" : "خطوات"}.
               </div>
             )}
 
             {hint && hint.length > 0 && (
               <div className="mt-2 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-3 py-2">
-                <p className="text-[11px] font-black text-cyan-300">المسار الأقصر ({hint.length} خطوة):</p>
-                <p className="mt-1 text-[12px] font-bold leading-relaxed text-slate-200">
+                <p className="text-[13px] font-black text-cyan-300">المسار الأقصر ({hint.length} خطوة):</p>
+                <p className="mt-1 text-[13px] font-bold leading-relaxed text-slate-200">
                   {ROCKS[current].name} ← {hint.map((e) => `${e.process} ← ${ROCKS[e.to].name}`).join(" ← ")}
                 </p>
               </div>
             )}
 
             <div className="mt-3 flex flex-wrap gap-2">
-              <button onClick={showHint} className="btn !px-3 !py-2 !text-[12px] bg-cyan-400/15 text-cyan-200 border border-cyan-400/30 hover:bg-cyan-400/25">
+              <button onClick={showHint} className="btn !px-3 !py-2 !text-[13px] bg-cyan-400/15 text-cyan-200 border border-cyan-400/30 hover:bg-cyan-400/25">
                 <Lightbulb className="size-3.5" /> أرني المسار
               </button>
-              <button onClick={() => reset(mission.from)} className="btn !px-3 !py-2 !text-[12px] bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10">
+              <button onClick={() => reset(mission.from)} className="btn !px-3 !py-2 !text-[13px] bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10">
                 <RotateCcw className="size-3.5" /> أعد من البداية
               </button>
-              <button onClick={nextMission} className="btn !px-3 !py-2 !text-[12px] bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10">
+              <button onClick={nextMission} className="btn !px-3 !py-2 !text-[13px] bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10">
                 مهمة أخرى
               </button>
             </div>
@@ -326,11 +352,11 @@ export default function RockCycle() {
 
           <Panel title="مسارك" icon={RefreshCw}>
             {log.length === 0 ? (
-              <p className="text-[12px] text-slate-500">لم تتحرك بعد — اضغط على سهم عملية على المخطط.</p>
+              <p className="text-[13px] text-slate-500">لم تتحرك بعد — اضغط على سهم عملية على المخطط.</p>
             ) : (
               <ol className="space-y-1.5">
                 {log.map((s, i) => (
-                  <li key={i} className="flex items-center gap-2 text-[12px]">
+                  <li key={i} className="flex items-center gap-2 text-[13px]">
                     <span className="grid size-5 shrink-0 place-items-center rounded-md bg-white/[0.07] text-[10px] font-black text-slate-400">{i + 1}</span>
                     <span className="font-bold text-slate-300">{s.process}</span>
                     <span className="text-slate-600">→</span>
@@ -339,7 +365,7 @@ export default function RockCycle() {
                 ))}
               </ol>
             )}
-            <p className="mt-2 text-[11px] font-bold text-slate-500">مهام مكتملة: {solved.length} من {MISSIONS.length}</p>
+            <p className="mt-2 text-[13px] font-bold text-slate-500">مهام مكتملة: {solved.length} من {MISSIONS.length}</p>
           </Panel>
         </div>
       </div>

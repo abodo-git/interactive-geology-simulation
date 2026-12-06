@@ -103,7 +103,7 @@ export default function Quiz() {
         <button key={c} onClick={() => start(c)}
           className={`rounded-lg border px-3 py-1.5 text-[12px] font-bold transition-all cursor-pointer ${cat === c ? "border-wave/50 bg-wave/15 text-sky-200" : "border-white/10 bg-white/[0.04] text-slate-400 hover:bg-white/[0.08]"}`}>
           {c}
-          {c !== "الكل" && <span className="ms-1 text-[10px] text-slate-500">{quiz.filter((q) => q.cat === c).length}</span>}
+          {c !== "الكل" && <span className="ms-1 text-[13px] text-slate-500">{quiz.filter((q) => q.cat === c).length}</span>}
         </button>
       ))}
       <button onClick={() => start(cat)} className="ms-auto inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12px] font-bold text-slate-300 transition-colors hover:bg-white/[0.08] cursor-pointer">
@@ -127,7 +127,7 @@ export default function Quiz() {
             <p className="text-sm text-slate-400 mb-2">
               {pct >= 80 ? "ممتاز! أنت جيولوجي بامتياز — عقلك صخري صلب كالنواة الداخلية." : pct >= 50 ? "جيد جداً! راجع الأسئلة التي أخطأت فيها وارجع أقوى." : "البداية جيدة — استكشف الموسوعة والمحاكاة ثم أعد المحاولة."}
             </p>
-            {best > 0 && <p className="mb-4 text-[12px] font-bold text-ember">أفضل نتيجة لك: {best}%</p>}
+            {best > 0 && <p className="mb-4 text-[15px] font-bold text-ember">أفضل نتيجة لك: {best}%</p>}
             <div className="flex flex-wrap justify-center gap-2">
               <button className="btn btn-primary" onClick={() => start(cat)}><RotateCcw className="size-4" /> إعادة الاختبار</button>
               <button className="btn btn-ghost" onClick={() => start("الكل")}><ListChecks className="size-4" /> كل الأسئلة ({quiz.length})</button>
@@ -144,17 +144,17 @@ export default function Quiz() {
                   <div key={i} className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
                     <div className="mb-2 flex items-start gap-2">
                       <XCircle className="mt-0.5 size-4 shrink-0 text-magma2" />
-                      <p className="text-[13px] font-bold leading-relaxed text-slate-100">{a.item.q.q}</p>
+                      <p className="text-[15px] font-bold leading-relaxed text-slate-100">{a.item.q.q}</p>
                     </div>
-                    <p className="mb-1 text-[12px] text-slate-400">إجابتك: <span className="text-red-300">{a.item.opts[a.picked]}</span></p>
-                    <p className="mb-2 text-[12px] text-slate-300">الصحيحة: <span className="font-bold text-emerald-300">{a.item.opts[a.item.a]}</span></p>
-                    <p className="rounded-xl bg-wave/[0.07] px-3 py-2 text-[12px] leading-relaxed text-slate-300">{a.item.q.why}</p>
+                    <p className="mb-1 text-[15px] text-slate-400">إجابتك: <span className="text-red-300">{a.item.opts[a.picked]}</span></p>
+                    <p className="mb-2 text-[15px] text-slate-300">الصحيحة: <span className="font-bold text-emerald-300">{a.item.opts[a.item.a]}</span></p>
+                    <p className="rounded-xl bg-wave/[0.07] px-3 py-2 text-[15px] leading-relaxed text-slate-300">{a.item.q.why}</p>
                     {(() => {
                       const sp = simFor(a.item.q);
                       if (!sp) return null;
                       const lbl = NAV.find((n) => n.id === sp.page)?.label ?? "";
                       return (
-                        <a href={sp.hash} className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-bold text-amber-300/90 hover:text-amber-200">
+                        <a href={sp.hash} className="mt-2 inline-flex items-center gap-1 text-[13px] font-bold text-amber-300/90 hover:text-amber-200">
                           شاهد ذلك في المحاكاة: {lbl} ↗
                         </a>
                       );
@@ -185,7 +185,7 @@ export default function Quiz() {
               if (!sp) return null;
               const lbl = NAV.find((n) => n.id === sp.page)?.label ?? "";
               return (
-                <a href={sp.hash} className="ms-auto text-[11px] font-bold text-amber-300/80 hover:text-amber-200">
+                <a href={sp.hash} className="ms-auto text-[13px] font-bold text-amber-300/80 hover:text-amber-200">
                   جرّب المحاكاة: {lbl} ↗
                 </a>
               );
@@ -211,7 +211,7 @@ export default function Quiz() {
           </div>
           {picked !== null && (
             <div className="anim-fade-up mt-4 rounded-2xl border border-wave/25 bg-wave/[0.06] p-4" role="status" aria-live="polite">
-              <p className="text-[13px] leading-relaxed text-slate-200">
+              <p className="text-[15px] leading-relaxed text-slate-200">
                 <span className="ms-1 inline-flex items-center gap-1 font-black text-wave"><Lightbulb className="size-4" /> الشرح العلمي:</span>
                 {item.q.why}
               </p>

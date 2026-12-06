@@ -313,10 +313,24 @@ else ok(`الحكم بعد التشغيل على 360 داخل الشاشة (${Ma
 // وكل مرة قِسنا الواحد ومضينا. لا سبب للاعتقاد أن الرابع لن يأتي. المسح يقلب
 // الاتجاه: كل نصّ يُرسم يقاس، وما دونه يُكتب سببه في data-small-ok في الكود.
 // والمسح على ثلاثة عروض: حدّ مقيس على أضيق شاشة فقط يُكسر عند أوسعها.
+// شرط سبق القياس: التخطيط الذي يُقاس هو التخطيط الذي طُلب. المقطع يبدّل
+// إطاره عند 1120، فقياس قبل تطبيق التبديل يقيس رسمًا آخر بمقياس آخر — وقد
+// أعطى فعلًا 27 عيبًا على صفحة سليمة. هذا يُخفق بصوت عالٍ بدل أن يخترع عيوبًا.
+const layoutApplied = async (w) => {
+  const want = w < 1120 ? "434 23 424 480" : "0 0 1150 470";
+  for (let i = 0; i < 12; i++) {
+    const got = await evaluate(`(() => { const s = document.querySelector('section[aria-labelledby="xs-title"] svg'); return s ? s.getAttribute('viewBox') : ""; })()`);
+    if (got === want) return true;
+    await sleep(400);
+  }
+  return false;
+};
 const textSweep = async (w, h) => {
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });
   await send("Page.navigate", { url: BASE + "#/layers" });
-  await sleep(4000);
+  await sleep(1200);
+  if (!(await layoutApplied(w))) { fail(`التخطيط لم يُطبَّق قبل القياس على ${w}x${h}: إطار المقطع لا يطابق العرض المطلوب — القياس توقّف بدل أن يقيس رسمًا آخر`); return null; }
+  await evaluate(`(async () => { await document.fonts.ready; await Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))); })()`);
   return JSON.parse(await evaluate(`(() => {
     const FLOOR = 11;        // أدنى حجم لأي وسم مقروء
     const PROSE = 14.5;      // متن: فقرة طويلة تُقرأ لا تُمسح
@@ -348,10 +362,13 @@ const textSweep = async (w, h) => {
     return JSON.stringify({ bad: bad.slice(0, 8), badCount: bad.length, allowed: [...allowed] });
   })()`));
 };
-for (const [sw, sh] of [[360, 780], [1120, 900], [1440, 900]]) {
+// العرض وحده لا يكفي: المقياس هو الأصغر من نسبتي العرض والارتفاع، فشاشة
+// قصيرة تخفض المقياس كما تخفضه شاشة ضيّقة. لكل عرض ارتفاع طبيعي وقصير.
+for (const [sw, sh] of [[360, 780], [360, 600], [1120, 900], [1120, 700], [1440, 900], [1440, 700]]) {
   const r = await textSweep(sw, sh);
-  if (r.badCount) fail(`مسح النصّ على ${sw}: ${r.badCount} نصًّا تحت حدّه بلا استثناء — ${r.bad.map((b) => `«${b.t}»=${b.px} (الحدّ ${b.floor})`).join("، ")}`);
-  else ok(`مسح النصّ على ${sw}: لا وسم تحت 11 بكسل ولا متن تحت 14.5، و${r.allowed.length} استثناء موثّق`);
+  if (!r) continue;
+  if (r.badCount) fail(`مسح النصّ على ${sw}x${sh}: ${r.badCount} نصًّا تحت حدّه بلا استثناء — ${r.bad.map((b) => `«${b.t}»=${b.px} (الحدّ ${b.floor})`).join("، ")}`);
+  else ok(`مسح النصّ على ${sw}x${sh}: لا وسم تحت 11 بكسل ولا متن تحت 14.5، و${r.allowed.length} استثناء موثّق`);
 }
 
 // ── 10) النصّ لا يُغطّى بعنصر عائم ──────────────────────────────────────────

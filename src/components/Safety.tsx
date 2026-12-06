@@ -33,7 +33,7 @@ export default function Safety() {
                   </div>
                   <h3 className="font-display text-base font-black text-white">{sec.title}</h3>
                 </div>
-                <p className="mb-2 flex items-center gap-1.5 text-[12px] font-black text-leaf"><CheckCircle2 className="size-4" /> افعل</p>
+                <p className="mb-2 flex items-center gap-1.5 text-[15px] font-black text-leaf"><CheckCircle2 className="size-4" /> افعل</p>
                 <ul className="mb-4 space-y-2">
                   {sec.dos.map((d) => (
                     <li key={d} className="flex gap-2 text-[12px] leading-relaxed text-slate-300">
@@ -41,7 +41,7 @@ export default function Safety() {
                     </li>
                   ))}
                 </ul>
-                <p className="mb-2 flex items-center gap-1.5 text-[12px] font-black text-magma2"><Ban className="size-4" /> لا تفعل</p>
+                <p className="mb-2 flex items-center gap-1.5 text-[15px] font-black text-magma2"><Ban className="size-4" /> لا تفعل</p>
                 <ul className="space-y-2">
                   {sec.donts.map((d) => (
                     <li key={d} className="flex gap-2 text-[12px] leading-relaxed text-slate-400">
@@ -56,7 +56,7 @@ export default function Safety() {
         <div className="mt-5 glass rounded-2xl p-5 text-center">
           <p className="font-display text-[15px] font-black text-ember mb-1">القاعدة الذهبية للزلازل</p>
           <p className="font-display text-xl md:text-2xl font-black text-white">انخفض • احتمِ • تمسّك</p>
-          <p className="mt-1 text-[12px] text-slate-400">Drop — Cover — Hold On : انخفض على يديك وركبتيك، احتمِ تحت طاولة متينة، وتمسّك بها حتى تتوقف الهزة</p>
+          <p className="mt-1 text-[15px] text-slate-400">Drop — Cover — Hold On : انخفض على يديك وركبتيك، احتمِ تحت طاولة متينة، وتمسّك بها حتى تتوقف الهزة</p>
         </div>
       </div>
     </div>

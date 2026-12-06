@@ -210,7 +210,7 @@ export default function TimeScale() {
               <button onClick={() => setZoom(true)} className={`btn !px-3 !py-1.5 !text-[12px] ${zoom ? "bg-sky-400/20 text-sky-200 border border-sky-400/40" : "bg-white/5 text-slate-400 border border-white/10"}`}>
                 تكبير دهر الحياة الظاهرة
               </button>
-              <span className="text-[11px] font-bold text-slate-500">
+              <span className="text-[13px] font-bold text-slate-500">
                 {zoom ? "541 مليون سنة → الآن" : "4.6 مليار سنة → الآن"}
               </span>
             </div>
@@ -223,7 +223,7 @@ export default function TimeScale() {
                 : [{ key: "eons", h: "h-[46px]", label: "الدهر" }]
               ) as { key: "eons" | "eras" | "periods"; h: string; label: string }[]).map((row) => (
                 <div key={row.key} className="flex items-center gap-2">
-                  <span className="w-10 shrink-0 text-[10px] font-black text-slate-500">{row.label}</span>
+                  <span className="w-10 shrink-0 text-[13px] font-black text-slate-500">{row.label}</span>
                   <div data-timebar role="img" aria-label={`شريط ${row.label} بنسب مدتها الحقيقية`} aria-describedby="time-desc" className={`flex flex-1 ${row.h} overflow-hidden rounded-lg border border-white/[0.07] bg-black/30`}>
                     {(rows[row.key] as { u: Unit; w: number; vis: boolean }[]).filter((r) => r.vis && r.w > 0).map(({ u, w }) => {
                       const on = u.id === selected;
@@ -232,7 +232,7 @@ export default function TimeScale() {
                           style={{ width: `${w}%`, background: `${u.color}${on ? "ff" : "cc"}`, boxShadow: on ? "inset 0 0 0 2px #fff" : undefined }}
                           className="group relative h-full cursor-pointer overflow-hidden border-s border-black/40 transition-all hover:brightness-125">
                           {w > 6 && (w / 100) * barPx >= 40 && (
-                            <span className="block truncate px-1 text-[9.5px] font-black leading-none text-white/95" style={{ direction: "rtl" }}>{u.name}</span>
+                            <span className="block truncate px-1 text-[13px] font-black leading-none text-white/95" style={{ direction: "rtl" }}>{u.name}</span>
                           )}
                         </button>
                       );
@@ -243,7 +243,7 @@ export default function TimeScale() {
             </div>
 
             {!zoom && (
-              <p className="mt-2 rounded-lg bg-amber-400/10 px-2.5 py-1.5 text-[11px] font-bold leading-relaxed text-amber-200/90">
+              <p className="mt-2 rounded-lg bg-amber-400/10 px-2.5 py-1.5 text-[15px] font-bold leading-relaxed text-amber-200/90">
                 في هذا المقياس تتكدّس الحقب والعصور كلها في آخر 12% من الشريط. اضغط «تكبير دهر الحياة الظاهرة» لرؤيتها.
               </p>
             )}
@@ -263,7 +263,7 @@ export default function TimeScale() {
               <input type="range" dir="ltr" min={0} max={4600} step={1} value={age}
                 onChange={(e) => setAge(parseInt(e.target.value, 10))}
                 aria-label="عمر بالماليين السنين" aria-valuetext={fmt(age)} className="geo-slider mt-1 w-full" />
-              <div dir="ltr" className="flex justify-between text-[10px] font-bold text-slate-500">
+              <div dir="ltr" className="flex justify-between text-[13px] font-bold text-slate-500">
                 {zoom
                   ? <><span>الآن</span><span>270 مليون</span><span>541 مليون سنة</span></>
                   : <><span>الآن</span><span>2.5 مليار</span><span>4.6 مليار سنة</span></>}
@@ -271,12 +271,12 @@ export default function TimeScale() {
             </div>
 
             <div className="mt-3 rounded-xl border border-white/[0.07] bg-white/[0.03] p-3">
-              <p className="text-[12px] font-black text-slate-200">
+              <p className="text-[15px] font-black text-slate-200">
                 قبل {fmt(age)}: <span className="text-sky-300">{ageUnit.eon?.name}</span> ← <span className="text-emerald-300">{ageUnit.era?.name ?? "—"}</span> ← <span className="text-amber-300">{ageUnit.period?.name ?? "—"}</span>
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {nearEvents.map((e) => (
-                  <span key={e.text} className="rounded-lg bg-white/[0.06] px-2 py-1 text-[11px] font-bold text-slate-300">
+                  <span key={e.text} className="rounded-lg bg-white/[0.06] px-2 py-1 text-[13px] font-bold text-slate-300">
                     {fmt(e.at)}: {e.text}
                   </span>
                 ))}
@@ -293,14 +293,14 @@ export default function TimeScale() {
                 <h3 className="font-display text-lg font-black text-white">{unit.name}</h3>
                 <Badge color={unit.color}>{unit.level === "eon" ? "دهر" : unit.level === "era" ? "حقبة" : "عصر"}</Badge>
               </div>
-              <p className="mt-0.5 text-[11px] font-bold text-slate-400" dir="ltr">{unit.en}</p>
-              <p className="mt-2 text-[12.5px] font-bold text-slate-200">
+              <p className="mt-0.5 text-[15px] font-bold text-slate-400" dir="ltr">{unit.en}</p>
+              <p className="mt-2 text-[15px] font-bold text-slate-200">
                 من {fmt(unit.start)} إلى {fmt(unit.end)}
               </p>
-              <p className="text-[11.5px] font-bold text-slate-500">
+              <p className="text-[15px] font-bold text-slate-500">
                 المدة: {unit.start - unit.end >= 10 ? `${Math.round(unit.start - unit.end)} مليون سنة` : unit.start - unit.end >= 1 ? `${(unit.start - unit.end).toFixed(1)} مليون سنة` : `${Math.round((unit.start - unit.end) * 1000)} ألف سنة`}
               </p>
-              <p className="mt-2 text-[12px] leading-relaxed text-slate-300">
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-300">
                 <span className="font-black text-slate-400">الحياة: </span>{unit.life}
               </p>
             </div>
@@ -317,10 +317,10 @@ export default function TimeScale() {
           </Panel>
 
           <Panel title="لماذا التكبير مهم؟" icon={Clock}>
-            <p className="text-[12px] leading-[1.9] text-slate-300">
+            <p className="text-[15px] leading-[1.9] text-slate-300">
               في الشريط الكامل يبدو دهر الحياة الظاهرة شريطاً رفيعاً لا يكاد يُرى، مع أن كل الديناصورات والبشر والنباتات وُجدوا فيه. جرّب زر التكبير: آخر 541 مليون سنة فقط — أي 12% من عمر الأرض — تحتوي كل تاريخ الحياة الظاهرة.
             </p>
-            <p className="mt-2 text-[11.5px] font-bold text-slate-500">
+            <p className="mt-2 text-[15px] font-bold text-slate-500">
               كل عرض زمني جيولوجي يواجه هذه المشكلة: نصف عمر الأرض يقع في الدهرين الجهنمي والسحيق قبل أي حياة معروفة.
             </p>
           </Panel>

@@ -899,18 +899,18 @@ export default function Earthquake() {
         )}
 
         {/* لوحة التحكم */}
-        <div className="absolute right-3 top-3 w-[292px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">
+        <div className="absolute right-3 top-3 bottom-[220px] sm:bottom-auto w-[292px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">
           <Panel title="غرفة التحكم الزلزالي" icon={Gauge}>
             <div className="space-y-3">
               <div>
-                <p className="mb-1.5 text-[13px] font-bold text-slate-300">نوع الفالق</p>
+                <p className="mb-1.5 text-[15px] font-bold text-slate-300">نوع الفالق</p>
                 <Seg<FaultType> value={fault} onChange={setFault}
                   options={[
                     { v: "strike", label: "انزلاقي", icon: MoveHorizontal },
                     { v: "normal", label: "عادي", icon: ArrowDownUp },
                     { v: "reverse", label: "معكوس", icon: ChevronsUp },
                   ]} />
-                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">{FAULT_INFO[fault].desc}</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-slate-500">{FAULT_INFO[fault].desc}</p>
               </div>
               <SliderRow label="مقياس ريختر (العزم Mw)" value={mag} display={`${mag.toFixed(1)} Mw`} min={1} max={9.5} step={0.1}
                 onChange={setMag} tone="gold" hint="لوغاريتمي: كل درجة = 32 ضعف الطاقة" />
@@ -922,16 +922,16 @@ export default function Earthquake() {
                 hint="المدة تزيد الضرر التراكمي — زلزال تركيا 2023 استمر 75 ث" />
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
-                  <div className="text-[10px] font-bold text-slate-500 flex items-center justify-center gap-1"><Gauge className="size-3" /> PGA المتوقع</div>
+                  <div className="text-[13px] font-bold text-slate-500 flex items-center justify-center gap-1"><Gauge className="size-3" /> PGA المتوقع</div>
                   <div className="font-display text-sm font-black" style={{ color: mmi.color }}>{expectedPGA < 0.001 ? expectedPGA.toExponential(1) : expectedPGA.toFixed(3)} g</div>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
-                  <div className="text-[10px] font-bold text-slate-500 flex items-center justify-center gap-1"><Clock className="size-3" /> مدة المحاكاة</div>
+                  <div className="text-[13px] font-bold text-slate-500 flex items-center justify-center gap-1"><Clock className="size-3" /> مدة المحاكاة</div>
                   <div className="font-display text-sm font-black text-slate-200">{Math.round(Math.max(5, 3 + duration * 0.22))} ث</div>
                 </div>
               </div>
               <div className="rounded-xl border p-2.5 text-center" style={{ borderColor: `${mmi.color}44`, background: `${mmi.color}11` }}>
-                <div className="text-[10px] font-bold text-slate-400">الشدة المتوقعة على السطح</div>
+                <div className="text-[13px] font-bold text-slate-400">الشدة المتوقعة على السطح</div>
                 <div className="font-display text-[13px] font-black" style={{ color: mmi.color }}>{mmi.label}</div>
               </div>
               <div className="flex gap-2">
@@ -943,11 +943,11 @@ export default function Earthquake() {
                 </button>
               </div>
               <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2 border border-white/[0.06]">
-                <span className="text-[11px] font-bold text-slate-400">التسارع الأرضي PGA الآن</span>
+                <span className="text-[13px] font-bold text-slate-400">التسارع الأرضي PGA الآن</span>
                 <span className="font-display text-sm font-black text-red-300">{pga < 0.001 ? pga.toExponential(1) : pga.toFixed(3)} g</span>
               </div>
               {/* شريط تعليمي مختصر */}
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-[10.5px] leading-relaxed text-slate-400">
+              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-[13px] leading-relaxed text-slate-400">
                 <ArrowDown className="inline size-3 text-wave ml-1" /> <b className="text-slate-300">عمق البؤرة</b> يخفف الموجات السطحية: 5 كم ← دمار مركّز، 300+ كم ← يُحس لكن دون أضرار تُذكر.
                 <br /><Clock className="inline size-3 text-ember ml-1 mt-0.5" /> <b className="text-slate-300">المدة</b> تضاعف الضرر التراكمي: 10 ث قد تسقط بعض المباني، 90 ث تسقط الباقي.
               </div>
@@ -957,7 +957,7 @@ export default function Earthquake() {
           {report && (
             <div className="mt-3 anim-fade-up">
               <Panel live title="تقرير الأضرار" icon={FileWarning}>
-                <p className="text-[12px] leading-relaxed text-slate-300">{report}</p>
+                <p className="text-[15px] leading-relaxed text-slate-300">{report}</p>
               </Panel>
             </div>
           )}
@@ -966,15 +966,15 @@ export default function Earthquake() {
         {/* السيزموجراف */}
         <div className="absolute left-3 bottom-3 right-3 sm:right-auto sm:w-[400px]">
           <div className="glass rounded-2xl p-3">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="relative flex size-2.5">
                   <span className={`absolute inline-flex h-full w-full rounded-full ${active ? "bg-red-500" : "bg-emerald-500"} opacity-60`} style={{ animation: "pingRing 1.6s infinite" }} />
                   <span className={`relative inline-flex size-2.5 rounded-full ${active ? "bg-red-500" : "bg-emerald-500"}`} />
                 </span>
-                <span className="text-[11px] font-black text-slate-200">راسم الموجات السيزمي — تسجيل مباشر</span>
+                <span className="text-[13px] font-black text-slate-200">راسم الموجات السيزمي — تسجيل مباشر</span>
               </div>
-              <div className="flex gap-2 text-[9px] font-bold text-slate-400">
+              <div className="flex gap-2 text-[13px] font-bold text-slate-400">
                 <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-sky-400" />P/X</span>
                 <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-amber-400" />S/Y</span>
                 <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-red-400" />سطحي/Z</span>
@@ -987,10 +987,10 @@ export default function Earthquake() {
         {/* مفتاح الموجات */}
         <div className="absolute left-3 top-3 hidden lg:block">
           <div className="glass rounded-xl px-3 py-2.5 space-y-1.5">
-            <div className="text-[10px] font-black text-slate-400 mb-1">الموجات المنبعثة من البؤرة</div>
-            <div className="flex items-center gap-2 text-[11px] font-bold text-slate-300"><span className="size-2 rounded-full bg-sky-400" /> P — أولية سريعة</div>
-            <div className="flex items-center gap-2 text-[11px] font-bold text-slate-300"><span className="size-2 rounded-full bg-amber-400" /> S — ثانوية قصّية</div>
-            <div className="flex items-center gap-2 text-[11px] font-bold text-slate-300"><span className="size-2 rounded-full bg-red-500" /> سطحية — الأكثر تدميراً</div>
+            <div className="text-[13px] font-black text-slate-400 mb-1">الموجات المنبعثة من البؤرة</div>
+            <div className="flex items-center gap-2 text-[13px] font-bold text-slate-300"><span className="size-2 rounded-full bg-sky-400" /> P — أولية سريعة</div>
+            <div className="flex items-center gap-2 text-[13px] font-bold text-slate-300"><span className="size-2 rounded-full bg-amber-400" /> S — ثانوية قصّية</div>
+            <div className="flex items-center gap-2 text-[13px] font-bold text-slate-300"><span className="size-2 rounded-full bg-red-500" /> سطحية — الأكثر تدميراً</div>
           </div>
         </div>
       </div>

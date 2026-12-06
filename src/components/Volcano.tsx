@@ -623,20 +623,20 @@ export default function Volcano() {
                 onChange={setGas} hint="بخار الماء وCO₂ وSO₂ المحبوسة داخل الماغما" />
               <div className="grid grid-cols-2 gap-2 border-t border-white/[0.07] pt-3">
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
-                  <div className="text-[10px] font-bold text-slate-500">اللزوجة النسبية</div>
+                  <div className="text-[13px] font-bold text-slate-500">اللزوجة النسبية</div>
                   <div className="font-display text-sm font-black text-ember"><span dir="ltr" className="inline-block">{(() => { const v = Math.pow(10, 2 + visc01 * VISC_EXP); const e = Math.floor(Math.log10(v)); return `${(v / Math.pow(10, e)).toFixed(1)} × 10${sup(e)} Pa·s`; })()}</span></div>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
-                  <div className="text-[10px] font-bold text-slate-500">مؤشر الانفجار VEI</div>
+                  <div className="text-[13px] font-bold text-slate-500">مؤشر الانفجار VEI</div>
                   <div className="font-display text-sm font-black" style={{ color: styleColor }}>{vei}</div>
                 </div>
               </div>
               <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
-                <div className="text-[10px] font-bold text-slate-500">حجم المقذوفات وفق VEI</div>
+                <div className="text-[13px] font-bold text-slate-500">حجم المقذوفات وفق VEI</div>
                 <div className="font-display text-[13px] font-black text-ember"><span dir="ltr" className="inline-block">{volKm}</span></div>
               </div>
               <div role="status" aria-live="polite" className="rounded-xl border p-2.5 text-center" style={{ borderColor: `${styleColor}44`, background: `${styleColor}11` }}>
-                <div className="text-[10px] font-bold text-slate-400 mb-0.5">النمط المتوقع للثوران</div>
+                <div className="text-[13px] font-bold text-slate-400 mb-0.5">النمط المتوقع للثوران</div>
                 <div className="font-display text-[15px] font-black" style={{ color: styleColor }}>{style}</div>
               </div>
               <div className="flex gap-2">
@@ -654,14 +654,14 @@ export default function Volcano() {
         {/* مفتاح العناصر */}
         <div className="absolute bottom-3 left-3 hidden sm:block">
           <div className="glass rounded-xl px-3 py-2.5 space-y-1.5 max-w-[240px]">
-            <div className="flex items-center gap-2 text-[11px] font-bold text-slate-300"><span className="size-2 rounded-full bg-zinc-400" /> عمود الرماد البركاني</div>
-            <div className="flex items-center gap-2 text-[11px] font-bold text-slate-300"><span className="size-2 rounded-full bg-orange-500" /> القنابل النارية والحمم</div>
-            <div className="flex items-center gap-2 text-[11px] font-bold text-slate-300"><span className="size-2 rounded-full bg-red-400" /> خزان الماغما والمدخنة (المقطع)</div>
+            <div className="flex items-center gap-2 text-[13px] font-bold text-slate-300"><span className="size-2 rounded-full bg-zinc-400" /> عمود الرماد البركاني</div>
+            <div className="flex items-center gap-2 text-[13px] font-bold text-slate-300"><span className="size-2 rounded-full bg-orange-500" /> القنابل النارية والحمم</div>
+            <div className="flex items-center gap-2 text-[13px] font-bold text-slate-300"><span className="size-2 rounded-full bg-red-400" /> خزان الماغما والمدخنة (المقطع)</div>
           </div>
         </div>
 
         <div className="absolute bottom-3 right-3 hidden md:block">
-          <div className="glass rounded-xl px-3 py-2 text-[11px] text-slate-400 flex items-center gap-2 max-w-[300px]">
+          <div className="glass rounded-xl px-3 py-2 text-[13px] text-slate-400 flex items-center gap-2 max-w-[300px]">
             <AlertTriangle className="size-4 text-ember shrink-0" />
             <span>كلما زادت السيليكا احتُبست الغازات أكثر، فيتحول الثوران من تدفق هادئ إلى انفجار كارثي</span>
           </div>

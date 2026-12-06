@@ -218,7 +218,7 @@ export default function App() {
       </nav>
 
       {/* المحتوى */}
-      <main id="main-content" className={`h-full ${focus ? "" : "pb-[116px] md:pb-0 md:pr-[76px]"}`}>
+      <main data-page={page} id="main-content" className={`h-full ${focus ? "" : "pb-[116px] md:pb-0 md:pr-[76px]"}`}>
         <div className="h-full p-3 md:p-5" key={page}>
           <ErrorBoundary key={page}>
           <Suspense fallback={<PageFallback />}>

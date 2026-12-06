@@ -17,8 +17,9 @@
     "check:overflow": "node scripts/check-overflow.mjs",
     "check:focus": "node scripts/check-focus.mjs",
     "verify:code": "npm run typecheck && npm run check:data && npm run check:model && npm run build && npm run check:dist && npm run check:numerals && npm run check:rays",
-    "verify:render": "npm run check:overflow && npm run check:lab && npm run check:stage && npm run check:focus && npm run check:a11y",
+    "verify:render": "npm run check:overflow && npm run check:lab && npm run check:stage && npm run check:text-layout && npm run check:focus && npm run check:a11y",
     "check:a11y": "node scripts/check-a11y-viz.mjs",
+    "check:text-layout": "node scripts/check-text-layout.mjs",
     "check:stage": "node scripts/check-stage.mjs",
     "check:rays": "node scripts/check-rays.mjs",
     "check:lab": "node scripts/check-lab-verdict.mjs"

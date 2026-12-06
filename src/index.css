@@ -285,3 +285,16 @@ canvas { display: block; }
   .break-before-page { break-before: page; page-break-before: always; }
   .break-after-page { break-after: page; page-break-after: always; }
 }
+
+/* All four states stay in the page flow on narrow diagram containers. */
+.rock-panel { container-type: inline-size; }
+.rock-wide { display: none; }
+@container (min-width: 920px) {
+  .rock-wide { display: block; }
+  .rock-vertical { display: none; }
+}
+@media print {
+  .rock-wide { display: block !important; }
+  .rock-vertical { display: none !important; }
+  [data-rock-canvas] { zoom: .72; }
+}

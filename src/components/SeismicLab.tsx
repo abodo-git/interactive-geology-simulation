@@ -105,6 +105,7 @@ export default function SeismicLab() {
           <div className="glass overflow-hidden rounded-2xl border border-white/[0.08] p-2">
             <p role="status" aria-live="polite" className="sr-only">{solved ? "حُدد موقع البؤرة بتقاطع دوائر المحطات الثلاث" : "لم يُحدد موقع البؤرة بعد: حرّك المحطات حتى تتقاطع الدوائر"}</p>
             <p id="seis-desc" className="sr-only">خريطة عليها ثلاث محطات رصد، حول كل محطة دائرة نصف قطرها مسافة وصول الموجة الزلزالية. تقاطع الدوائر الثلاث يحدد موقع البؤرة.</p>
+            <div className="relative" style={{ aspectRatio: "5 / 4", direction: "ltr" }}>
             <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl" role="img" aria-label="خريطة محطات الرصد ودوائر المسافة" aria-describedby="seis-desc">
               <image href={regionMap} x="0" y="0" width={W} height={H} />
               {STATIONS.map((s, i) => (
@@ -115,16 +116,19 @@ export default function SeismicLab() {
                 <g>
                   <circle cx={px(epi.lon)} cy={py(epi.lat)} r={12} fill="none" stroke="#f97316" strokeWidth={3} />
                   <circle cx={px(epi.lon)} cy={py(epi.lat)} r={4} fill="#f97316" />
-                  <text x={px(epi.lon) + 16} y={py(epi.lat) - 12} fill="#fdba74" fontSize={20} fontWeight="700">البؤرة</text>
+
                 </g>
               )}
               {STATIONS.map((s) => (
                 <g key={s.id}>
                   <circle cx={px(s.lon)} cy={py(s.lat)} r={7} fill={s.color} stroke="#0a1522" strokeWidth={2} />
-                  <text x={px(s.lon) + 12} y={py(s.lat) + 6} fill="#e2e8f0" fontSize={20} fontWeight="700">{s.name}</text>
+
                 </g>
               ))}
             </svg>
+            {STATIONS.map((s) => <span key={s.id} data-drawing-label="station" className="absolute whitespace-nowrap rounded bg-slate-950/85 px-1 text-[12px] font-bold text-slate-200" style={{ left: `${px(s.lon) / W * 100}%`, top: `${py(s.lat) / H * 100}%`, transform: "translate(8px, -50%)", direction: "rtl" }}>{s.name}</span>)}
+            {solved && <span data-drawing-label="epicenter" className="absolute whitespace-nowrap rounded bg-slate-950/85 px-1 text-[12px] font-bold text-orange-300" style={{ left: `${px(epi.lon) / W * 100}%`, top: `${py(epi.lat) / H * 100}%`, transform: "translate(8px, -100%)", direction: "rtl" }}>البؤرة</span>}
+            </div>
           </div>
 
           <div className="space-y-3">
@@ -142,7 +146,7 @@ export default function SeismicLab() {
                         </span>
                         <Badge color={r.station.color}>Δt = {r.dt.toFixed(1)} ث</Badge>
                       </div>
-                      <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] font-bold text-slate-400">
+                      <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-bold text-slate-400">
                         <span>P: {r.tP.toFixed(1)} ث</span>
                         <span>S: {r.tS.toFixed(1)} ث</span>
                         <span className="text-slate-500">d ≈ Δt × 8.4</span>
@@ -150,7 +154,7 @@ export default function SeismicLab() {
                       <input type="range" dir="ltr" className="geo-slider cool w-full" min={100} max={2500} step={10}
                         value={radii[i]} onChange={(e) => setRadius(i, Number(e.target.value))}
                         aria-label={`مسافة محطة ${r.station.name} بالكيلومتر`} aria-valuetext={`${radii[i]} كم`} />
-                      <div className="mt-1 flex items-center justify-between text-[11px] font-bold">
+                      <div className="mt-1 flex items-center justify-between text-[13px] font-bold">
                         <span className="text-slate-300">{radii[i]} كم</span>
                         {checked && (
                           <span className={near ? "text-emerald-300" : "text-red-300"}>
@@ -173,11 +177,11 @@ export default function SeismicLab() {
             {checked && (
               <div className={`anim-fade-up rounded-2xl border p-4 ${solved ? "border-leaf/40 bg-leaf/[0.08]" : "border-magma2/35 bg-magma2/[0.07]"}`} role="status" aria-live="polite">
                 {solved ? (
-                  <p className="flex items-center gap-2 text-[12.5px] font-black text-emerald-200">
+                  <p className="flex items-center gap-2 text-[15px] font-black text-emerald-200">
                     <CheckCircle2 className="size-4" /> أحسنت — الدوائر الثلاث تتقاطع عند {epi.name}.{!revealed && ` تمارين محلولة: ${rounds}`}
                   </p>
                 ) : (
-                  <p className="text-[12.5px] leading-relaxed text-red-200">
+                  <p className="text-[15px] leading-relaxed text-red-200">
                     الدوائر لا تتقاطع بعد. أعد ضبط نصف قطر كل محطة حتى تتقاطع الثلاثة في نقطة واحدة، مستعيناً بالفارق الزمني: المسافة ≈ الفارق × 8.4 كم.
                   </p>
                 )}
@@ -185,7 +189,7 @@ export default function SeismicLab() {
             )}
 
             <Panel title="كيف تعمل الطريقة؟" icon={Play}>
-              <ol className="list-decimal space-y-1.5 pe-4 text-[11.5px] leading-relaxed text-slate-400">
+              <ol className="list-decimal space-y-1.5 pe-4 text-[13px] leading-relaxed text-slate-400">
                 <li>الزلزال يرسل موجات P سريعة (6 كم/ث) وموجات S أبطأ (3.5 كم/ث).</li>
                 <li>المحطة تسجل فارق الوصول Δt؛ كلما بعدت المحطة كبر الفارق.</li>
                 <li>المسافة ≈ Δt × 8.4 كم. ارسم دائرة بهذا النصف قطر حول المحطة.</li>

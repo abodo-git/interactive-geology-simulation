@@ -210,7 +210,7 @@ export default function TimeScale() {
               <button onClick={() => setZoom(true)} className={`btn !px-3 !py-1.5 !text-[12px] ${zoom ? "bg-sky-400/20 text-sky-200 border border-sky-400/40" : "bg-white/5 text-slate-400 border border-white/10"}`}>
                 تكبير دهر الحياة الظاهرة
               </button>
-              <span className="text-[13px] font-bold text-slate-500">
+              <span className="text-[13px] font-bold muted-ink">
                 {zoom ? "541 مليون سنة → الآن" : "4.6 مليار سنة → الآن"}
               </span>
             </div>
@@ -223,7 +223,7 @@ export default function TimeScale() {
                 : [{ key: "eons", h: "h-[46px]", label: "الدهر" }]
               ) as { key: "eons" | "eras" | "periods"; h: string; label: string }[]).map((row) => (
                 <div key={row.key} className="flex items-center gap-2">
-                  <span className="w-10 shrink-0 text-[13px] font-black text-slate-500">{row.label}</span>
+                  <span className="w-10 shrink-0 text-[13px] font-black muted-ink">{row.label}</span>
                   <div data-timebar role="img" aria-label={`شريط ${row.label} بنسب مدتها الحقيقية`} aria-describedby="time-desc" className={`flex flex-1 ${row.h} overflow-hidden rounded-lg border border-white/[0.07] bg-black/30`}>
                     {(rows[row.key] as { u: Unit; w: number; vis: boolean }[]).filter((r) => r.vis && r.w > 0).map(({ u, w }) => {
                       const on = u.id === selected;
@@ -263,7 +263,7 @@ export default function TimeScale() {
               <input type="range" dir="ltr" min={0} max={4600} step={1} value={age}
                 onChange={(e) => setAge(parseInt(e.target.value, 10))}
                 aria-label="عمر بالماليين السنين" aria-valuetext={fmt(age)} className="geo-slider mt-1 w-full" />
-              <div dir="ltr" className="flex justify-between text-[13px] font-bold text-slate-500">
+              <div dir="ltr" className="flex justify-between text-[13px] font-bold muted-ink">
                 {zoom
                   ? <><span>الآن</span><span>270 مليون</span><span>541 مليون سنة</span></>
                   : <><span>الآن</span><span>2.5 مليار</span><span>4.6 مليار سنة</span></>}
@@ -297,7 +297,7 @@ export default function TimeScale() {
               <p className="mt-2 text-[15px] font-bold text-slate-200">
                 من {fmt(unit.start)} إلى {fmt(unit.end)}
               </p>
-              <p className="text-[15px] font-bold text-slate-500">
+              <p className="text-[15px] font-bold muted-ink">
                 المدة: {unit.start - unit.end >= 10 ? `${Math.round(unit.start - unit.end)} مليون سنة` : unit.start - unit.end >= 1 ? `${(unit.start - unit.end).toFixed(1)} مليون سنة` : `${Math.round((unit.start - unit.end) * 1000)} ألف سنة`}
               </p>
               <p className="mt-2 text-[15px] leading-relaxed text-slate-300">
@@ -320,7 +320,7 @@ export default function TimeScale() {
             <p className="text-[15px] leading-[1.9] text-slate-300">
               في الشريط الكامل يبدو دهر الحياة الظاهرة شريطاً رفيعاً لا يكاد يُرى، مع أن كل الديناصورات والبشر والنباتات وُجدوا فيه. جرّب زر التكبير: آخر 541 مليون سنة فقط — أي 12% من عمر الأرض — تحتوي كل تاريخ الحياة الظاهرة.
             </p>
-            <p className="mt-2 text-[15px] font-bold text-slate-500">
+            <p className="mt-2 text-[15px] font-bold muted-ink">
               كل عرض زمني جيولوجي يواجه هذه المشكلة: نصف عمر الأرض يقع في الدهرين الجهنمي والسحيق قبل أي حياة معروفة.
             </p>
           </Panel>

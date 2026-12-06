@@ -274,7 +274,7 @@ export default function RockCycle() {
           </div>
           </div>
           {/* شرح على الورق فقط: الحلقة الحمراء تعني «هذه هي الصخرة المعروضة» */}
-          <p className="print-only mt-2 text-[13px] font-bold text-slate-500">
+          <p className="print-only mt-2 text-[13px] font-bold muted-ink">
             الحلقة الحمراء تحيط بالصخرة التي يعرضها المخطط الآن. كل سهم يمثل انتقالًا واحدًا بين نوعين من الصخور، ويُقرأ من الذيل إلى الرأس.
           </p>
         </Panel>
@@ -289,18 +289,18 @@ export default function RockCycle() {
               </div>
               <p className="mt-2 text-[15px] leading-[1.9] text-slate-300">{rock.how}</p>
               <p className="mt-2 text-[13px] font-bold text-slate-400">أمثلة: <span className="text-slate-300">{rock.examples.join("، ")}</span></p>
-              <p className="mt-1 text-[13px] font-bold text-slate-500">زمن التكوّن: {rock.time}</p>
+              <p className="mt-1 text-[13px] font-bold muted-ink">زمن التكوّن: {rock.time}</p>
             </div>
 
             <div className="mt-3">
               <p className="mb-1.5 text-[13px] font-black text-slate-400">العمليات المتاحة من هنا</p>
-              {available.length === 0 && <p className="text-[13px] text-slate-500">لا توجد عملية — اختر مهمة جديدة.</p>}
+              {available.length === 0 && <p className="text-[13px] muted-ink">لا توجد عملية — اختر مهمة جديدة.</p>}
               <div className="flex flex-col gap-1.5">
                 {available.map((e, i) => (
                   <button key={i} onClick={() => apply(e)}
                     className="flex cursor-pointer items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-right transition-colors hover:border-white/20 hover:bg-white/[0.08]">
                     <span className="text-[13px] font-black text-slate-100">{e.process}</span>
-                    <span className="text-[13px] font-bold text-slate-500">← {ROCKS[e.to].name}</span>
+                    <span className="text-[13px] font-bold muted-ink">← {ROCKS[e.to].name}</span>
                   </button>
                 ))}
               </div>
@@ -318,7 +318,7 @@ export default function RockCycle() {
               <p className="text-[13px] font-black leading-relaxed text-slate-100">{mission.text}</p>
               {solved.includes(missionIdx) && <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" />}
             </div>
-            <p className="mt-1.5 text-[13px] font-bold text-slate-500">
+            <p className="mt-1.5 text-[13px] font-bold muted-ink">
               البداية: {ROCKS[mission.from].name} · الهدف: {ROCKS[mission.to].name} · خطواتك: {log.length}
             </p>
 
@@ -352,7 +352,7 @@ export default function RockCycle() {
 
           <Panel title="مسارك" icon={RefreshCw}>
             {log.length === 0 ? (
-              <p className="text-[13px] text-slate-500">لم تتحرك بعد — اضغط على سهم عملية على المخطط.</p>
+              <p className="text-[13px] muted-ink">لم تتحرك بعد — اضغط على سهم عملية على المخطط.</p>
             ) : (
               <ol className="space-y-1.5">
                 {log.map((s, i) => (
@@ -365,7 +365,7 @@ export default function RockCycle() {
                 ))}
               </ol>
             )}
-            <p className="mt-2 text-[13px] font-bold text-slate-500">مهام مكتملة: {solved.length} من {MISSIONS.length}</p>
+            <p className="mt-2 text-[13px] font-bold muted-ink">مهام مكتملة: {solved.length} من {MISSIONS.length}</p>
           </Panel>
         </div>
       </div>

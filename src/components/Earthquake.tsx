@@ -926,11 +926,11 @@ export default function Earthquake() {
                 hint="المدة تزيد الضرر التراكمي — زلزال تركيا 2023 استمر 75 ث" />
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
-                  <div className="text-[13px] font-bold text-slate-500 flex items-center justify-center gap-1"><Gauge className="size-3" /> PGA المتوقع</div>
+                  <div className="text-[13px] font-bold muted-ink flex items-center justify-center gap-1"><Gauge className="size-3" /> PGA المتوقع</div>
                   <div className="font-display text-sm font-black" style={{ color: mmi.color }}>{expectedPGA < 0.001 ? expectedPGA.toExponential(1) : expectedPGA.toFixed(3)} g</div>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
-                  <div className="text-[13px] font-bold text-slate-500 flex items-center justify-center gap-1"><Clock className="size-3" /> مدة المحاكاة</div>
+                  <div className="text-[13px] font-bold muted-ink flex items-center justify-center gap-1"><Clock className="size-3" /> مدة المحاكاة</div>
                   <div className="font-display text-sm font-black text-slate-200">{Math.round(Math.max(5, 3 + duration * 0.22))} ث</div>
                 </div>
               </div>

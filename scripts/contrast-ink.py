@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""حبر مقابل خلفية، من الصورة المرسومة نفسها.
+
+لكل صندوق نصّ: الخلفية = اللون الأكثر تكرارًا داخل الصندوق (النصّ يغطي جزءًا
+صغيرًا منه)، والحبر = الطرف البعيد عن الخلفية في توزيع الإضاءة. النسبة تُحسب
+على البكسل، لا على اللون المعلن.
+
+الاستخدام: contrast-ink.py IMAGE META DSF FLOOR FLOOR_LARGE
+"""
+import json
+import sys
+
+from PIL import Image
+
+
+def lum(px):
+    r, g, b = [c / 255 for c in px[:3]]
+    f = lambda c: c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+
+
+def ratio(a, b):
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def main():
+    image, meta_path, dsf, floor, floor_large = sys.argv[1:6]
+    dsf = int(dsf)
+    floor = float(floor)
+    floor_large = float(floor_large)
+    im = Image.open(image).convert("RGB")
+    meta = json.load(open(meta_path))
+    bad = []
+    seen = 0
+    lowest = 99.0
+    for m in meta:
+        x, y, w, h = [int(round(v * dsf)) for v in (m["x"], m["y"], m["w"], m["h"])]
+        if w < 4 or h < 4 or x < 0 or y < 0 or x + w > im.width or y + h > im.height:
+            continue
+        px = list(im.crop((x, y, x + w, y + h)).getdata())
+        if not px:
+            continue
+        counts = {}
+        for p in px:
+            counts[p] = counts.get(p, 0) + 1
+        bg = max(counts.items(), key=lambda kv: kv[1])[0]
+        ls = sorted(lum(p) for p in px)
+        n = len(ls)
+        hi = ls[min(n - 1, int(n * 0.99))]
+        lo = ls[0]
+        lbg = lum(bg)
+        ink = hi if abs(hi - lbg) > abs(lo - lbg) else lo
+        r = round(ratio(ink, lbg), 2)
+        seen += 1
+        lowest = min(lowest, r)
+        big = m["fs"] >= 24 or (m["fs"] >= 18.66 and m["fw"] >= 700)
+        limit = floor_large if big else floor
+        if r < limit:
+            bad.append({"t": m["t"], "px": m["fs"], "ratio": r, "floor": limit, "color": m["color"]})
+    print(json.dumps({"runs": seen, "min": lowest if seen else None, "bad": bad}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

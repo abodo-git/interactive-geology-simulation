@@ -255,7 +255,7 @@ export default function Plates() {
                   <span className="h-1.5 w-7 rounded-full" style={{ background: boundaryColors[k], boxShadow: `0 0 10px ${boundaryColors[k]}` }} />
                   <div>
                     <div className="text-[12px] font-black text-slate-200">{boundaryTypeAr[k]}</div>
-                    <div className="text-[13px] text-slate-500">{k === "divergent" ? "توليد قشرة جديدة — ظهور محيطية" : k === "convergent" ? "انغماس — خنادق وجبال وبراكين" : "انزلاق جانبي — زلازل ضحلة عنيفة"}</div>
+                    <div className="text-[13px] muted-ink">{k === "divergent" ? "توليد قشرة جديدة — ظهور محيطية" : k === "convergent" ? "انغماس — خنادق وجبال وبراكين" : "انزلاق جانبي — زلازل ضحلة عنيفة"}</div>
                   </div>
                 </div>
               ))}

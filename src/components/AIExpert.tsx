@@ -207,11 +207,11 @@ export default function AIExpert() {
                     className="w-full rounded-xl border border-white/10 bg-[#0b0e15] py-2.5 pr-3 pl-10 text-[12px] text-slate-200 outline-none focus:border-magma/50"
                     dir="ltr"
                   />
-                  <button onClick={() => setShowKey(!showKey)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-500 hover:text-slate-200 cursor-pointer" title={showKey ? "إخفاء" : "إظهار"}>
+                  <button onClick={() => setShowKey(!showKey)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 muted-ink hover:text-slate-200 cursor-pointer" title={showKey ? "إخفاء" : "إظهار"}>
                     {showKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
-                <p className="mt-1.5 flex items-start gap-1 text-[10.5px] leading-relaxed text-slate-500"><Info className="mt-0.5 size-3 shrink-0" /> {fmt.note}</p>
+                <p className="mt-1.5 flex items-start gap-1 text-[10.5px] leading-relaxed muted-ink"><Info className="mt-0.5 size-3 shrink-0" /> {fmt.note}</p>
                 <div className="mt-2.5 grid grid-cols-2 gap-2">
                   <button onClick={() => saveKey(true)} disabled={status.phase === "testing"} className="btn btn-primary !py-2 !text-[12px]">
                     {status.phase === "testing" ? <><Loader2 className="size-3.5 animate-spin" /> جارٍ الاختبار</> : <><Wifi className="size-3.5" /> اختبار الاتصال</>}
@@ -228,11 +228,11 @@ export default function AIExpert() {
 
               {/* النموذج */}
               <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
-                <p className="mb-1.5 text-[12px] font-black text-white">النموذج المستخدم <span className="font-bold text-slate-500">(اختياري)</span></p>
+                <p className="mb-1.5 text-[12px] font-black text-white">النموذج المستخدم <span className="font-bold muted-ink">(اختياري)</span></p>
                 <input value={model} onChange={(e) => setModel(e.target.value)} onBlur={() => localStorage.setItem("geo_gemini_model", model.trim())}
                   placeholder="تلقائي — يفضّل gemini-flash-latest ثم gemini-2.5-flash"
                   className="w-full rounded-xl border border-white/10 bg-[#0b0e15] px-3 py-2 text-[12px] text-slate-200 outline-none focus:border-magma/50" dir="ltr" spellCheck={false} />
-                <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-500">اتركه فارغاً ليكتشف التطبيق تلقائياً أفضل نموذج متاح لمفتاحك من قائمة Google. إذا أعدت خطأ 404 فسيجرّب النماذج الأخرى للمفتاح نفسه.</p>
+                <p className="mt-1.5 text-[10.5px] leading-relaxed muted-ink">اتركه فارغاً ليكتشف التطبيق تلقائياً أفضل نموذج متاح لمفتاحك من قائمة Google. إذا أعدت خطأ 404 فسيجرّب النماذج الأخرى للمفتاح نفسه.</p>
               </div>
 
               {/* حالة الاتصال */}
@@ -249,7 +249,7 @@ export default function AIExpert() {
                   <p className="break-words rounded-lg bg-black/30 px-2.5 py-2 font-mono text-[10.5px] leading-relaxed text-red-200/90" dir="ltr">{status.error.message}</p>
                   <p className="text-[11px] leading-relaxed text-slate-300">{status.error.hint}</p>
                   {status.error.attempted.length > 0 && (
-                    <p className="text-[10px] text-slate-500" dir="ltr">tried: {status.error.attempted.join(" · ")}</p>
+                    <p className="text-[10px] muted-ink" dir="ltr">tried: {status.error.attempted.join(" · ")}</p>
                   )}
                   <button onClick={() => runTest(key)} className="btn btn-ghost !py-1.5 !text-[11px] w-full"><RefreshCw className="size-3.5" /> إعادة الاختبار</button>
                 </div>
@@ -285,7 +285,7 @@ export default function AIExpert() {
                     <li>يجلب قائمة النماذج المتاحة لمشروعك للتحقق من الصلاحية.</li>
                     <li>يرسل رسالة تجريبية قصيرة ويتيح لك تثبيت النموذج الناجح.</li>
                   </ol>
-                  <p className="mt-2 flex items-center gap-1 text-[10px] text-slate-500"><KeyRound className="size-3" /> يُخزَّن المفتاح في متصفحك فقط ولا يُرسل إلا إلى Google.</p>
+                  <p className="mt-2 flex items-center gap-1 text-[10px] muted-ink"><KeyRound className="size-3" /> يُخزَّن المفتاح في متصفحك فقط ولا يُرسل إلا إلى Google.</p>
                 </div>
               )}
             </div>
@@ -317,12 +317,12 @@ export default function AIExpert() {
                         </div>
                       )}
                       {(m.model || m.local) && (
-                        <p className="mt-1 px-1 text-[9px] font-bold text-slate-500">
+                        <p className="mt-1 px-1 text-[9px] font-bold muted-ink">
                           {m.local ? "المكتبة المحلية — بدون إنترنت" : `Gemini • ${m.model}`}
                         </p>
                       )}
                       {m.notes && m.notes.length > 0 && (
-                        <p className="mt-1 px-1 text-[9.5px] leading-relaxed text-slate-500">ℹ️ {m.notes.join(" ")}</p>
+                        <p className="mt-1 px-1 text-[9.5px] leading-relaxed muted-ink">ℹ️ {m.notes.join(" ")}</p>
                       )}
                     </div>
                   </div>
@@ -366,7 +366,7 @@ export default function AIExpert() {
                   </button>
                 </div>
                 <div className="mt-1.5 flex items-center justify-between px-1">
-                  <button onClick={() => setTab("settings")} className="flex items-center gap-1 text-[9.5px] font-bold text-slate-500 hover:text-slate-300 cursor-pointer">
+                  <button onClick={() => setTab("settings")} className="flex items-center gap-1 text-[9.5px] font-bold muted-ink hover:text-slate-300 cursor-pointer">
                     <Settings2 className="size-2.5" /> {hasKey ? `المفتاح: ••••${cleanKey(key).slice(-6)}` : "إضافة مفتاح Gemini للتحليل الذكي"}
                   </button>
                   <span className="text-[9px] font-bold text-slate-600">{connected ? "متصل" : hasKey ? "غير مُختبر" : "محلي"}</span>

@@ -397,7 +397,7 @@ export default function EarthLayers() {
                       <span data-legend-layer={l.id} className="size-2.5 rounded-full" style={{ background: l.color, boxShadow: `0 0 8px ${l.color}` }} />
                       <span className="flex flex-col items-start leading-tight">
                         <span>{l.name}</span>
-                        <span data-chip-temp={l.id} className="text-[11px] font-bold text-slate-500">{l.temp}</span>
+                        <span data-chip-temp={l.id} className="text-[11px] font-bold muted-ink">{l.temp}</span>
                       </span>
                     </button>
                   ))}

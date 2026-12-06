@@ -219,7 +219,7 @@ export default function CrossSection({
                 <span dir="ltr">{Math.round(R_KM - b.rOuter)}–{Math.round(R_KM - b.rInner)}</span> كم
               </span>
               {b.layer.id === "crust" && (
-                <span data-crust-note={true} className="text-slate-500">· مرسومة {crustFactor.toFixed(1)} أضعافها</span>
+                <span data-crust-note={true} className="muted-ink">· مرسومة {crustFactor.toFixed(1)} أضعافها</span>
               )}
             </li>
           ))}
@@ -235,9 +235,9 @@ export default function CrossSection({
             <span className="inline-block size-2.5 rounded-full" style={{ background: shown.color }} />
             <b className="font-black text-white">{shown.name}</b>
             <span className="text-slate-300">العمق {shown.depthKm}</span>
-            <span className="text-slate-500">·</span>
+            <span className="muted-ink">·</span>
             <span className="text-slate-300">حرارة {shown.temp}</span>
-            <span className="text-slate-500">·</span>
+            <span className="muted-ink">·</span>
             <span className="text-slate-300">{shown.state}</span>
           </span>
         ) : (

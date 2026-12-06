@@ -41,6 +41,10 @@ body::after {
 *::-webkit-scrollbar-thumb { background: #3a4152; border-radius: 8px; }
 *::-webkit-scrollbar-track { background: transparent; }
 
+/* نصّ ثانوي مقروء: الرمادي 500 يُرسم على 3.4–4.1 من التباين على خلفياتنا
+   الداكنة، أي تحت 4.5. هذا الطنّ بين 500 و400 يحفظ التراتب ويجتاز الحدّ. */
+.muted-ink { color: #8595ab; }
+
 /* ---------- Glass panels ---------- */
 .glass {
   background: rgba(18, 21, 30, 0.78);

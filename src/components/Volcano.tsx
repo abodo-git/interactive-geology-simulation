@@ -623,16 +623,16 @@ export default function Volcano() {
                 onChange={setGas} hint="بخار الماء وCO₂ وSO₂ المحبوسة داخل الماغما" />
               <div className="grid grid-cols-2 gap-2 border-t border-white/[0.07] pt-3">
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
-                  <div className="text-[13px] font-bold text-slate-500">اللزوجة النسبية</div>
+                  <div className="text-[13px] font-bold muted-ink">اللزوجة النسبية</div>
                   <div className="font-display text-sm font-black text-ember"><span dir="ltr" className="inline-block">{(() => { const v = Math.pow(10, 2 + visc01 * VISC_EXP); const e = Math.floor(Math.log10(v)); return `${(v / Math.pow(10, e)).toFixed(1)} × 10${sup(e)} Pa·s`; })()}</span></div>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
-                  <div className="text-[13px] font-bold text-slate-500">مؤشر الانفجار VEI</div>
+                  <div className="text-[13px] font-bold muted-ink">مؤشر الانفجار VEI</div>
                   <div className="font-display text-sm font-black" style={{ color: styleColor }}>{vei}</div>
                 </div>
               </div>
               <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
-                <div className="text-[13px] font-bold text-slate-500">حجم المقذوفات وفق VEI</div>
+                <div className="text-[13px] font-bold muted-ink">حجم المقذوفات وفق VEI</div>
                 <div className="font-display text-[13px] font-black text-ember"><span dir="ltr" className="inline-block">{volKm}</span></div>
               </div>
               <div role="status" aria-live="polite" className="rounded-xl border p-2.5 text-center" style={{ borderColor: `${styleColor}44`, background: `${styleColor}11` }}>

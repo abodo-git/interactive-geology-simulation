@@ -42,7 +42,7 @@ export default function Tour({ go, onClose }: { go: (p: PageId) => void; onClose
               <h3 className="font-display text-[15px] font-black text-white leading-tight">{step.title}</h3>
             </div>
           </div>
-          <button onClick={onClose} aria-label="إنهاء الجولة" className="cursor-pointer rounded-lg p-1 text-slate-500 transition-colors hover:bg-white/10 hover:text-white">
+          <button onClick={onClose} aria-label="إنهاء الجولة" className="cursor-pointer rounded-lg p-1 muted-ink transition-colors hover:bg-white/10 hover:text-white">
             <X className="size-4" />
           </button>
         </div>

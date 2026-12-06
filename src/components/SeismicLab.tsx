@@ -150,7 +150,7 @@ export default function SeismicLab() {
                       <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-bold text-slate-400">
                         <span>P: {r.tP.toFixed(1)} ث</span>
                         <span>S: {r.tS.toFixed(1)} ث</span>
-                        <span className="text-slate-500">d ≈ Δt × 8.4</span>
+                        <span className="muted-ink">d ≈ Δt × 8.4</span>
                       </div>
                       <input type="range" dir="ltr" className="geo-slider cool w-full" min={100} max={2500} step={10}
                         value={radii[i]} onChange={(e) => setRadius(i, Number(e.target.value))}

@@ -34,7 +34,7 @@ export function SliderRow({ label, value, display, min, max, step, onChange, ton
       <input type="range" className={`geo-slider ${tone}`} dir="ltr" min={min} max={max} step={step} value={value}
         aria-label={label} aria-valuetext={display}
         onChange={(e) => onChange(parseFloat(e.target.value))} />
-      {hint && <p className="mt-1 text-[11px] text-slate-500">{hint}</p>}
+      {hint && <p className="mt-1 text-[11px] muted-ink">{hint}</p>}
     </div>
   );
 }
@@ -43,7 +43,7 @@ export function InfoRow({ k, v, icon: Icon }: { k: string; v: string; icon?: Luc
   return (
     <div className="flex items-start justify-between gap-3 rounded-xl bg-white/[0.04] px-3 py-2 border border-white/[0.06]">
       <span className="flex items-center gap-1.5 text-[12px] font-bold text-slate-400 shrink-0">
-        {Icon && <Icon className="size-3.5 text-slate-500" />}{k}
+        {Icon && <Icon className="size-3.5 muted-ink" />}{k}
       </span>
       <span className="text-[12px] font-bold text-slate-200 text-left leading-relaxed">{v}</span>
     </div>
@@ -96,10 +96,12 @@ export function Panel({ title, children, className = "", icon: Icon, collapsible
   );
 }
 
+// الحبر داخل الشارة أفتح من لون الصنف: اللون نفسه على مسحة من نفسه يعطي 4.49
+// على الأحمر، أي تحت الحدّ. الصنف يبقى معروفًا بمسحته وحلقته، لا بحبره.
 export function Badge({ children, color = "#f97316" }: { children: ReactNode; color?: string }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-extrabold"
-      style={{ color, background: `${color}1a`, boxShadow: `inset 0 0 0 1px ${color}40` }}>
+      style={{ color: `color-mix(in oklab, ${color} 72%, white)`, background: `${color}1a`, boxShadow: `inset 0 0 0 1px ${color}40` }}>
       {children}
     </span>
   );

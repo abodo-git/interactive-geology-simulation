@@ -36,7 +36,7 @@ export default function Glossary() {
       <div className="mx-auto max-w-4xl pb-10">
         <div className="sticky top-0 z-10 mb-4 space-y-3 rounded-2xl glass p-3">
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-slate-500" />
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 muted-ink" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن مصطلح... (مثال: ماغما، فالق، تسونامي)"
               className="w-full rounded-xl border border-white/10 bg-white/[0.05] py-2.5 pr-10 pl-3 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-wave/50" />
           </div>
@@ -49,7 +49,7 @@ export default function Glossary() {
             ))}
           </div>
         </div>
-        {list.length === 0 && <p className="py-16 text-center text-slate-500 font-bold">لا نتائج — جرّب كلمة أخرى</p>}
+        {list.length === 0 && <p className="py-16 text-center muted-ink font-bold">لا نتائج — جرّب كلمة أخرى</p>}
         <div className="grid gap-3 md:grid-cols-2">
           {list.map((t, i) => (
             <article key={t.t} className="anim-fade-up glass-soft card-hover rounded-2xl p-4 border border-white/[0.06]" style={{ animationDelay: `${Math.min(i * 40, 300)}ms` }}>

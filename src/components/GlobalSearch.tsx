@@ -80,19 +80,19 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
       <div className="mx-auto mt-[10vh] w-full max-w-xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b0e14] shadow-2xl"
         onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="بحث شامل">
         <div className="flex items-center gap-2 border-b border-white/[0.08] px-3">
-          <Search className="size-4 shrink-0 text-slate-500" />
+          <Search className="size-4 shrink-0 muted-ink" />
           <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
             placeholder="ابحث في جيولاب: قسم، مصطلح، أو كارثة…"
             className="w-full bg-transparent py-3.5 text-[14px] text-slate-100 outline-none placeholder:text-slate-500"
             aria-label="نص البحث" />
-          <button onClick={onClose} aria-label="إغلاق البحث" className="cursor-pointer rounded-md p-1 text-slate-500 hover:bg-white/10 hover:text-white">
+          <button onClick={onClose} aria-label="إغلاق البحث" className="cursor-pointer rounded-md p-1 muted-ink hover:bg-white/10 hover:text-white">
             <X className="size-4" />
           </button>
         </div>
 
         <div className="max-h-[52vh] overflow-y-auto p-1.5">
           {results.length === 0 && (
-            <p className="px-3 py-8 text-center text-[13px] font-bold text-slate-500">لا نتائج — جرّب كلمة أخرى</p>
+            <p className="px-3 py-8 text-center text-[13px] font-bold muted-ink">لا نتائج — جرّب كلمة أخرى</p>
           )}
           {results.map((h, i) => (
             <button key={`${h.kind}-${h.title}-${i}`} onClick={() => choose(h)} onMouseEnter={() => setActive(i)}
@@ -101,14 +101,14 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
                 style={{ color: KIND_COLOR[h.kind], background: `${KIND_COLOR[h.kind]}1f` }}>{h.kind}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-black text-slate-100">{h.title}</span>
-                <span className="mt-0.5 block truncate text-[11.5px] font-bold text-slate-500">{h.sub}</span>
+                <span className="mt-0.5 block truncate text-[11.5px] font-bold muted-ink">{h.sub}</span>
               </span>
-              {i === active && <CornerDownLeft className="mt-1 size-3.5 shrink-0 text-slate-500" />}
+              {i === active && <CornerDownLeft className="mt-1 size-3.5 shrink-0 muted-ink" />}
             </button>
           ))}
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/[0.08] px-3 py-2 text-[10.5px] font-bold text-slate-500">
+        <div className="flex items-center justify-between border-t border-white/[0.08] px-3 py-2 text-[10.5px] font-bold muted-ink">
           <span>↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق</span>
           <span dir="ltr" className="rounded bg-white/[0.07] px-1.5 py-0.5">Ctrl K</span>
         </div>

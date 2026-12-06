@@ -103,7 +103,7 @@ export default function Quiz() {
         <button key={c} onClick={() => start(c)}
           className={`rounded-lg border px-3 py-1.5 text-[12px] font-bold transition-all cursor-pointer ${cat === c ? "border-wave/50 bg-wave/15 text-sky-200" : "border-white/10 bg-white/[0.04] text-slate-400 hover:bg-white/[0.08]"}`}>
           {c}
-          {c !== "الكل" && <span className="ms-1 text-[13px] text-slate-500">{quiz.filter((q) => q.cat === c).length}</span>}
+          {c !== "الكل" && <span className="ms-1 text-[13px] muted-ink">{quiz.filter((q) => q.cat === c).length}</span>}
         </button>
       ))}
       <button onClick={() => start(cat)} className="ms-auto inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12px] font-bold text-slate-300 transition-colors hover:bg-white/[0.08] cursor-pointer">
@@ -201,7 +201,7 @@ export default function Quiz() {
                     state === "idle" ? "border-white/10 bg-white/[0.04] text-slate-200 hover:-translate-y-0.5 hover:border-magma/40 hover:bg-white/[0.09]"
                     : state === "right" ? "border-leaf/60 bg-leaf/10 text-emerald-200"
                     : state === "wrong" ? "border-magma2/60 bg-magma2/10 text-red-200"
-                    : "border-white/5 bg-white/[0.02] text-slate-500"}`}>
+                    : "border-white/5 bg-white/[0.02] muted-ink"}`}>
                   <span>{o}</span>
                   {state === "right" && <CheckCircle2 className="size-5 shrink-0 text-leaf" />}
                   {state === "wrong" && <XCircle className="size-5 shrink-0 text-magma2" />}

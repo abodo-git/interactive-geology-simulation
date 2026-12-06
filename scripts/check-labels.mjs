@@ -38,6 +38,10 @@ const PLANT = process.env.LABELS_PLANT === "1";
 const PLANT_OVERLAP = process.env.LABELS_OVERLAP_PLANT === "1";
 const PLANT_TAP = process.env.LABELS_TAP_PLANT === "1";
 const PLANT_LIMB = process.env.LABELS_LIMB_PLANT === "1";
+// Pacific label drawn deliberately at ~1.15 R: plate is visible, the radial lift crosses the
+// edge; dropping or pulling it was considered and rejected. Re-record the ceiling on purpose.
+const PLANT_REACH = process.env.LABELS_REACH_PLANT === "1";
+const LABEL_REACH_CEILING = PLANT_REACH ? 1.05 : 1.20;
 const PLANT_INK = process.env.LABELS_INK_PLANT === "1";
 const WIDE = [[1280, 800]];
 const NARROW = [[360, 780], [360, 640]];
@@ -162,6 +166,19 @@ for (const [w, h] of WIDE) {
         if (cut.length) fail(`${w}×${h}: ${cut.length} تسمية مقصوصة — ضلع من حدّ حبّتها بلا حبر: ${cut.map((l) => `«${l.name}»: ${Object.entries(l.edges).filter(([, v]) => v < ink.floor).map(([k, v]) => `${k} ${(v * 100).toFixed(0)}%`).join("، ")}`).join(" · ")}`);
         if (c.clear < ink.floor) fail(`${w}×${h}: الشاهد السليم قُرئ ${(c.clear * 100).toFixed(0)}% — الأداة لا ترى حبّة كاملة، فلا يصحّ حكمها على غيرها`);
         if (c.occluded >= 0.5) fail(`${w}×${h}: الشاهد المحجوب قُرئ ${(c.occluded * 100).toFixed(0)}% — الأداة لا ترى القصّ`);
+        let far0 = NaN;
+        // ratchet: farthest label centre from the disc centre, from the camera fit (fov 42), in disc radii
+        {
+          const hv = (21 * Math.PI) / 180, hh = Math.atan(Math.tan(hv) * (d.cw / d.ch));
+          const th = Math.min(0.86 * hv, 0.86 * hh);
+          const rad = (Math.tan(th) / Math.tan(hv)) * (d.ch / 2);
+          const far = Math.max(...d.labels.filter((l) => l.visible).map((l) => Math.hypot(l.x - d.cw / 2, l.y - d.ch / 2) / rad));
+          lines.push(`   ${w}×${h}: أبعد مركز تسمية عن مركز القرص ${far.toFixed(2)} نصف قطر (السقف ${LABEL_REACH_CEILING})`);
+          far0 = far;
+          if (!Number.isFinite(far)) fail(`${w}×${h}: لم يُقَس بُعد التسميات`);
+          else if (far > LABEL_REACH_CEILING) fail(`${w}×${h}: تسمية مركزها على ${far.toFixed(2)} نصف قطر والسقف ${LABEL_REACH_CEILING} — الرفع أو الكاميرا دفعا تسمية خارج الكوكب`);
+        }
+        if (PLANT_REACH && !(far0 > LABEL_REACH_CEILING)) fail(`${w}×${h}: الإثبات السالب — خفّضتُ السقف إلى ${LABEL_REACH_CEILING} ولم تُفشل البوّابة نفسها`);
         if (PLANT_INK && !cut.length) fail(`${w}×${h}: الإثبات السالب — محوتُ 40% من يسار كل حبّة ولم تُفشل البوّابة نفسها`);
       }
     }

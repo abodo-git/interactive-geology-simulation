@@ -327,6 +327,7 @@ for (const q of quiz) {
 }
 
 const baselineUrl = new URL("./collision-baseline.json", import.meta.url);
+const BASELINE_NOTE = "أعلام تعارض راجعها إنسان، ولكلٍّ سبب مكتوب في reasons بمفتاح بصمته. علم بلا سبب أو بصمة زائدة أو بترتيب غير قانوني تُفشل البناء. إزالة علم مسموحة.";
 let baselineKeys = new Set();
 // بصمة وحدها لا تقول شيئًا: «روجعت وصحيحة» و«روجعت ومرّت» تبدوان متطابقتين في
 // قائمة بصمات، فتصير القائمة أرشيفًا لما توقّفنا عن النظر إليه. لذلك كل علم في
@@ -339,9 +340,15 @@ try {
 } catch { baselineKeys = new Set(); baselineReasons = {}; }
 const keys = FLAGS.map(keyOf);
 if (process.env.WRITE_COLLISION_BASELINE === "1") {
-  fs.writeFileSync(baselineUrl, JSON.stringify({ note: "أعلام تعارض راجعها إنسان. إزالة علم مسموحة؛ أي علم جديد يُفشل البناء حتى يُضاف هنا بقرار.", keys }, null, 2) + "\n");
+  // الكتابة تحفظ أسباب ما بقي من البصمات: إعادة التوليد ليست إذنًا بمحو المراجعة.
+  const keepReasons = {};
+  for (const k of keys) if (String(baselineReasons[k] || "").trim()) keepReasons[k] = baselineReasons[k];
+  fs.writeFileSync(baselineUrl, JSON.stringify({ note: BASELINE_NOTE, keys, reasons: keepReasons }, null, 2) + "\n");
   console.log(`↻ كُتب ملف الأساس: ${keys.length} علماً`);
 } else {
+  // PRINT_COLLISION_KEYS=1 يطبع البصمات الحالية وحدها، لمقارنتها بملف الأساس
+  // حين يظهر علم لم يعد يقابل تعارضًا: الفرق يقول أي تعارض زال وأي بقي.
+  if (process.env.PRINT_COLLISION_KEYS === "1") console.log(keys.join("\n"));
   const fresh = FLAGS.filter((_, i) => !baselineKeys.has(keys[i]) || !String(baselineReasons[keys[i]] || "").trim());
   if (fresh.length) {
     for (const f of fresh) {
@@ -351,9 +358,21 @@ if (process.env.WRITE_COLLISION_BASELINE === "1") {
     }
   }
   if (FLAGS.length) console.log(`• تعارضات مراجَعة في ملف الأساس: ${FLAGS.length} — منها ${FLAGS.filter((_, i) => String(baselineReasons[keys[i]] || "").trim()).length} بسبب مكتوب (جديد أو بلا سبب: ${fresh.length})`);
+  // بصمة زائدة لها سببان فقط: تغيّر نص السؤال فتحرّكت البصمة، أو كُتبت بيد
+  // إنسان بشكل لا يطابق ما يحسبه keyOf. كلاهما يستحق أن يوقف البناء.
   const liveKeys = new Set(keys);
   const stale = [...baselineKeys].filter((k) => !liveKeys.has(k));
-  if (stale.length) console.log(`• بصمات في ملف الأساس لم تعد تقابل تعارضًا: ${stale.length} — تُترك حتى تُحذف يدويًا`);
+  for (const k of stale) warn(`بصمة في ملف الأساس لا تقابل تعارضًا حاليًا: ${k} — احذفها، واكتب سببًا للبصمة الجديدة إن كان النص قد تغيّر`);
+  // الصيغة القانونية: kind|phrase|الجانبان مرتّبان. بصمة بترتيب مقلوب لا تطابق
+  // شيئًا أبدًا، فتبدو مراجَعة وهي ليست كذلك.
+  const malformed = [...baselineKeys].filter((k) => {
+    const i = k.indexOf("|"); const j = k.indexOf("|", i + 1);
+    if (i < 0 || j < 0) return true;
+    const sides = k.slice(j + 1).split(" || ");
+    return sides.length !== 2 || sides.slice().sort().join(" || ") !== sides.join(" || ");
+  });
+  for (const k of malformed) warn(`بصمة في ملف الأساس ليست بصيغتها القانونية: ${k} — الجانبان يجب أن يكونا مرتّبين، وإلا فهي لا تقابل شيئًا`);
+  console.log(`• ملف الأساس: ${baselineKeys.size} بصمة، منها ${stale.length} زائدة و${malformed.length} غير قانونية (المطلوب صفر)`);
 }
 
 if (errors.length) {

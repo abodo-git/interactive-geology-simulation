@@ -19,7 +19,7 @@ export const earthLayersKey = "انقر على أي طبقة لاستكشاف خ
 
 export const earthLayers: EarthLayer[] = [
   {
-    id: "crust", name: "القشرة الأرضية", color: "#7d90a6", innerColor: "#46525f",
+    id: "crust", name: "القشرة الأرضية", color: "#b9bec2", innerColor: "#6b7075",
     rOuter: 10, rInner: 9.9451, depthKm: "0 – 35 كم", temp: "حتى 400°م", pressure: "حتى 1 غيغاباسكال",
     state: "صلبة", thickness: "5 – 70 كم",
     composition: "صخور سيليكاتية: غرانيت (قارية) وبازلت (محيطية)، غنية بالألمنيوم والسيليكا",

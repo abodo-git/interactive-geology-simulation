@@ -167,7 +167,7 @@ export default function CrossSection({
               <li key={b.layer.id} className="flex items-center gap-2 text-[11px] font-bold">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ background: b.layer.color }} />
                 <span className="text-slate-300">{b.layer.name}</span>
-                <span className="text-slate-500">— {b.layer.depthKm} · {b.layer.temp}</span>
+                <span className="text-slate-500" data-row-depth={`${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`}>— {Math.round(R_KM - b.rOuter)}–{Math.round(R_KM - b.rInner)} كم · {b.layer.temp}</span>
               </li>
             ))}
           </ul>

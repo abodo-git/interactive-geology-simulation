@@ -117,6 +117,20 @@ for (const t of ticks) {
   if (Math.abs(near.km - t.km) > 1) fail(`علامة ${t.km} كم لا يقابلها حدّ مرسوم — أقرب حدّ «${near.id}» عند ${near.km.toFixed(0)} كم`);
   else if (Math.abs(near.y - t.y) > 2) fail(`علامة ${t.km} كم عند y=${t.y.toFixed(1)} والحدّ المرسوم «${near.id}» عند y=${near.y.toFixed(1)} — ${(Math.abs(near.y - t.y) * (6371 / 185)).toFixed(0)} كم فرقًا`);
 }
+// المصدر الثالث: أرقام الأسطورة. الشريط والعلامة والرقم المكتوب بجانبه —
+// ثلاثة مصادر في مخطط واحد، والفحص كان يغطي اثنين.
+const rows = JSON.parse(await evaluate(`(() => JSON.stringify([...document.querySelectorAll('[data-row-depth]')].map((el) => ({ id: el.parentElement.textContent.trim().slice(0, 30), d: el.dataset.rowDepth }))))()`));
+if (rows.length !== 5) fail(`الأسطورة تعرض ${rows.length} صفًا لا 5`);
+for (const b of bands) {
+  const row = rows.find((r) => r.id.includes(names[b.id]));
+  if (!row) { fail(`لا صف في الأسطورة للطبقة «${b.id}»`); continue; }
+  const [lo, hi] = row.d.split("–").map(Number);
+  // الأسطورة تقول العمق الحقيقي؛ القشرة وحدها مرسومة أعرض، ورأس الصفحة يصرّح بذلك
+  const drawnLo = 6371 - b.tOuter, drawnHi = 6371 - b.tInner;
+  if (Math.abs(lo - drawnLo) > 1 || Math.abs(hi - drawnHi) > 1) fail(`صف «${names[b.id]}» يقول ${lo}–${hi} كم والمرسوم ${drawnLo.toFixed(0)}–${drawnHi.toFixed(0)} كم`);
+}
+ok(`الأسطورة والرسم يتفقان على حدود كل شريط (${rows.length} صفوف)`);
+
 ok(`علامات المقياس تقع على الحدود المرسومة نفسها (${ticks.length} علامات، بفارق ≤ 2 بكسل)`);
 
 

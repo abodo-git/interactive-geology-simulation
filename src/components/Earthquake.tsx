@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Activity, Zap, RotateCcw, MoveHorizontal, ArrowDownUp, ChevronsUp, FileWarning, Gauge, Clock, ArrowDown } from "lucide-react";
+import { Activity, Zap, RotateCcw, ArrowRightLeft, ArrowUp, FileWarning, Gauge, Clock, ArrowDown } from "lucide-react";
 import { simState, type FaultType } from "../store";
 import { hasWebGL } from "../utils/webgl";
 import { setRumble, stopRumble, crash } from "../audio";
@@ -910,13 +910,13 @@ export default function Earthquake() {
                 <p className="mb-1.5 text-[15px] font-bold text-slate-300">نوع الفالق</p>
                 <Seg<FaultType> value={fault} onChange={setFault}
                   options={[
-                    { v: "strike", label: "انزلاقي", icon: MoveHorizontal },
-                    { v: "normal", label: "عادي", icon: ArrowDownUp },
-                    { v: "reverse", label: "معكوس", icon: ChevronsUp },
+                    { v: "strike", label: "انزلاقي", icon: ArrowRightLeft },
+                    { v: "normal", label: "عادي", icon: ArrowDown },
+                    { v: "reverse", label: "معكوس", icon: ArrowUp },
                   ]} />
                 <p className="mt-1.5 text-[15px] leading-relaxed text-slate-500">{FAULT_INFO[fault].desc}</p>
               </div>
-              <SliderRow label="مقياس ريختر (العزم Mw)" value={mag} display={`${mag.toFixed(1)} Mw`} min={1} max={9.5} step={0.1}
+              <SliderRow label="مقياس ريختر (العزم)" value={mag} display={`${mag.toFixed(1)} Mw`} min={1} max={9.5} step={0.1}
                 onChange={setMag} tone="gold" hint="لوغاريتمي: كل درجة = 32 ضعف الطاقة" />
               <SliderRow label="عمق البؤرة (كم)" value={depth} display={`${depth} كم — ${depthLabel}`} min={5} max={700} step={5}
                 onChange={setDepth} tone="cool"

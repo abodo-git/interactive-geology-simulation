@@ -93,11 +93,37 @@ if (crust) {
   const drawn = crust.outer - crust.inner, real = crust.tOuter - crust.tInner;
   const factor = drawn / real;
   if (factor < 2) fail(`القشرة غير مكبَّرة فعليًا: ${drawn.toFixed(1)} كم مرسومة مقابل ${real} كم`);
-  const pageTxt = await evaluate(`document.body.innerText.replace(/\\s+/g, " ")`);
-  const m = pageTxt.match(/القشرة مرسومة ([0-9.]+)×/);
-  if (!m) fail("الصفحة لا تطبع معامل تضخيم القشرة");
-  else if (Math.abs(Number(m[1]) - factor) > 0.15) fail(`المعامل المطبوع ${m[1]}× والمرسوم ${factor.toFixed(1)}×`);
-  else ok(`المقياس: كل شريط عند حدوده الحقيقية، والقشرة وحدها مكبَّرة ${factor.toFixed(1)}× (مطبوع ${m[1]}×)`);
+  // النصّ يُقرأ من العنصر نفسه: <text> داخل SVG لا يدخل innerText، وفحص
+  // يعتمد على innerText كان سيمرّ على فراغ في التخطيط الكامل.
+  const noteTxt = (await evaluate(`(document.querySelector('[data-crust-note]')?.textContent || "").replace(/\\s+/g, " ").trim()`)) || "";
+  const m = noteTxt.match(/القشرة ([0-9]+) كم، مرسومة ([0-9.]+) أضعافها/);
+  if (!m) fail(`لا سطر عند شريط القشرة يطبع سماكتها الحقيقية ومعاملها — المقروء: «${noteTxt}»`);
+  else if (Math.abs(Number(m[1]) - real) > 0.6) fail(`السطر يطبع ${m[1]} كم سماكة حقيقية والجدول ${real} كم`);
+  else if (Math.abs(Number(m[2]) - factor) > 0.15) fail(`المعامل المطبوع ${m[2]} والمرسوم ${factor.toFixed(1)}`);
+  else ok(`المقياس: كل شريط عند حدوده الحقيقية، والقشرة وحدها مكبَّرة ${factor.toFixed(1)} أضعافها (مطبوع عند شريطها: ${m[1]} كم، ${m[2]} أضعافها)`);
+}
+
+// ── 6) شريط المقياس: طوله مشتقّ من نصف القطر المرسوم، لا رقم مكتوب ──────────
+// القياسان مستقلّان: طول الشريط من مستطيله، ونصف القطر من مستطيل أكبر دائرة.
+// لو كُتب الطول بالبكسل يدويًا لاختلف الاثنان عند أول تغيير لحجم القرص.
+const sb = JSON.parse(await evaluate(`(() => {
+  const sec = document.querySelector('section[aria-labelledby="xs-title"]');
+  const svg = sec ? sec.querySelector('svg') : null;
+  const g = svg ? svg.querySelector('[data-scale-bar]') : null;
+  const line = g ? g.querySelector('line') : null;
+  const circles = svg ? [...svg.querySelectorAll('circle')].map((c) => c.getBoundingClientRect()) : [];
+  const outer = circles.reduce((a, b) => (b.width > a.width ? b : a), { width: 0 });
+  const label = g && g.querySelector('text') ? g.querySelector('text').textContent : "";
+  return JSON.stringify({ found: !!line, km: Number(g ? g.dataset.scaleBar : 0), barPx: line ? line.getBoundingClientRect().width : 0, radiusPx: outer.width / 2, label: label });
+})()`));
+if (!sb.found) fail("لا شريط مقياس داخل المقطع");
+else if (!sb.km) fail("شريط المقياس بلا قيمة بالكيلومترات");
+else {
+  const want = sb.radiusPx * (sb.km / 6371);
+  const delta = Math.abs(sb.barPx - want);
+  if (delta > 0.5) fail(`شريط ${sb.km} كم طوله ${sb.barPx.toFixed(2)} بكسل، والصحيح على نصف قطر ${sb.radiusPx.toFixed(1)} بكسل هو ${want.toFixed(2)} (فرق ${delta.toFixed(2)}) — الشريط لا يطابق القرص`);
+  else if (!sb.label.includes(String(sb.km))) fail(`شريط المقياس لا يطبع قيمته: «${sb.label}»`);
+  else ok(`شريط المقياس: ${sb.km} كم = ${sb.barPx.toFixed(1)} بكسل على نصف قطر ${sb.radiusPx.toFixed(0)} بكسل (المتوقّع ${want.toFixed(1)}، الفرق ${delta.toFixed(2)})`);
 }
 
 // الهندسة المرسومة نفسها: r + نصف السماكة = نصف القطر الخارجي على الشاشة

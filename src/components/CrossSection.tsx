@@ -13,6 +13,10 @@ const R_PX = 185;
 const CX = 646;
 const CY = 235;
 const PX = R_PX / R_KM;
+// شريط المقياس: طوله مشتقّ من نصف القطر المرسوم، لا رقم بالبكسل. القرص يكبر
+// ويصغر مع الإطار، وشريط مكتوب يدويًا يصير كاذبًا في أول تصغير.
+const SCALE_BAR_KM = 1000;
+const SCALE_BAR_UNITS = R_PX * (SCALE_BAR_KM / R_KM);
 const LEGEND_RIGHT = 350;
 const LEGEND_Y = 146;
 // نقطة على حافة القشرة عند 150°: أعلى يسار القرص، حيث يخرج الخط الدالّ
@@ -125,18 +129,39 @@ export default function CrossSection({
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="xs-title" className="font-display text-sm font-black text-white">مقطع الأرض بمقياسه الحقيقي</h2>
         <p className="text-[11px] font-bold text-slate-400">
-          نصف القطر 6371 كم · القشرة مرسومة {crustFactor.toFixed(1)}× سماكتها الحقيقية ({crust?.rOuter ? (crust.rOuter - crust.rInner).toFixed(0) : 35} كم ← {(crust ? crust.drawOuter - crust.drawInner : 35).toFixed(0)} كم على المقياس)
+          مقطع كامل من السطح إلى المركز، والخمس طبقات بحدودها الحقيقية في العمق. القشرة وحدها مرسومة أعرض من الحقيقة كي تُرى، ورقمها عند شريطها.
           {Math.abs(interior.cmbDepth - 2891) > 10 || Math.abs(interior.icbDepth - 5150) > 10
-            ? ` · وحدّا اللب كما ضبطتهما في المختبر: ${interior.cmbDepth} و${interior.icbDepth} كم — لا القيم المرجعية`
-            : " · حدّا اللب عند القيم المرجعية (2891 و5150 كم)"}
+            ? ` · وحدّا اللب كما ضبطتهما في المختبر: ${interior.cmbDepth} و${interior.icbDepth} كم`
+            : ""}
         </p>
       </div>
 
-      <svg viewBox={compact ? `${CX - 212} ${CY - 212} 424 424` : "0 0 1150 470"} className={compact ? "mx-auto w-full" : "w-full"} style={compact ? { maxWidth: "min(100%, 48vh, 480px)" } : undefined} role="group" aria-label="مقطع نصفي لطبقات الأرض — خمس طبقات، كل واحدة قابلة للاختيار بلوحة المفاتيح">
+      <svg viewBox={compact ? `${CX - 212} ${CY - 212} 424 480` : "0 0 1150 470"} className={compact ? "mx-auto w-full" : "w-full"} style={compact ? { maxWidth: "min(100%, 48vh, 480px)" } : undefined} role="group" aria-label="مقطع نصفي لطبقات الأرض — خمس طبقات، كل واحدة قابلة للاختيار بلوحة المفاتيح">
         {/* خلفية القرص: يملأ الفراغ بين الأشرطة فيبقى القرص قرصًا لا حلقات */}
         <circle cx={CX} cy={CY} r={R_PX} fill="#0b0a09" />
         {[...bands].reverse().map(ring)}
         <circle cx={CX} cy={CY} r={R_PX} fill="none" stroke="#ffffff" strokeOpacity={0.18} strokeWidth={1} />
+
+        {/* شريط المقياس: ألف كيلومتر بالطول الذي يستحقّه على هذا القرص */}
+        <g data-scale-bar={SCALE_BAR_KM} data-scale-units={SCALE_BAR_UNITS.toFixed(2)}>
+          <line x1={CX - SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 40 : 24)} x2={CX + SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 40 : 24)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
+          <line x1={CX - SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 36 : 20)} x2={CX - SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 44 : 28)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
+          <line x1={CX + SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 36 : 20)} x2={CX + SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 44 : 28)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
+          <text x={CX + SCALE_BAR_UNITS / 2 + 10} y={CY + R_PX + (compact ? 43.6 : 27.6)} textAnchor="start" direction="ltr" className="fill-slate-300 text-[10.5px] font-bold" style={{ fontVariantNumeric: "tabular-nums" }}>{SCALE_BAR_KM} كم</text>
+        </g>
+
+        {/* القشرة: سماكتها الحقيقية عند شريطها نفسه. التضخيم يخصّها وحدها،
+            فنقول الرقم عندها لا في سطر بعيد. على الشاشة الضيّقة لا يبقى لها
+            موضع خارج القرص، فتُكتب تحت شريط المقياس بدلًا من خط دالّ. */}
+        {compact ? null : (
+          <g aria-hidden="true">
+            <line x1={CX - R_PX * Math.cos(Math.PI / 4)} y1={CY + R_PX * Math.sin(Math.PI / 4)} x2={CX - R_PX * Math.cos(Math.PI / 4) - 34} y2={CY + R_PX * Math.sin(Math.PI / 4) + 26} stroke="#ffffff" strokeOpacity={0.3} strokeWidth={1} />
+            <circle cx={CX - R_PX * Math.cos(Math.PI / 4)} cy={CY + R_PX * Math.sin(Math.PI / 4)} r={2.2} fill="#ffffff" fillOpacity={0.5} />
+            <text data-crust-note={true} x={CX - R_PX * Math.cos(Math.PI / 4) - 40} y={CY + R_PX * Math.sin(Math.PI / 4) + 29} textAnchor="start" direction="rtl" className="fill-slate-300 text-[10.5px] font-bold">
+              القشرة {(crust ? crust.rOuter - crust.rInner : 35).toFixed(0)} كم، مرسومة {crustFactor.toFixed(1)} أضعافها
+            </text>
+          </g>
+        )}
 
         {/* مقياس العمق: نصف قطر رأسي خارج القرص، بعلامات عند الحدود الحقيقية */}
         <g aria-hidden="true" className={compact ? "hidden" : ""}>
@@ -183,12 +208,15 @@ export default function CrossSection({
       {compact && (
         <ul className="mx-auto mt-1 w-full max-w-[420px] space-y-1">
           {bands.map((b) => (
-            <li key={b.layer.id} className="flex items-center gap-2 text-[12px] font-bold">
+            <li key={b.layer.id} className="flex flex-wrap items-center gap-2 text-[12px] font-bold">
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: b.layer.color }} />
               <span className="text-slate-200">{b.layer.name}</span>
               <span data-row-depth={`${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`} className="text-slate-400">
                 <span dir="ltr">{Math.round(R_KM - b.rOuter)}–{Math.round(R_KM - b.rInner)}</span> كم
               </span>
+              {b.layer.id === "crust" && (
+                <span data-crust-note={true} className="text-slate-500">· مرسومة {crustFactor.toFixed(1)} أضعافها</span>
+              )}
             </li>
           ))}
         </ul>

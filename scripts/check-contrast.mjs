@@ -27,10 +27,51 @@ const FLOOR_LARGE = 3.0;  // نصّ كبير: 24px، أو 18.66px وأسود
 const MIN_RUNS = 5;       // مسار ينتج أقل من هذا لم يُقس، فلا يُعدّ ناجحًا
 const DSF = 2;
 
-const ALL = ["layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "glossary", "history", "safety"];
+const ALL = ["layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
+// الحالات داخل الصفحة تُفتح بالنقر لا بالمسار. صفحة الاختبار أكثر صفحة نصًّا
+// وأقلّها هامشًا، وحالتاها قيسَتا مرة بسكربت عابر ثم رُفع حبر الشريط ولم يُعَد
+// قياسهما — فدخلتا البوّابة كي لا تعودا خارجها.
+const STATES = {
+  answered: async () => {
+    const r = await evaluate(`(() => { const b = document.querySelector('button.text-right[aria-label]'); if (!b) return 'no-option'; b.click(); return 'clicked'; })()`);
+    return r === "clicked" ? null : "لم يُوجد زر إجابة في صفحة الاختبار";
+  },
+  review: async () => {
+    const r = await evaluate(`(async () => {
+      const nap = (ms) => new Promise((res) => setTimeout(res, ms));
+      // "الكل" ثمانية وثمانون سؤالًا، فالمشي إليها بالكامل يستغرق دقيقة في كل
+      // تشغيل. نبدأ بأصغر قسم (ثمانية أسئلة) فنصل إلى صفحة النتيجة في ثوانٍ.
+      const chips = [...document.querySelectorAll('button')]
+        .map((b) => ({ b, m: (b.textContent || '').trim().match(/^(\\D+?)(\\d+)$/) }))
+        .filter((x) => x.m)
+        .map((x) => ({ b: x.b, n: Number(x.m[2]) }))
+        .sort((a, b) => a.n - b.n);
+      if (!chips.length) return 'no-chip';
+      chips[0].b.click(); await nap(320);
+      for (let i = 0; i < 14; i++) {
+        const opt = document.querySelector('button.text-right[aria-label]');
+        if (!opt) break;
+        opt.click(); await nap(140);
+        const next = [...document.querySelectorAll('button')].find((b) => /السؤال التالي|عرض النتيجة/.test(b.textContent || ''));
+        if (!next) break;
+        next.click(); await nap(170);
+        if (document.body.innerText.includes('النتيجة النهائية')) break;
+      }
+      return document.body.innerText.includes('النتيجة النهائية') ? 'ok' : 'not-done';
+    })()`);
+    return r === "ok" ? null : `لم تُبلغ حالة المراجعة (${r})`;
+  },
+};
 // المقاسات: الهاتف يقيس كل المسارات، والعريض يقيس المسارات التي تُرسم بطاقاتها
 // فوق المشهد — وهي الحالة التي لا تُثبتها الحسابات على الألوان المعلنة.
 const WIDE_ROUTES = ["layers", "volcano", "quake", "plates", "waves", "rock"];
+// تخطّي عنصر لا يعني قياسه. تُطبع أعداد المتخطّى في كل مسار، وتُرفض القفزة فوق
+// ما سُجّل صراحةً — وإلا صارت التخطيات الخفية نجاحًا صامتًا.
+// قيس كل مسار عند العرضين في 2026-12-06: صفر نصّ مغطّى في كلّها. فأي تغطية
+// الآن تخطٍّ جديد، والبوّابة ترفضها حتى تُسجَّل صراحةً.
+const SKIP_BASELINE = Object.fromEntries(
+  [...ALL, ...WIDE_ROUTES].flatMap((r) => [`${r}@360x780`, `${r}@1440x900`]).map((k) => [k, 0]),
+);
 const args = process.argv.slice(2);
 const WIDE = args[0] === "--wide";
 const VIEW = WIDE ? { w: 1440, h: 900, mobile: false, label: "1440x900" } : { w: 360, h: 780, mobile: true, label: "360x780" };
@@ -105,6 +146,7 @@ const collect = `(() => {
     });
   };
   const out = [];
+  const skip = { clipped: 0, covered: 0, clippedTexts: [], coveredTexts: [] };
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n;
   while ((n = w.nextNode())) {
@@ -124,12 +166,12 @@ const collect = `(() => {
     if (!rs.length) continue;
     const r = rs[0];
     if (r.top < 2 || r.left < 2 || r.bottom > innerHeight - 2 || r.right > innerWidth - 2) continue;
-    if (clipped(el, r)) continue;
-    if (covered(el, r)) continue;
+    if (clipped(el, r)) { skip.clipped++; if (skip.clippedTexts.length < 6) skip.clippedTexts.push(t.slice(0, 22)); continue; }
+    if (covered(el, r)) { skip.covered++; if (skip.coveredTexts.length < 6) skip.coveredTexts.push(t.slice(0, 22)); continue; }
     const cs = getComputedStyle(el);
     out.push({ t: t.slice(0, 26), x: Math.round(r.x), y: Math.round(r.y), w: Math.ceil(r.width), h: Math.ceil(r.height), color: cs.color, fs: parseFloat(cs.fontSize) || 0, fw: parseInt(cs.fontWeight, 10) || 400 });
   }
-  return JSON.stringify(out);
+  return JSON.stringify({ items: out, skip });
 })()`;
 
 const failures = [];
@@ -137,21 +179,35 @@ const lines = [];
 
 await send("Emulation.setDeviceMetricsOverride", { width: VIEW.w, height: VIEW.h, deviceScaleFactor: DSF, mobile: VIEW.mobile });
 for (const route of ROUTES) {
-  await send("Page.navigate", { url: BASE + `?contrast=${route}#/${route}` });
+  const [pageId, stateName] = route.split("@");
+  await send("Page.navigate", { url: BASE + `?contrast=${route}#/${pageId}` });
   await sleep(3600);
+  if (stateName) {
+    const problem = await STATES[stateName]();
+    if (problem) { failures.push(`${route}: ${problem} — الحالة لم تُفتح فلم تُقس`); continue; }
+    await sleep(1400);
+  }
   let rects = null, shotData = null, stable = false;
   for (let attempt = 0; attempt < 3 && !stable; attempt++) {
     const a = await evaluate(collect);
     const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
     const b = await evaluate(collect);
     if (a === b && shot.result?.data) { rects = a; shotData = shot.result.data; stable = true; }
-    else await sleep(600);
+    else await sleep(700);
   }
   if (!stable) { failures.push(`${route}: تغيّر التخطيط بين قراءة الصناديق واللقطة — لم يُقس`); continue; }
-  const png = `/tmp/contrast-${route}-${VIEW.label}-${process.pid}.png`;
+  const parsed = JSON.parse(rects);
+  const sk = parsed.skip;
+  const key = `${route}@${VIEW.label}`;
+  const base = SKIP_BASELINE[key];
+  if (base === undefined) failures.push(`${route}: لا خطّ أساس لعدد المتخطّى عند ${VIEW.label} — المقيس الآن ${sk.covered} مغطّى و${sk.clipped} مقصوص؛ سجّله صراحةً قبل أن يُعدّ مقيسًا`);
+  else if (sk.covered > base) failures.push(`${route}: تخطّى ${sk.covered} نصًّا مغطّى والخطّ ${base} — قفزة في التخطّي: «${sk.coveredTexts.join("، ")}»`);
+  lines.push(`⤬ ${route}: تخطّى ${sk.covered} مغطّى و${sk.clipped} مقصوص${base === undefined ? " (بلا خطّ أساس)" : ` (الخطّ ${base})`}${sk.coveredTexts.length ? ` — منها «${sk.coveredTexts.slice(0, 3).join("، ")}»` : ""}`);
+  const slug = route.replace("@", "-");
+  const png = `/tmp/contrast-${slug}-${VIEW.label}-${process.pid}.png`;
   writeFileSync(png, Buffer.from(shotData, "base64"));
-  const meta = `/tmp/contrast-${route}-${VIEW.label}-${process.pid}.json`;
-  writeFileSync(meta, rects);
+  const meta = `/tmp/contrast-${slug}-${VIEW.label}-${process.pid}.json`;
+  writeFileSync(meta, JSON.stringify(parsed.items));
 
   const out = execFileSync("python3", [new URL("./contrast-ink.py", import.meta.url).pathname, png, meta, String(DSF), String(FLOOR), String(FLOOR_LARGE)], { encoding: "utf8" });
   const res = JSON.parse(out);

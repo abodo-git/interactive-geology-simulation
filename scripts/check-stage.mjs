@@ -336,7 +336,7 @@ const textSweep = async (w, h) => {
     const PROSE = 14.5;      // متن: فقرة طويلة تُقرأ لا تُمسح
     const hiddenAncestor = (el) => { let e = el; while (e && e !== document.body) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return true; e = e.parentElement; } return false; };
     const reasonFor = (el) => { let e = el; while (e && e !== document.body) { const r = e.getAttribute ? e.getAttribute('data-small-ok') : null; if (r) return r; e = e.parentElement; } return null; };
-    const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const bad = []; const allowed = new Set(); let n;
     while ((n = walker.nextNode())) {
       const t = n.textContent.trim(); if (!t) continue;

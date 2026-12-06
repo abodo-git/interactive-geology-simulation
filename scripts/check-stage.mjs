@@ -354,6 +354,50 @@ for (const [sw, sh] of [[360, 780], [1120, 900], [1440, 900]]) {
   else ok(`مسح النصّ على ${sw}: لا وسم تحت 11 بكسل ولا متن تحت 14.5، و${r.allowed.length} استثناء موثّق`);
 }
 
+// ── 10) النصّ لا يُغطّى بعنصر عائم ──────────────────────────────────────────
+// النصّ لا يصير غير مقروء بالصغر وحده: زرّ عائم فوق سطر يخفيه كما يخفيه حجم 6
+// بكسل. تُستثنى الأشرطة (سفلية أو لاصقة) لأن المحتوى يمرّ تحتها بطبيعته؛
+// ويُعاد القياس بعد تمرير النصّ إلى وسط الشاشة، فإن بقي مغطًّى فهو مغطًّى.
+const ROUTES = ["#/layers", "#/volcano", "#/quake", "#/plates", "#/waves", "#/rock", "#/time", "#/quiz", "#/glossary", "#/history", "#/safety"];
+await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
+let covered = 0;
+for (const route of ROUTES) {
+  await send("Page.navigate", { url: BASE + route });
+  await sleep(1800);
+  const r = JSON.parse(await evaluate(`(() => {
+    const floats = [...document.querySelectorAll('body *')].filter((el) => {
+      const cs = getComputedStyle(el);
+      if (cs.position !== 'fixed') return false;
+      const b = el.getBoundingClientRect();
+      if (b.width < 20 || b.height < 20) return false;
+      return !(b.width > innerWidth * 0.6 || b.height > innerHeight * 0.25);
+    });
+    const overlaps = (rect) => floats.some((f) => {
+      const b = f.getBoundingClientRect();
+      return Math.min(rect.right, b.right) - Math.max(rect.left, b.left) > 2 && Math.min(rect.bottom, b.bottom) - Math.max(rect.top, b.top) > 2;
+    });
+    const hits = [];
+    const walker = document.createTreeWalker(document.querySelector('main') || document.body, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      const t = n.textContent.trim(); if (!t) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n);
+      const rects = [...rg.getClientRects()].filter((x) => x.width > 2 && x.height > 2);
+      if (!rects.length || !rects.some(overlaps)) continue;
+      const host = n.parentElement;
+      if (host) host.scrollIntoView({ block: 'center' });
+      const after = [...document.createRange().getClientRects()];
+      const rg2 = document.createRange(); rg2.selectNodeContents(n);
+      const still = [...rg2.getClientRects()].filter((x) => x.width > 2 && x.height > 2).some(overlaps);
+      if (still) hits.push({ t: t.slice(0, 22), cls: (floats[0].className || '').toString().slice(0, 20) });
+      void after;
+    }
+    return JSON.stringify({ floats: floats.length, hits: hits.slice(0, 4), count: hits.length });
+  })()`));
+  if (r.count) { covered += r.count; fail(`على ${route}: ${r.count} نصًّا يبقى مغطًّى بعنصر عائم بعد تمريره إلى الوسط — ${r.hits.map((h) => `«${h.t}»`).join("، ")}`); }
+}
+if (!covered) ok(`لا نصّ يبقى مغطًّى بعنصر عائم على ${ROUTES.length} مسارًا عند 360 (تُستثنى الأشرطة اللاصقة والسفلية)`);
+
 // ── الخلاصة: كل ما فُحص، وكل ما أخفق ───────────────────────────────────────
 console.log(`\nفُحص ${checks.length + failures.length} شرطًا: ${checks.length} نجح، ${failures.length} أخفق.`);
 if (failures.length) {

@@ -15,9 +15,10 @@ import { join, relative } from "node:path";
 const SRC = "src";
 const COPY = "src/data/copy.ts";
 const EXEMPT = new Map([["src/utils/ar.ts", "جدول صيغ العدد: «كوارث» صيغة جمع لا اسم قسم"]]);
-// استثناء مُقيَّد بكلمات بعينها: عنوان صفحة ومصطلح علمي قد يتفق حرفهما وهما
-// شيئان مختلفان. موسوعة المحتوى تسمّي مصطلحات، فلا تُقيَّد بعناوين الأقسام.
-const SCOPED = new Map([["src/data/content.ts", { words: ["طبقات الأرض", "محاكي الزلازل", "دورة الصخور"], why: "مصطلحات موسوعة، لا عناوين أقسام" }]]);
+// استثناء مُقيَّد بكلمة بعينها: عنوان صفحة ومصطلح علمي قد يتفق حرفهما وهما
+// شيئان مختلفان. «دورة الصخور» في content.ts مصطلحُ موسوعة، لا عنوان صفحة.
+// والاستثناء الذي لم يعد يقابل شيئًا خطأ: يُمحى ولا يبقى يطبع صفرًا للأبد.
+const SCOPED = new Map([["src/data/content.ts", { words: ["دورة الصخور"], why: "مصطلحات موسوعة، لا عناوين أقسام" }]]);
 
 // ماسح بسيط: يجمع النصوص الحرفية خارج التعليقات، لأن تعليقًا يذكر كلمة ليس
 // كتابةً لها في الواجهة.
@@ -68,9 +69,13 @@ for (const f of files) {
   if (EXEMPT.has(rel)) {
     const hits = ls.filter((l) => vocabSet.has(l.text));
     exemptHits += hits.length;
+    if (!hits.length) errors.push(`${rel}: استثناء لا يقابل شيئًا — لا كلمة مفردات في هذا الملف، فاحذفه من EXEMPT`);
     continue;
   }
   const skip = SCOPED.get(rel);
+  if (skip) for (const w of skip.words) {
+    if (!ls.some((l) => l.text === w)) errors.push(`${rel}: استثناء لا يقابل شيئًا — «${w}» لم تعد مكتوبة هنا، فاحذفها من SCOPED`);
+  }
   for (const l of ls) if (vocabSet.has(l.text) && !(skip && skip.words.includes(l.text))) errors.push(`${rel}:${l.line}: «${l.text}» مكتوبة بيدها — استوردها من ${COPY}`);
 }
 

@@ -96,7 +96,28 @@ const measure = () => {
     return { geometry, bad: bad, badCount: bad.length, allowed: [...allowed] };
 
 };
-const routes = process.env.ROUTES ? process.env.ROUTES.split(",") : ["layers","volcano","quake","plates","waves","rock","time","quiz","glossary","history","safety"];
+// الشريحة: 118 ثانية مقابل سقف 120. شريحتان بحدّين مكتوبين، والاتحاد يُشترط
+// أن يساوي القائمة كلها بلا تكرار — وإلا صار التقسيم إسقاطًا صامتًا لمسار.
+const ROUTES_ALL = ["layers","volcano","quake","plates","waves","rock","time","quiz","glossary","history","safety"];
+const SHARDS = [
+  ["layers","volcano","quake","plates","waves","rock"],
+  ["time","quiz","glossary","history","safety"],
+];
+{
+  const flat = SHARDS.flat();
+  if (new Set(flat).size !== flat.length || flat.length !== ROUTES_ALL.length || !ROUTES_ALL.every((r) => flat.includes(r))) {
+    console.error("text-layout shards do not cover the route list exactly once");
+    process.exit(1);
+  }
+}
+const shardAt = process.argv.indexOf("--shard");
+const SHARD = shardAt >= 0 ? Number(process.argv[shardAt + 1]) : 0;
+if (shardAt >= 0 && !(SHARD >= 1 && SHARD <= SHARDS.length)) {
+  console.error(`--shard takes 1..${SHARDS.length}`);
+  process.exit(1);
+}
+const routes = process.env.ROUTES ? process.env.ROUTES.split(",") : (SHARD ? SHARDS[SHARD - 1] : ROUTES_ALL);
+if (SHARD) console.error(`SHARD ${SHARD}/${SHARDS.length} — ${routes.join(",")}`);
 const firstPaintScript = `(() => {
   const measure = ${measure.toString()};
   ${process.env.NEGATIVE === '1' ? `const style=document.createElement('style'); style.textContent='[data-node-label] { transform: translate(120px,120px) !important; font-size:5px !important } [data-node-label] * { font-size:5px !important }'; document.addEventListener('DOMContentLoaded',()=>document.head.append(style));` : ''}

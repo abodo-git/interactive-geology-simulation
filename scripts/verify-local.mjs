@@ -35,7 +35,9 @@ const expand = (name, seen = []) => {
 
 const label = (j) => {
   const f = j.cmd.match(/scripts\/([\w.-]+)\.mjs/);
-  return f ? f[1] : j.owner;
+  const shard = j.cmd.match(/--shard (\d)/);
+  const base = f ? f[1] : j.owner;
+  return shard ? `${base} [${shard[1]}]` : base;
 };
 
 const run = (j, cap = CAP) => new Promise((res) => {

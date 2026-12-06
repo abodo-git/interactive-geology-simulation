@@ -128,6 +128,23 @@ const STATES = {
 // المقاسات: الهاتف يقيس كل المسارات، والعريض يقيس المسارات التي تُرسم بطاقاتها
 // فوق المشهد — وهي الحالة التي لا تُثبتها الحسابات على الألوان المعلنة.
 const WIDE_ROUTES = ["home", "home@search", "layers", "volcano", "quake", "plates", "waves", "rock"];
+// الشريحة: العريض صار 118 ثانية، وسقف الأمر الواحد 120 — فتشغيله كاملًا صار
+// يفشل بلا تقرير. شريحتان بحدّين مكتوبين، والاتحاد يُشترط أن يساوي القائمة كلها
+// بلا تكرار. الشريحة ليست تقليل قياس: كل مسار يُقاس، لكن على دفعتين.
+const WIDE_SHARDS = [
+  ["home", "home@search", "layers", "volcano"],
+  ["quake", "plates", "waves", "rock"],
+];
+{
+  const flat = WIDE_SHARDS.flat();
+  const covered = WIDE_ROUTES.every((r) => flat.includes(r));
+  const noDup = new Set(flat).size === flat.length;
+  if (!covered || !noDup || flat.length !== WIDE_ROUTES.length) {
+    console.error("wide shards do not cover the route list exactly once");
+    console.error(`  shards: ${JSON.stringify(WIDE_SHARDS)} | routes: ${JSON.stringify(WIDE_ROUTES)}`);
+    process.exit(1);
+  }
+}
 // تخطّي عنصر لا يعني قياسه. تُطبع أعداد المتخطّى في كل مسار، وتُرفض القفزة فوق
 // ما سُجّل صراحةً — وإلا صارت التخطيات الخفية نجاحًا صامتًا.
 // قيس كل مسار عند العرضين في 2026-12-06: صفر نصّ مغطّى في كلّها. فأي تغطية
@@ -169,10 +186,17 @@ const CLIP_BASELINE = {
   "plates@1440x900": 1, "waves@1440x900": 2, "rock@1440x900": 2,
 };
 const args = process.argv.slice(2);
-const WIDE = args[0] === "--wide";
+const WIDE = args.includes("--wide");
+const shardAt = args.indexOf("--shard");
+const SHARD = shardAt >= 0 ? Number(args[shardAt + 1]) : 0;
+if (shardAt >= 0 && !(SHARD >= 1 && SHARD <= WIDE_SHARDS.length)) {
+  console.error(`--shard takes 1..${WIDE_SHARDS.length}, got ${args[shardAt + 1]}`);
+  process.exit(1);
+}
 const VIEW = WIDE ? { w: 1440, h: 900, mobile: false, label: "1440x900" } : { w: 360, h: 780, mobile: true, label: "360x780" };
-const pick = (WIDE ? args.slice(1) : args);
-const ROUTES = pick.length ? pick : (WIDE ? WIDE_ROUTES : ALL);
+const pick = args.filter((a, i) => !a.startsWith("--") && !(shardAt >= 0 && i === shardAt + 1));
+const ROUTES = pick.length ? pick : (WIDE ? (SHARD ? WIDE_SHARDS[SHARD - 1] : WIDE_ROUTES) : ALL);
+if (SHARD) console.log(`SHARD ${SHARD}/${WIDE_SHARDS.length} — ${ROUTES.join(", ")}`);
 
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 process.on("exit", () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } });
@@ -319,6 +343,10 @@ const lines = [];
 await send("Emulation.setDeviceMetricsOverride", { width: VIEW.w, height: VIEW.h, deviceScaleFactor: DSF, mobile: VIEW.mobile });
 for (const route of ROUTES) {
  try {
+  // نبات: استثناء داخل كتلة مسار واحد. البوّابة كانت تُسقط نفسها بلا تقرير،
+  // فيُقرأ السقوط كأنه لم يُشغَّل. الآن يُسمّى المسار ويُخفق، وتبقى بقية
+  // المسارات تُقاس وتُطبع.
+  if (process.env.CONTRAST_ROUTE_THROW === "1" && route === "layers") throw new Error("planted throw inside one route");
   const [pageId, stateName] = route.split("@");
   await send("Page.navigate", { url: BASE + `?contrast=${route}#/${pageId}` });
   await sleep(3600);

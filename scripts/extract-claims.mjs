@@ -1,0 +1,58 @@
+// استخراج الادّعاءات الرقمية من المحتوى إلى قائمة واحدة تُراجَع مرة واحدة.
+//
+// لماذا: قراءة الجمل تمسك الكلمة الخطأ والجملة المكسورة، ولا تمسك رقمًا صحيح
+// اللغة خاطئ القيمة — «1,200 سنة» لمخطوطات البحر الميت تُقرأ قراءة سليمة.
+// فكل عدد وتاريخ ومقياس واسم مكان وإسناد في المحتوى يُجمع هنا، ويُراجَع كل
+// واحد مقابل مصدر يُسجَّل بجانبه، حتى يستطيع من يأتي بعدنا إعادة التحقّق دون
+// إعادة العمل.
+//
+// الاستعمال: node scripts/extract-claims.mjs > docs/claims.md
+// ثم تُملأ أعمدة «المصدر» و«الحالة» يدويًا بعد كل تحقّق.
+import { quiz, glossary, disasters, earthLayers, plates, boundaries, quakeSafety, volcanoSafety } from "../src/data/content.ts";
+
+// ما يُعدّ ادّعاءً قابلًا للتحقّق: رقم بوحدة، أو سنة، أو مقياس، أو نسبة، أو إحداثي
+const NUM = /(\d[\d.,]*)\s*(كيلومتر|كم²|كم³|كم\/س|كم\/ث|كم|مليار|مليون|ألف|أضعاف|ضعف|ملم|سم|متر|م|درجة مئوية|درجات|درجة|ثوانٍ|ثانية|سنوات|سنة|%|°)?/g;
+const MAG = /\b(Mw|VEI|PGA|M)\s*([\d.]+)/g;
+
+const rows = [];
+const add = (where, text, claim) => rows.push({ where, text: text.slice(0, 150).replace(/\s+/g, " "), claim });
+
+const scan = (where, text) => {
+  if (!text) return;
+  for (const m of text.matchAll(MAG)) add(where, text, `${m[1]} ${m[2]}`);
+  for (const m of text.matchAll(NUM)) {
+    // رقم عارٍ من وحدة لا يُعدّ ادّعاءً (أرقام أسئلة، أعداد خيارات)
+    if (!m[2] && !/^(1[0-9]{3}|[2-9][0-9]{2})$/.test(m[1])) continue;
+    add(where, text, m[0].trim());
+  }
+};
+
+for (const d of disasters) {
+  scan(`كارثة: ${d.name}`, `${d.scale} ${d.power} ${d.victims}`);
+  scan(`كارثة: ${d.name}`, d.story);
+  scan(`كارثة: ${d.name}`, d.lesson);
+}
+for (const g of glossary) { scan(`مصطلح: ${g.t}`, g.d); scan(`مصطلح: ${g.t}`, g.ex); }
+for (const q of quiz) { scan(`سؤال: ${q.q.slice(0, 40)}`, q.opts.join(" | ")); scan(`سؤال: ${q.q.slice(0, 40)}`, q.why); }
+for (const l of earthLayers) scan(`طبقة: ${l.name}`, `${l.thickness} ${l.fact}`);
+for (const p of plates) scan(`صفيحة: ${p.name}`, `${p.speed} ${p.note}`);
+for (const b of boundaries) scan(`حد: ${b.name ?? b.id}`, b.note ?? "");
+for (const s of [...quakeSafety, ...volcanoSafety]) scan(`سلامة: ${s.title}`, (s.items || []).join(" | "));
+
+// تجميع: كل ادّعاء مرة واحدة، ومعه أول موضع ظهر فيه وعدد مرّاته
+const byClaim = new Map();
+for (const r of rows) {
+  const key = r.claim;
+  if (!byClaim.has(key)) byClaim.set(key, { ...r, count: 1 });
+  else byClaim.get(key).count += 1;
+}
+const list = [...byClaim.values()].sort((a, b) => a.claim.localeCompare(b.claim, "ar"));
+
+console.log(`# الادّعاءات الرقمية في المحتوى\n`);
+console.log(`مُستخرجة آليًا من src/data/content.ts. العدد: ${list.length} ادّعاءً مختلفًا من ${rows.length} موضعًا.\n`);
+console.log(`كل صفّ يحتاج مصدرًا وحالة. الحالة: ☐ لم يُراجَع · ✓ صحيح · ✗ خطأ (يُصلح في المصدر)\n`);
+console.log(`| # | الادّعاء | الموضع | مرّات | المصدر | الحالة |`);
+console.log(`|---|---|---|---|---|---|`);
+list.forEach((r, i) => {
+  console.log(`| ${i + 1} | ${r.claim} | ${r.where} | ${r.count} |  | ☐ |`);
+});

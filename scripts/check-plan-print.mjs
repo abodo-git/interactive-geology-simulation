@@ -29,6 +29,8 @@ const PLANT = process.env.PLAN_PRINT_PLANT === "1";
 const PLANT_TIME = process.env.PLAN_PRINT_PLANT_TIME === "1";
 // نبات الوصل: الخطة تتجاهل الخطأ المسمّى وتفتح على الأول، فيجب أن يُقرأ إخفاقًا.
 const PLANT_MIS = process.env.PLAN_PRINT_PLANT_MIS === "1";
+// نبات التوزيع النسبي: الفترات تُضبط بالنسبة لا بالقاعدة، فتُقتطع الحركة.
+const PLANT_PERIOD = process.env.PLAN_PRINT_PLANT_PERIOD === "1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
 const lines = [];
@@ -175,9 +177,55 @@ for (const note of targeted) {
   lines.push(`${note.page}?m=1: افتتاح على الخطأ الثاني · محتوى ${t.contentH}px · ${tpages} صفحة`);
 }
 
+// طول الحصة: القاعدة مكتوبة في planTimes، والبوّابة تقرأ الفترات من الورقة
+// وتجمعها. التوزيع النسبي يقتطع من الحركة، فتُفحص الحركة نفسها: 20 عند 45،
+// 20 عند 40 (لا تُموَّل الحصة القصيرة منها)، و25 عند 50.
+for (const period of [40, 45, 50]) {
+  await send("Page.navigate", { url: `${BASE}#/plan/layers?p=${period}` });
+  let q = null, prevQ = -1;
+  for (let i = 0; i < 40; i++) {
+    await sleep(300);
+    await send("Emulation.setEmulatedMedia", { media: "print" });
+    if (PLANT_PERIOD) await ev(`(() => { const sp = [...document.querySelectorAll('.note-panel section')].slice(0,4).map((x) => x.querySelector('span')); const prop = [4,18,9,9]; sp.forEach((el, i) => { if (el) el.textContent = prop[i] + (i === 1 ? ' دقيقة' : ' دقائق'); }); return 1; })()`);
+    q = await ev(`(() => {
+      const a = document.querySelector('.note-panel');
+      if (!a) return { mounted: false };
+      const secs = [...a.querySelectorAll('section')];
+      const k = [...a.children];
+      const ab = a.getBoundingClientRect();
+      const f = k[0]?.getBoundingClientRect(), l = k[k.length - 1]?.getBoundingClientRect();
+      return {
+        mounted: true,
+        chips: secs.slice(0, 4).map((x) => (x.querySelector('span')?.innerText || '').trim()),
+        header: (a.querySelector('h2')?.parentElement?.innerText || '').trim(),
+        contentH: f && l ? Math.round(l.bottom - f.top) : 0,
+        padY: f && l ? Math.round(f.top - ab.top) + Math.round(ab.bottom - l.bottom) : 0,
+      };
+    })()`);
+    if (q && q.mounted && q.contentH === prevQ) break;
+    prevQ = q && q.mounted ? q.contentH : -1;
+  }
+  if (!q || !q.mounted) { failures.push(`حصة ${period}: الخطة لم تُركَّب`); continue; }
+  const ts = q.chips.map((c) => { const m = c.match(/(\d+)/); return m ? +m[1] : NaN; });
+  const head = (() => { const m = q.header.match(/(\d+)\s*دقيقة/); return m ? +m[1] : NaN; })();
+  if (ts.length !== 4 || ts.some((x) => !Number.isFinite(x))) { failures.push(`حصة ${period}: الفترات لم تُقرأ (${JSON.stringify(q.chips)})`); continue; }
+  const total = ts.reduce((a, b) => a + b, 0);
+  if (total !== period) failures.push(`حصة ${period}: الفترات تجمع ${total} (${ts.join(" + ")})`);
+  if (head !== period) failures.push(`حصة ${period}: الترويسة تقول ${head}`);
+  const wantMove = period === 50 ? 25 : 20;
+  if (ts[1] !== wantMove) failures.push(`حصة ${period}: الحركة ${ts[1]} دقيقة والحدّ ${wantMove} — الحصة القصيرة تُموَّل من الحركة`);
+  if (period === 40 && ts[0] !== 3) failures.push(`حصة 40: الافتتاح ${ts[0]} والحدّ الأدنى 3`);
+  const ppdf = await send("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.47, marginBottom: 0.47, marginLeft: 0.47, marginRight: 0.47 });
+  const pbuf = Buffer.from(ppdf.result?.data ?? "", "base64");
+  const ppages = (pbuf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+  if (ppages !== 1) failures.push(`حصة ${period}: ${ppages} صفحات في PDF`);
+  lines.push(`حصة ${period}: ${ts.join(" + ")} = ${total} · الحركة ${ts[1]} · ${ppages} صفحة`);
+}
+
 console.log(lines.join("\n"));
 if (PLANT) console.log("  (نبات شغّال)");
 if (PLANT_MIS) console.log("  (نبات: الخطة تتجاهل الخطأ المسمّى وتفتح على الأول)");
+if (PLANT_PERIOD) console.log("  (نبات: توزيع نسبي يقتطع من الحركة)");
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
 console.log(`✓ طباعة خطة الحصة: ${teachingNotes.length} وحدة، كل واحدة ورقة A4 واحدة، والورقة هي الخطة وحدها`);
 done(0);

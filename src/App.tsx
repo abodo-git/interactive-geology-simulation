@@ -17,7 +17,7 @@ import Present from "./components/Present";
 import Handout from "./components/Handout";
 import TeachingNote, { noteFor } from "./components/TeachingNote";
 import Misconceptions from "./components/Misconceptions";
-import LessonPlan, { planFor } from "./components/LessonPlan";
+import LessonPlan, { planFor, PERIODS } from "./components/LessonPlan";
 import AttemptSummary from "./components/AttemptSummary";
 import { questionsFor } from "./data/worksheet";
 import AIExpert from "./components/AIExpert";
@@ -68,14 +68,17 @@ function PageFallback() {
 // #/plan/<وحدة>?m=<فهرس> يفتح الخطة على خطأ شائع بعينه: هذا ما يربط ورقة
 // «ما أخطأ فيه الصفّ» بالخطة التي تُدرَّس غدًا. وبلا m تبقى الخطة على خطأها
 // الأول كما تُفتح من الرئيسية، وهو المسار الأكثر استعمالًا.
-function planFromHash(hash: string): { page: PageId | "list"; mis: number | null } | null {
+function planFromHash(hash: string): { page: PageId | "list"; mis: number | null; period: number | null } | null {
   const m = hash.match(/^#\/plan(?:\/([a-z-]+))?(?:\?([^#]*))?$/i);
   if (!m) return null;
   const q = new URLSearchParams(m[2] || "");
   const mi = Number(q.get("m"));
+  const pi = Number(q.get("p"));
   return {
     page: m[1] && isPageId(m[1]) && planFor(m[1] as PageId) ? (m[1] as PageId) : "list",
     mis: q.has("m") && Number.isInteger(mi) && mi >= 0 ? mi : null,
+    // طول الحصة في الرابط: يُختار داخل اللوحة، ويُفتح بالرابط كما يُفتح الخطأ.
+    period: q.has("p") && (PERIODS as readonly number[]).includes(pi) ? pi : null,
   };
 }
 
@@ -114,7 +117,7 @@ export default function App() {
   // فهرس الأخطاء الشائعة: ورقة واحدة تجمع أخطاء الوحدات السبع
   const [mis, setMis] = useState(false);
   // خطة الحصة: مسار لكل وحدة، ومسار بلا وحدة يعرض القائمة
-  const [plan, setPlan] = useState<{ page: PageId | "list"; mis: number | null } | null>(null);
+  const [plan, setPlan] = useState<{ page: PageId | "list"; mis: number | null; period: number | null } | null>(null);
   // ملخص المحاولات: يقرأ جولة الاختبار من sessionStorage ولا يكتب شيئًا
   const [summary, setSummary] = useState(false);
   useEffect(() => {
@@ -397,7 +400,7 @@ export default function App() {
       {note && <TeachingNote page={note} onClose={closeNote} />}
       {mis && <Misconceptions onClose={closeMis} />}
       {summary && <AttemptSummary onClose={closeSummary} />}
-      {plan && <LessonPlan page={plan.page} mis={plan.mis} onClose={closePlan} />}
+      {plan && <LessonPlan page={plan.page} mis={plan.mis} period={plan.period} onClose={closePlan} />}
       {!focus && <AIExpert open={aiOpen} onOpenChange={setAiOpen} />}
     </div>
   );

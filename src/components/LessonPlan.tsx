@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, CalendarClock, ArrowLeft, Printer } from "lucide-react";
 import { quiz } from "../data/content";
@@ -28,13 +28,48 @@ export function planFor(page: PageId) {
 // وفترات تجمع 40 عيب يلتقطه المعلم في عشر ثوانٍ، ويُكلّف ثقة كل رقم آخر على
 // الورقة. والبوّابة تجمع المرسوم وتقارنه بالترويسة (check:plan-print).
 const BLOCKS = [
-  { min: 5, title: "ابدأ بالسؤال", hint: "اسأل قبل أن تشرح، واكتب الإجابات على السبورة كما قالها الطلاب." },
-  { min: 20, title: "حركة في الصف", hint: "شغّل الوحدة ونفّذ الحركة بمقابضها المسمّاة." },
-  { min: 10, title: "سؤال التحقّق", hint: "اسأله بعد الحركة لا قبلها: هو يقيس ما تغيّر." },
-  { min: 10, title: "بطاقة خروج", hint: "ثلاثة أسئلة من بنك الوحدة، تُجمع عند الباب." },
+  { title: "ابدأ بالسؤال", hint: "اسأل قبل أن تشرح، واكتب الإجابات على السبورة كما قالها الطلاب." },
+  { title: "حركة في الصف", hint: "شغّل الوحدة ونفّذ الحركة بمقابضها المسمّاة." },
+  { title: "سؤال التحقّق", hint: "اسأله بعد الحركة لا قبلها: هو يقيس ما تغيّر." },
+  { title: "بطاقة خروج", hint: "ثلاثة أسئلة من بنك الوحدة، تُجمع عند الباب." },
 ];
 
-export const PLAN_TOTAL = BLOCKS.reduce((n, b) => n + b.min, 0);
+// أطوال الحصص، وقاعدة توزيع الوقت عليها.
+//
+// القاعدة مكتوبة لا محسوبة بالنسبة: التوزيع النسبي يقتطع من «حركة في الصف» —
+// وهي سبب وجود الحصة — كلما قصُر الوقت، فتصير حصة الأربعين شرحًا بلا حركة.
+// فالترتيب صريح:
+//   عند التقصير: الافتتاح أولًا (5→3)، ثم بطاقة الخروج (10→6)، ثم سؤال
+//   التحقّق (10→5)، والحركة آخر ما يُمسّ (20→15 ولا تنزل تحته).
+//   عند الزيادة: الحركة أولًا (20→25)، ثم سؤال التحقّق (10→12)، ثم بطاقة
+//   الخروج (10→12)، ثم الافتتاح (5→6).
+// فحصة الأربعين: 3 + 20 + 10 + 7 = 40، والحركة كاملة. وحصة الخمسين:
+// 5 + 25 + 10 + 10 = 50. والحصة القصيرة لا تُموَّل من الحركة أبدًا.
+export const PERIODS = [40, 45, 50] as const;
+export type Period = (typeof PERIODS)[number];
+const BASE = [5, 20, 10, 10];
+const MIN = [3, 15, 5, 6];
+const MAX = [6, 25, 12, 12];
+const SHRINK = [0, 3, 2, 1]; // الافتتاح، بطاقة الخروج، التحقّق، الحركة
+const GROW = [1, 2, 3, 0]; // الحركة، التحقّق، بطاقة الخروج، الافتتاح
+
+export function planTimes(total: number): number[] {
+  const t = [...BASE];
+  let d = total - BASE.reduce((a, b) => a + b, 0);
+  const order = d < 0 ? SHRINK : GROW;
+  while (d !== 0) {
+    let moved = false;
+    for (const i of order) {
+      if (d < 0 && t[i] > MIN[i]) { const k = Math.min(-d, t[i] - MIN[i]); t[i] -= k; d += k; moved = true; }
+      else if (d > 0 && t[i] < MAX[i]) { const k = Math.min(d, MAX[i] - t[i]); t[i] += k; d -= k; moved = true; }
+      if (d === 0) break;
+    }
+    if (!moved) break;
+  }
+  return t;
+}
+
+export const PLAN_TOTAL = planTimes(45).reduce((n, m) => n + m, 0);
 
 function PlanList({ onClose }: { onClose: () => void }) {
   return createPortal(
@@ -48,14 +83,14 @@ function PlanList({ onClose }: { onClose: () => void }) {
             <X className="size-4" />
           </button>
         </div>
-        <p className="mb-3 text-[12.5px] font-medium leading-relaxed text-slate-400">{PLAN_TOTAL} دقيقة لكل وحدة، من ملاحظتها: خطأ شائع، وحركة، وسؤال تحقّق، وبطاقة خروج. اختر وحدة:</p>
+        <p className="mb-3 text-[12.5px] font-medium leading-relaxed text-slate-400">{PLAN_TOTAL} دقيقة لكل وحدة (أو 40 أو 50، تختارها داخل الخطة)، من ملاحظتها: خطأ شائع، وحركة، وسؤال تحقّق، وبطاقة خروج. اختر وحدة:</p>
         <ul className="space-y-2">
           {teachingNotes.map((n) => (
             <li key={n.page}>
               <a href={`#/plan/${n.page}`} className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 text-[13px] font-bold text-slate-200 hover:bg-white/[0.07]">
                 <CalendarClock className="size-4 text-wave" />
                 {(CAT as Record<string, string>)[n.page] ?? n.page}
-                <span className="ms-auto text-[11.5px] font-bold text-slate-500">{PLAN_TOTAL} دقيقة</span>
+                <span className="ms-auto text-[11.5px] font-bold text-slate-500">40 · 45 · 50 دقيقة</span>
               </a>
             </li>
           ))}
@@ -66,7 +101,7 @@ function PlanList({ onClose }: { onClose: () => void }) {
   );
 }
 
-export default function LessonPlan({ page, mis = null, onClose }: { page: PageId | "list"; mis?: number | null; onClose: () => void }) {
+export default function LessonPlan({ page, mis = null, period: periodProp = null, onClose }: { page: PageId | "list"; mis?: number | null; period?: number | null; onClose: () => void }) {
   const data = page === "list" ? null : planFor(page);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -74,6 +109,14 @@ export default function LessonPlan({ page, mis = null, onClose }: { page: PageId
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   const title = useMemo(() => (page === "list" ? "" : (CAT as Record<string, string>)[page] ?? page), [page]);
+  // طول الحصة: يُقرأ من الرابط (p=40) وإلا 45. التغيير في اللوحة لا يغيّر
+  // الرابط: المعلم يجرّب الأطوال قبل الطباعة، والرابط يبقى ما فتحه.
+  const [period, setPeriod] = useState<number>(() => (periodProp !== null && (PERIODS as readonly number[]).includes(periodProp) ? periodProp : 45));
+  // الرابط يقود اللوحة: تغيير p في الهاش يعيد الطول، والاختيار بالزرّ لا
+  // يغيّر الرابط فلا يُعاد ضبطه من تحته.
+  useEffect(() => { if (periodProp !== null) setPeriod(periodProp); }, [periodProp]);
+  const times = useMemo(() => planTimes(period), [period]);
+  const sum = times.reduce((n, m) => n + m, 0);
   if (page === "list") return <PlanList onClose={onClose} />;
   if (!data) return null;
   const { note, picks, total } = data;
@@ -88,7 +131,15 @@ export default function LessonPlan({ page, mis = null, onClose }: { page: PageId
         <div className="mb-2 flex items-center gap-2">
           <CalendarClock className="size-5 text-wave" />
           <h2 className="font-display text-lg font-black text-white">خطة حصة: {title}</h2>
-          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11.5px] font-bold text-slate-300">{PLAN_TOTAL} دقيقة</span>
+          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11.5px] font-bold text-slate-300">{sum} دقيقة</span>
+          <span className="flex items-center gap-1">
+            {PERIODS.map((p) => (
+              <button key={p} onClick={() => setPeriod(p)} aria-pressed={p === period} aria-label={`حصة ${p} دقيقة`}
+                className={`cursor-pointer rounded-md px-1.5 py-0.5 text-[11px] font-black ${p === period ? "bg-wave/20 text-wave" : "bg-white/[0.04] text-slate-400 hover:bg-white/[0.08]"}`}>
+                {p}
+              </button>
+            ))}
+          </span>
           <button onClick={onClose} aria-label="إغلاق الخطة" className="ms-auto grid size-8 cursor-pointer place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
             <X className="size-4" />
           </button>
@@ -104,7 +155,7 @@ export default function LessonPlan({ page, mis = null, onClose }: { page: PageId
 
         <section className="mb-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
           <div className="mb-1 flex items-center gap-2">
-            <span className="rounded-md bg-wave/15 px-1.5 py-0.5 text-[11px] font-black text-wave">{BLOCKS[0].min} دقائق</span>
+            <span className="rounded-md bg-wave/15 px-1.5 py-0.5 text-[11px] font-black text-wave">{times[0]} دقائق</span>
             <h3 className="text-[12.5px] font-black text-white">{BLOCKS[0].title}</h3>
           </div>
           <p className="text-[12px] font-bold leading-relaxed text-slate-200">{first.q}</p>
@@ -116,7 +167,7 @@ export default function LessonPlan({ page, mis = null, onClose }: { page: PageId
 
         <section className="mb-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
           <div className="mb-1 flex items-center gap-2">
-            <span className="rounded-md bg-wave/15 px-1.5 py-0.5 text-[11px] font-black text-wave">{BLOCKS[1].min} دقيقة</span>
+            <span className="rounded-md bg-wave/15 px-1.5 py-0.5 text-[11px] font-black text-wave">{times[1]} دقيقة</span>
             <h3 className="text-[12.5px] font-black text-white">{BLOCKS[1].title}</h3>
           </div>
           <p className="text-[12px] font-medium leading-relaxed text-slate-200">{note.move}</p>
@@ -124,7 +175,7 @@ export default function LessonPlan({ page, mis = null, onClose }: { page: PageId
 
         <section className="mb-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
           <div className="mb-1 flex items-center gap-2">
-            <span className="rounded-md bg-wave/15 px-1.5 py-0.5 text-[11px] font-black text-wave">{BLOCKS[2].min} دقائق</span>
+            <span className="rounded-md bg-wave/15 px-1.5 py-0.5 text-[11px] font-black text-wave">{times[2]} دقائق</span>
             <h3 className="text-[12.5px] font-black text-white">{BLOCKS[2].title}</h3>
           </div>
           <p className="text-[12px] font-medium leading-relaxed text-slate-200">{note.check}</p>
@@ -132,7 +183,7 @@ export default function LessonPlan({ page, mis = null, onClose }: { page: PageId
 
         <section className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
           <div className="mb-1 flex items-center gap-2">
-            <span className="rounded-md bg-wave/15 px-1.5 py-0.5 text-[11px] font-black text-wave">{BLOCKS[3].min} دقائق</span>
+            <span className="rounded-md bg-wave/15 px-1.5 py-0.5 text-[11px] font-black text-wave">{times[3]} دقائق</span>
             <h3 className="text-[12.5px] font-black text-white">{BLOCKS[3].title}</h3>
           </div>
           <ol dir="rtl" className="space-y-1 text-[11.5px] font-bold leading-relaxed text-slate-200">

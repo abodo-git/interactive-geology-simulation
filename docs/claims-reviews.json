@@ -29,6 +29,11 @@
   "source": "https://www.ncei.noaa.gov/news/planet-postcard-mariana-trench",
   "status": "صحيح"
  },
+ "1220 كم ‖ طبقة: النواة الداخلية": {
+  "note": "نصف القطر المقبول 1,221 كم",
+  "source": "https://en.wikipedia.org/wiki/Earth%27s_inner_core",
+  "status": "صحيح"
+ },
  "140° ‖ مصطلح: المنطقة الظلية الزلزالية": {
   "source": "https://www.usgs.gov/media/videos/shadow-zone",
   "status": "صحيح"
@@ -73,9 +78,44 @@
   "source": "https://www.nationalgeographic.com/science/article/110316-japan-earthquake-shortened-days-earth-axis-spin-nasa-science",
   "status": "صحيح"
  },
+ "2.6 مليون ‖ سؤال: أي هذه الوحدات أحدث زمنياً؟": {
+  "note": "قاعدة البليستوسين 2.58 Ma",
+  "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
+  "status": "صحيح"
+ },
+ "200 ألف ‖ كارثة: ثوران بيناتوبو": {
+  "note": "USGS: نحو 200 ألفًا أُخلوا من السهول",
+  "source": "https://pubs.usgs.gov/fs/1997/fs113-97/",
+  "status": "صحيح"
+ },
+ "220,000 ‖ كارثة: زلزال هايتي": {
+  "note": "تقدير الحكومة؛ المدى 100–316 ألفًا",
+  "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
+  "status": "صحيح"
+ },
+ "2230 كم ‖ طبقة: الوشاح السفلي": {
+  "note": "660–2,890 كم = 2,230 كم",
+  "source": "https://en.wikipedia.org/wiki/Lower_mantle",
+  "status": "صحيح"
+ },
+ "2260 كم ‖ طبقة: النواة الخارجية": {
+  "note": "سماكة 2,260 كم",
+  "source": "https://en.wikipedia.org/wiki/Earth%27s_outer_core",
+  "status": "صحيح"
+ },
  "24 كم ‖ كارثة: ثوران سانت هيلينز": {
   "note": "عمود 24 كم",
   "source": "https://www.usgs.gov/volcanoes/mount-st.-helens",
+  "status": "صحيح"
+ },
+ "242,000 ‖ كارثة: زلزال تانغشان": {
+  "note": "الرسمي 242,469",
+  "source": "https://en.wikipedia.org/wiki/1976_Tangshan_earthquake",
+  "status": "صحيح"
+ },
+ "26,000 ‖ كارثة: زلزال بام": {
+  "note": "26,271",
+  "source": "https://en.wikipedia.org/wiki/2003_Bam_earthquake",
   "status": "صحيح"
  },
  "2850م ‖ كارثة: ثوران تامبورا": {
@@ -93,13 +133,18 @@
   "status": "صحيح"
  },
  "311 مليون ‖ كارثة: زلزال ألاسكا العظيم": {
-  "note": "خسائر بدولارات 1964",
+  "note": "311 مليون دولار بدولارات 1964",
   "source": "https://www.usgs.gov/centers/alaska-science-center/science/1964-great-alaska-earthquake-and-tsunami",
   "status": "صحيح"
  },
  "33 كم ‖ كارثة: ثوران فيزوف": {
   "note": "عمود 33 كم",
   "source": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
+  "status": "صحيح"
+ },
+ "36,000 ‖ كارثة: ثوران كراكاتوا": {
+  "note": "36,417",
+  "source": "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa",
   "status": "صحيح"
  },
  "4,800 كم ‖ كارثة: ثوران كراكاتوا": {
@@ -136,9 +181,24 @@
   "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
   "status": "صحيح"
  },
+ "56% ‖ طبقة: الوشاح السفلي": {
+  "note": "كان «49% من الكتلة» بلا مصدر؛ صار «56% من الحجم» وهو المقيس المنشور",
+  "source": "https://en.wikipedia.org/wiki/Lower_mantle",
+  "status": "صحيح"
+ },
+ "59,000 ‖ كارثة: زلزالا تركيا وسوريا": {
+  "note": "59,488–62,013",
+  "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
+  "status": "صحيح"
+ },
  "600 كم² ‖ كارثة: ثوران سانت هيلينز": {
   "note": "600 كم² غابات",
   "source": "https://www.mshslc.org/return-to-life/facts-and-research/faqs-on-return-to-life/how-were-forests-around-mount-st-helens-influenced-by-the-eruption/",
+  "status": "صحيح"
+ },
+ "625 كم ‖ طبقة: الوشاح العلوي": {
+  "note": "من الموهو إلى انقطاع 660 كم",
+  "source": "https://en.wikipedia.org/wiki/Lower_mantle",
   "status": "صحيح"
  },
  "65 ألف ‖ مصطلح: الظهر المحيطي": {
@@ -151,6 +211,11 @@
   "source": "https://education.nationalgeographic.org/resource/hazards-pyroclastic-flows/",
   "status": "صحيح"
  },
+ "71,000 ‖ كارثة: ثوران تامبورا": {
+  "note": "نحو 60 ألفًا من المجاعة في سميثسونيان؛ والتقديرات تبلغ 100 ألف",
+  "source": "https://volcano.si.edu/volcano.cfm?vn=264040",
+  "status": "صحيح"
+ },
  "75% ‖ صفيحة: صفيحة المحيط الهادئ": {
   "note": "75% من البراكين النشطة",
   "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
@@ -161,13 +226,28 @@
   "source": "https://en.wikipedia.org/wiki/1991_eruption_of_Mount_Pinatubo",
   "status": "صحيح"
  },
+ "86,000 ‖ كارثة: زلزال كشمير": {
+  "note": "73,350 + 1,360 + متفرقون",
+  "source": "https://en.wikipedia.org/wiki/2005_Kashmir_earthquake",
+  "status": "صحيح"
+ },
  "90% ‖ مصطلح: حلقة النار": {
   "note": "نحو 90% من الزلازل",
   "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
   "status": "صحيح"
  },
+ "M 7.7 ‖ كارثة: زلزال بوج 2001": {
+  "note": "USGS 7.7؛ وبعض الأوراق 7.6",
+  "source": "https://en.wikipedia.org/wiki/2001_Gujarat_earthquake",
+  "status": "صحيح"
+ },
  "M 9.2 ‖ كارثة: زلزال ألاسكا العظيم": {
   "source": "https://www.usgs.gov/centers/alaska-science-center/science/1964-great-alaska-earthquake-and-tsunami",
+  "status": "صحيح"
+ },
+ "Mw 7.0 ‖ كارثة: زلزال هايتي": {
+  "note": "قوة 7.0 Mw",
+  "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
   "status": "صحيح"
  },
  "Mw 9.1 ‖ كارثة: زلزال توهوكو": {

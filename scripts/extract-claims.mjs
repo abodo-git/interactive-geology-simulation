@@ -17,6 +17,9 @@ import { quiz, glossary, disasters, earthLayers, plates, boundaries, quakeSafety
 // بوحدة «م»، و«7 مرات» ليست «7 م».
 const NUM = /(\d[\d.,]*)\s*(كيلومتر|كم²|كم³|كم\/س|كم\/ث|كم|مليار|مليون|ألف|أضعاف|ضعف|ملم|سم|متر|درجة مئوية|درجات|درجة|ثوانٍ|ثانية|سنوات|سنة|%|°|م)?(?![ء-ي])/g;
 const MAG = /\b(Mw|VEI|PGA|M)\s*([\d.]+)/g;
+// أعداد الضحايا والخسائر تُكتب بفواصل الآلاف وبلا وحدة، وكانت تسقط من القائمة:
+// «242,469» و«220,000». ورقم بهذا الحجم على ورقة مطبوعة ادّعاء كامل.
+const BIG = /(\d{1,3}(?:,\d{3})+|\d{4,})/g;
 
 const REVIEWS_PATH = "docs/claims-reviews.json";
 const reviews = fs.existsSync(REVIEWS_PATH) ? JSON.parse(fs.readFileSync(REVIEWS_PATH, "utf8")) : {};
@@ -26,6 +29,7 @@ const add = (where, text, claim) => rows.push({ where, text: text.slice(0, 150).
 const scan = (where, text) => {
   if (!text) return;
   for (const m of text.matchAll(MAG)) add(where, text, `${m[1]} ${m[2]}`);
+  for (const m of text.matchAll(BIG)) add(where, text, m[1]);
   for (const m of text.matchAll(NUM)) {
     // رقم عارٍ من وحدة لا يُعدّ ادّعاءً (أرقام أسئلة، أعداد خيارات)
     if (!m[2] && !/^(1[0-9]{3}|[2-9][0-9]{2})$/.test(m[1])) continue;

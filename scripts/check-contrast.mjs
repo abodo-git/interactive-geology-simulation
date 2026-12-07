@@ -204,6 +204,10 @@ const SKIP_BASELINE = Object.fromEntries(
 // لم تعد مسارات الاختبار خارج القياس: صار للاختبار بذرة (?seed=N) تُثبّت
 // ترتيب الأسئلة والخيارات، فالترتيب معروف ويُقاس. أُعيد القياس ثلاث مرات
 // بالبذرة نفسها فأعطى 2 و3 و5 في كل مرة، فسُجّلت خطوطًا.
+// نبات للشريط: يعيد هندسة الشريط القديمة بعد التحميل (بلا مسّ الحزمة، فلا
+// يتغيّر بصمة البناء). يجب أن يُفشل البوّابة برسالة الشريط — وإلا فالحكم الجديد
+// لا يقيس شيئًا. التشغيل: CONTRAST_RAIL_PLANT=1 node scripts/check-contrast.mjs --wide --shard 2
+const RAIL_PLANT = process.env.CONTRAST_RAIL_PLANT === "1";
 const CLIP_UNMEASURED = new Set([]);
 // البذرة جزء من خطّ الأساس لا تفصيل في العنوان: كل عدد أدناه قيس بترتيب
 // أنتجته هذه البذرة. تغييرها يعني أن الأعداد تصف صفحة أخرى، فيُفشل البناء
@@ -316,20 +320,28 @@ if (process.env.CONTRAST_NEGATIVE === "1") {
 const STATE_ROOT = { search: '[role="dialog"]' };
 const collectFor = (rootSel) => `(() => {
   const ROOT = ${rootSel ? `document.querySelector(${JSON.stringify(rootSel)})` : "document.body"};
-  if (!ROOT) return JSON.stringify({ items: [], skip: { clipped: 0, covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [] }, rootMissing: true });
-  const clipped = (el, r) => {
+  if (!ROOT) return JSON.stringify({ items: [], skip: { clipped: 0, railClipped: 0, railTexts: [], covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [] }, rootMissing: true });
+  // يُعاد السلف القاصّ نفسه لا true: القصّ سببان مختلفان تحتهما، والحكم عليهما
+  // واحد فقط. القصّ بحاوية تمرير الصفحة هو التمرير يعمل (نصّ تحت الطيّة يُمرَّر
+  // إليه ويُقرأ، ولا يُقاس تباينه لأنه لا يُرسم عند اللقطة). والقصّ داخل شريط
+  // الأقسام عيب تخطيط: عمود ثابت بعرض 76 بكسل لا مقبض تمرير له، وما يخرج منه
+  // لا يصل إليه أحد. الأول يُتخطّى بخطّ أساس، والثاني يُخفق دائمًا.
+  const RAIL_SEL = 'nav[aria-label="أقسام جيولاب"]';
+  const clippedBy = (el, r) => {
     let e = el;
     while (e && e !== document.documentElement) {
       const cs = getComputedStyle(e);
       const ov = cs.overflowY;
       if ((ov === 'auto' || ov === 'scroll' || ov === 'hidden') && e.scrollHeight > e.clientHeight + 1) {
         const b = e.getBoundingClientRect();
-        if (r.top < b.top - 1 || r.bottom > b.bottom + 1) return true;
+        if (r.top < b.top - 1 || r.bottom > b.bottom + 1) return e;
       }
       e = e.parentElement;
     }
-    return false;
+    return null;
   };
+  const rail = document.querySelector(RAIL_SEL);
+  const inRail = (e) => !!(rail && e && (rail === e || rail.contains(e)));
   // النصّ الذي يغطّيه عنصر آخر لا يُرى: عنصر ثابت فوقه (شريط سفلي) أو بطاقة
   // فوق بطاقة. يُسأل المتصفح نفسه: ما الذي يُصاب عند نقطة من صندوق النصّ؟
   // إن لم يكن النصّ أو أحد أسلافه أو أحد أبنائه، فالحبر المفحوص ليس حبره.
@@ -355,7 +367,7 @@ const collectFor = (rootSel) => `(() => {
     });
   };
   const out = [];
-  const skip = { clipped: 0, covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [] };
+  const skip = { clipped: 0, railClipped: 0, railTexts: [], covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [] };
   const w = document.createTreeWalker(ROOT, NodeFilter.SHOW_TEXT);
   let n;
   while ((n = w.nextNode())) {
@@ -375,7 +387,8 @@ const collectFor = (rootSel) => `(() => {
     if (!rs.length) continue;
     const r = rs[0];
     if (r.top < 2 || r.left < 2 || r.bottom > innerHeight - 2 || r.right > innerWidth - 2) continue;
-    if (clipped(el, r)) { skip.clipped++; if (skip.clippedTexts.length < 6) skip.clippedTexts.push(t.slice(0, 22)); continue; }
+    const anc = clippedBy(el, r);
+    if (anc) { skip.clipped++; if (inRail(anc)) { skip.railClipped++; if (skip.railTexts.length < 6) skip.railTexts.push(t.slice(0, 22)); } if (skip.clippedTexts.length < 6) skip.clippedTexts.push(t.slice(0, 22)); continue; }
     if (covered(el, r)) { skip.covered++; if (skip.coveredTexts.length < 6) skip.coveredTexts.push(t.slice(0, 22)); if (skip.coveredBoxes.length < 24) { const c2 = getComputedStyle(el); skip.coveredBoxes.push({ t: t.slice(0, 26), x: Math.round(r.x), y: Math.round(r.y), w: Math.ceil(r.width), h: Math.ceil(r.height), color: c2.color, fs: parseFloat(c2.fontSize) || 0, fw: parseInt(c2.fontWeight, 10) || 400 }); } continue; }
     const cs = getComputedStyle(el);
     out.push({ t: t.slice(0, 26), x: Math.round(r.x), y: Math.round(r.y), w: Math.ceil(r.width), h: Math.ceil(r.height), color: cs.color, fs: parseFloat(cs.fontSize) || 0, fw: parseInt(cs.fontWeight, 10) || 400 });
@@ -398,6 +411,7 @@ for (const route of ROUTES) {
   // ترتيبًا جديدًا كل مرة ويسمّي اختلافه عيبًا. بالبذرة يصير الترتيب معروفًا.
   await send("Page.navigate", { url: BASE + `?contrast=${route}&seed=${CLIP_SEED}#/${pageId}` });
   await sleep(3600);
+  if (RAIL_PLANT) await evaluate(`(() => { const st = document.createElement('style'); st.textContent = 'nav[aria-label="أقسام جيولاب"] > .flex-1{gap:6px !important} nav[aria-label="أقسام جيولاب"] > button{height:44px !important; margin-top:8px !important}'; document.head.append(st); return 1; })()`);
   if (stateName) {
     const problem = await STATES[stateName]();
     if (problem) { failures.push(`${route}: ${problem} — الحالة لم تُفتح فلم تُقس`); continue; }
@@ -419,11 +433,16 @@ for (const route of ROUTES) {
   const base = SKIP_BASELINE[key];
   if (base === undefined) failures.push(`${route}: لا خطّ أساس لعدد المتخطّى عند ${VIEW.label} — المقيس الآن ${sk.covered} مغطّى و${sk.clipped} مقصوص؛ سجّله صراحةً قبل أن يُعدّ مقيسًا`);
   else if (sk.covered > base) failures.push(`${route}: تخطّى ${sk.covered} نصًّا مغطّى والخطّ ${base} — قفزة في التخطّي: «${sk.coveredTexts.join("، ")}»`);
+  // شريط الأقسام: صفر مقصوص، لا خطّ أساس ولا استثناء. كان يفيض فيُقصّ
+  // «الكوارث» و«السلامة» في كل مسار على 1440، ثم صار سطر أساس يقبل 4 و2 و1،
+  // فصار العيب رقمًا مسموحًا. النصّ الذي يخرج من عمود بلا مقبض تمرير لا يقرأه
+  // أحد، وهو نفس الضرر الذي يقيسه هذا الملفّ.
+  if (sk.railClipped > 0) failures.push(`${route}: ${sk.railClipped} نصًّا مقصوصًا داخل شريط الأقسام (لا خطّ أساس يُقبل) — «${sk.railTexts.join("، ")}»`);
   const clipBase = CLIP_BASELINE[key];
   if (CLIP_UNMEASURED.has(route)) { /* ترتيب عشوائي: يُطبع ولا يُبوَّب */ }
   else if (clipBase === undefined) failures.push(`${route}: لا خطّ أساس للمقصوص عند ${VIEW.label} — المقيس ${sk.clipped}؛ سجّله صراحةً`);
   else if (sk.clipped > clipBase) failures.push(`${route}: تخطّى ${sk.clipped} نصًّا مقصوصًا والخطّ ${clipBase} — قفزة في القصّ: «${sk.clippedTexts.join("، ")}»`);
-  lines.push(`⤬ ${route}: تخطّى ${sk.covered} مغطّى (الخطّ ${base ?? "—"}) و${sk.clipped} مقصوص (${CLIP_UNMEASURED.has(route) ? "غير مقيس: ترتيب عشوائي" : `الخطّ ${CLIP_BASELINE[key] ?? "—"}`})${sk.coveredTexts.length ? ` — مغطّى: «${sk.coveredTexts.slice(0, 3).join("، ")}»` : ""}`);
+  lines.push(`⤬ ${route}: تخطّى ${sk.covered} مغطّى (الخطّ ${base ?? "—"}) و${sk.clipped} مقصوص (منها ${sk.railClipped} في الشريط، والخطّ ${CLIP_UNMEASURED.has(route) ? "غير مقيس: ترتيب عشوائي" : `${CLIP_BASELINE[key] ?? "—"}`})${sk.coveredTexts.length ? ` — مغطّى: «${sk.coveredTexts.slice(0, 3).join("، ")}»` : ""}`);
   const slug = route.replace("@", "-");
   const png = `/tmp/contrast-${slug}-${VIEW.label}-${process.pid}.png`;
   writeFileSync(png, Buffer.from(shotData, "base64"));

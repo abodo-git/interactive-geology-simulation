@@ -532,3 +532,7 @@ Two things this gate had to be taught before it could be trusted:
 - The plant is `PRESENT_PLANT=1`, which injects a 60 px explanation size. It must read as an overflow and name the worst question: it reports 27 px at question 81 (safety) on 1280x720. Without that, a green here would mean the ruler is blind.
 
 The question is set at weight 700, not 900: at 43 px the synthetic 900 weight overlapped glyphs inside a word ("ما الإجراء" rendered as one jammed cluster). The frame showed it, not the numbers, and the fix is the weight, not the size.
+
+## The projector button, icon-only (2026-12-07)
+
+The first version carried the words "عرض على الشاشة" in a full-width row above the quiz chips. At 360x780 that pushed one more text into clipping on the quiz route (3 against a baseline of 2), and the contrast gate named it. A label at 360 is what cost the space, so the button is now an icon with `aria-label` and `title` at the end of the existing chips row: same reach, no extra row. Re-measured at the new print `dee342531731537a`: 15 of 15 routes clean at 360x780, 4 of 4 in each wide shard, and the quiz route is back to its two recorded clipped texts. The lesson is the one worth keeping: a control that adds a row to a measured page is a layout change, and a control that adds a glyph to an existing row is usually not.

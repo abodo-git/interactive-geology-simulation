@@ -4,6 +4,7 @@ import { BrainCircuit, CheckCircle2, XCircle, RotateCcw, Trophy, Lightbulb, Shuf
 import { quiz, type Question } from "../data/content";
 import { simFor } from "../data/worksheet";
 import { NAV } from "../nav";
+import { MonitorPlay } from "lucide-react";
 import { PageHeader, Badge } from "./ui";
 import { blip } from "../audio";
 
@@ -179,6 +180,11 @@ export default function Quiz() {
       <button onClick={() => start(cat)} className="ms-auto inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12px] font-bold text-slate-300 transition-colors hover:bg-white/[0.08] cursor-pointer">
         <Shuffle className="size-3.5" /> خلط من جديد
       </button>
+      {/* عرض على الشاشة: أيقونة بلا كلمة — الكلمة نفسها كانت تدفع نصًّا إلى القصّ على 360 */}
+      <a href="#/present" aria-label="عرض على الشاشة" title="عرض على الشاشة (سؤال واحد يملأ الشاشة)"
+        className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-amber-400/30 bg-amber-400/10 text-amber-200 transition-colors hover:bg-amber-400/20">
+        <MonitorPlay className="size-4" />
+      </a>
     </div>
   );
 

@@ -13,6 +13,10 @@ import { ALL } from "../data/copy";
 
 const LETTERS = ["أ", "ب", "ج", "د"];
 
+// الوزن 700 لا 900: عند 43px على 720p، الوزن 900 المُصنَّع (الخطّ لا يحمل وزنًا
+// بهذا الثقل) يُركِّب الحروف فوق بعضها داخل الكلمة — «ما الإجراء» تُرسم كتلة واحدة.
+// الإطار أظهرها وكل الأرقام كانت خضراء، فالثقل هنا قرار مقيس بالعين.
+
 export default function Present({ onClose }: { onClose: () => void }) {
   const cats = useMemo(() => [ALL, ...Array.from(new Set(quiz.map((q) => q.cat)))], []);
   const [cat, setCat] = useState<string>(ALL);

@@ -373,6 +373,16 @@
   "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
   "status": "مشتّت"
  },
+ "3 سم ‖ صفيحة: صفيحة أمريكا الجنوبية": {
+  "note": "27–34 ملم/سنة",
+  "source": "https://en.wikipedia.org/wiki/South_American_Plate",
+  "status": "صحيح"
+ },
+ "3,000 ‖ كارثة: زلزال سان فرانسيسكو": {
+  "note": "الوفيات نحو 3,000",
+  "source": "https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake",
+  "status": "صحيح"
+ },
  "3.6 مليون ‖ سؤال: لماذا تبقى النواة الداخلية صلبة رغم حرار": {
   "note": "الضغط في المركز نحو 3.6 مليون ضغط جوي",
   "source": "https://en.wikipedia.org/wiki/Earth%27s_inner_core",
@@ -531,6 +541,21 @@
   "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
   "status": "صحيح"
  },
+ "6 سم ‖ صفيحة: صفيحة الفلبين البحرية": {
+  "note": "48–84 ملم/سنة",
+  "source": "https://en.wikipedia.org/wiki/Philippine_Sea_Plate",
+  "status": "صحيح"
+ },
+ "6 كم/ث ‖ مصطلح: الموجات الأولية P": {
+  "note": "نحو 6 كم/ث في القشرة",
+  "source": "https://en.wikipedia.org/wiki/P_wave",
+  "status": "صحيح"
+ },
+ "6,000 ‖ كارثة: زلزال تشيلي العظيم": {
+  "note": "المصادر تعطي 1,000–6,000؛ نُشر المدى بدل رقم واحد (كان 1,655)",
+  "source": "https://en.wikipedia.org/wiki/1960_Valdivia_earthquake",
+  "status": "صحيح"
+ },
  "6,400 ‖ كارثة: زلزال كوبي": {
   "note": "6,434 في المصادر",
   "source": "https://en.wikipedia.org/wiki/Great_Hanshin_earthquake",
@@ -545,6 +570,11 @@
   "note": "60 ثانية زمن S لا الفارق",
   "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
   "status": "مشتّت"
+ },
+ "60 كم/س ‖ كارثة: ثوران نيفادو ديل رويز": {
+  "note": "اللهار بسرعة 60 كم/س",
+  "source": "https://en.wikipedia.org/wiki/Armero_tragedy",
+  "status": "صحيح"
  },
  "60% ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
   "note": "الجواب نحو 12%",

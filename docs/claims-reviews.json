@@ -29,6 +29,10 @@
   "source": "https://en.wikipedia.org/wiki/1985_Mexico_City_earthquake",
   "status": "صحيح"
  },
+ "10,994 متر ‖ مصطلح: الخندق المحيطي": {
+  "source": "https://www.ncei.noaa.gov/news/planet-postcard-mariana-trench",
+  "status": "صحيح"
+ },
  "100 كم ‖ مصطلح: الغلاف الصخري": {
   "note": "USGS: 80 كم على الأقل؛ والنطاق الشائع 70–100",
   "source": "https://pubs.usgs.gov/gip/dynamic/inside.html",
@@ -103,6 +107,11 @@
   "source": "https://volcano.si.edu/volcano.cfm?vn=264040",
   "status": "صحيح"
  },
+ "1500 كم ‖ كارثة: زلزال سومطرة وتسونامي المحيط الهندي": {
+  "note": "كسر الفالق نحو 1,500 كم",
+  "source": "https://en.wikipedia.org/wiki/2004_Indian_Ocean_earthquake_and_tsunami",
+  "status": "صحيح"
+ },
  "17 ألف ‖ كارثة: زلزال تشيلي العظيم": {
   "note": "عبر المحيط إلى اليابان والفلبين",
   "source": "https://www.ngdc.noaa.gov/hazard/data/publications/1960_0522.pdf",
@@ -133,6 +142,11 @@
   "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
   "status": "صحيح"
  },
+ "1815 ‖ مصطلح: مؤشر الانفجار البركاني VEI": {
+  "note": "تامبورا أبريل 1815",
+  "source": "https://volcano.si.edu/volcano.cfm?vn=264040",
+  "status": "صحيح"
+ },
  "1816 ‖ كارثة: ثوران تامبورا": {
   "note": "السنة بلا صيف",
   "source": "https://en.wikipedia.org/wiki/1815_eruption_of_Mount_Tambora",
@@ -142,6 +156,20 @@
   "note": "سنة كراكاتوا، وهي خيار في سؤال نشأة علم الزلازل (الجواب لشبونة)",
   "source": "",
   "status": "خيار"
+ },
+ "19,759 ‖ كارثة: زلزال توهوكو": {
+  "note": "الوفيات الرسمية 19,759",
+  "source": "https://en.wikipedia.org/wiki/2011_T%C5%8Dhoku_earthquake_and_tsunami",
+  "status": "صحيح"
+ },
+ "1902 ‖ مصطلح: التدفق الحارق": {
+  "source": "https://en.wikipedia.org/wiki/1902_eruption_of_Mount_Pel%C3%A9e",
+  "status": "صحيح"
+ },
+ "1906 ‖ مصطلح: الانزلاق المرن": {
+  "note": "زلزال 1906 الذي درسه ريد",
+  "source": "https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake",
+  "status": "صحيح"
  },
  "1909 ‖ مصطلح: موهو (فاصل موهوروفيسيتش)": {
   "note": "حُدّد 1909",
@@ -203,14 +231,47 @@
   "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
   "status": "صحيح"
  },
+ "20 ثانية ‖ كارثة: زلزال كوبي": {
+  "note": "مدة الاهتزاز نحو 20 ثانية",
+  "source": "https://en.wikipedia.org/wiki/Great_Hanshin_earthquake",
+  "status": "صحيح"
+ },
+ "20,000 ‖ كارثة: زلزال بوج 2001": {
+  "note": "التقديرات 13,800–20,000",
+  "source": "https://en.wikipedia.org/wiki/2001_Gujarat_earthquake",
+  "status": "صحيح"
+ },
  "200 ألف ‖ كارثة: ثوران بيناتوبو": {
   "note": "USGS: نحو 200 ألفًا أُخلوا من السهول",
   "source": "https://pubs.usgs.gov/fs/1997/fs113-97/",
   "status": "صحيح"
  },
+ "2001 ‖ كارثة: زلزال بوج 2001": {
+  "note": "26 يناير 2001",
+  "source": "https://en.wikipedia.org/wiki/2001_Gujarat_earthquake",
+  "status": "صحيح"
+ },
+ "2004 ‖ مصطلح: التسونامي": {
+  "note": "14 دولة",
+  "source": "https://en.wikipedia.org/wiki/2004_Indian_Ocean_earthquake_and_tsunami",
+  "status": "صحيح"
+ },
+ "2010 ‖ مصطلح: الموجات السطحية": {
+  "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
+  "status": "صحيح"
+ },
+ "2011 ‖ مصطلح: الزلزال": {
+  "source": "https://www.nationalgeographic.com/science/article/110316-japan-earthquake-shortened-days-earth-axis-spin-nasa-science",
+  "status": "صحيح"
+ },
  "2013 ‖ كارثة: زلزال ألاسكا العظيم": {
   "note": "سنة الدولار المرجعي للخسائر",
   "source": "https://en.wikipedia.org/wiki/1964_Alaska_earthquake",
+  "status": "صحيح"
+ },
+ "2023 ‖ مصطلح: البؤرة (الهيبوسنتر)": {
+  "note": "صُحّح في المصطلح أيضًا: 10 كم في ويكيبيديا و18 في غيرها",
+  "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
   "status": "صحيح"
  },
  "210 ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
@@ -236,6 +297,11 @@
  "227,000 ‖ كارثة: زلزال سومطرة وتسونامي المحيط الهندي": {
   "note": "227,898 في 14 دولة",
   "source": "https://en.wikipedia.org/wiki/2004_Indian_Ocean_earthquake_and_tsunami",
+  "status": "صحيح"
+ },
+ "23,000 ‖ كارثة: ثوران نيفادو ديل رويز": {
+  "note": "نحو 23 ألفًا في أرميرو",
+  "source": "https://en.wikipedia.org/wiki/Armero_tragedy",
   "status": "صحيح"
  },
  "24 كم ‖ كارثة: ثوران سانت هيلينز": {
@@ -282,6 +348,11 @@
   "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
   "status": "مشتّت"
  },
+ "3.6 مليون ‖ سؤال: لماذا تبقى النواة الداخلية صلبة رغم حرار": {
+  "note": "الضغط في المركز نحو 3.6 مليون ضغط جوي",
+  "source": "https://en.wikipedia.org/wiki/Earth%27s_inner_core",
+  "status": "صحيح"
+ },
  "30 كم ‖ مصطلح: الكالديرا": {
   "note": "توبا 100 كم طولًا و30 كم عرضًا؛ كان «بعرض 100 كم»",
   "source": "https://en.wikipedia.org/wiki/Lake_Toba",
@@ -310,6 +381,15 @@
  "35 ثانية ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
   "note": "210÷6=35",
   "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
+  "status": "صحيح"
+ },
+ "35 كم ‖ مصطلح: موهو (فاصل موهوروفيسيتش)": {
+  "source": "https://en.wikipedia.org/wiki/Mohorovi%C4%8Di%C4%87_discontinuity",
+  "status": "صحيح"
+ },
+ "350 كم ‖ كارثة: زلزال مكسيكو سيتي": {
+  "note": "البؤرة قبالة الساحل على نحو 350 كم",
+  "source": "https://en.wikipedia.org/wiki/1985_Mexico_City_earthquake",
   "status": "صحيح"
  },
  "36,000 ‖ كارثة: ثوران كراكاتوا": {
@@ -451,6 +531,11 @@
   "source": "https://en.wikipedia.org/wiki/Lower_mantle",
   "status": "صحيح"
  },
+ "6371 كم ‖ سؤال: أي هذه الطبقات هي الأكثر سماكة؟": {
+  "note": "نصف قطر الأرض 6,371 كم",
+  "source": "https://en.wikipedia.org/wiki/Earth",
+  "status": "صحيح"
+ },
  "65 ألف ‖ مصطلح: الظهر المحيطي": {
   "note": "منظومة الظهور المحيطية نحو 65 ألف كم",
   "source": "https://oceanexplorer.noaa.gov/ocean-fact/mid-ocean-ridge/",
@@ -459,6 +544,11 @@
  "66 مليون ‖ مصطلح: الانقراض الجماعي": {
   "note": "66.043 ± 0.01 مليون",
   "source": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_boundary",
+  "status": "صحيح"
+ },
+ "70 كم ‖ سؤال: أي هذه الطبقات هي الأكثر سماكة؟": {
+  "note": "سماكة القشرة 5–70 كم",
+  "source": "https://en.wikipedia.org/wiki/Earth",
   "status": "صحيح"
  },
  "700 ‖ مصطلح: التدفق الحارق": {
@@ -474,6 +564,11 @@
  "75% ‖ صفيحة: صفيحة المحيط الهادئ": {
   "note": "75% من البراكين النشطة",
   "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
+  "status": "صحيح"
+ },
+ "8 كم ‖ مصطلح: موهو (فاصل موهوروفيسيتش)": {
+  "note": "الموهو نحو 8 كم تحت المحيطات و35 تحت القارات",
+  "source": "https://en.wikipedia.org/wiki/Mohorovi%C4%8Di%C4%87_discontinuity",
   "status": "صحيح"
  },
  "85 كم ‖ مصطلح: الكالديرا": {
@@ -510,14 +605,35 @@
   "source": "https://www.usgs.gov/centers/alaska-science-center/science/1964-great-alaska-earthquake-and-tsunami",
   "status": "صحيح"
  },
+ "Mw 6.6 ‖ كارثة: زلزال بام": {
+  "source": "https://en.wikipedia.org/wiki/2003_Bam_earthquake",
+  "status": "صحيح"
+ },
+ "Mw 6.9 ‖ كارثة: زلزال كوبي": {
+  "source": "https://en.wikipedia.org/wiki/Great_Hanshin_earthquake",
+  "status": "صحيح"
+ },
  "Mw 7.0 ‖ كارثة: زلزال هايتي": {
   "note": "قوة 7.0 Mw",
   "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
   "status": "صحيح"
  },
+ "Mw 7.6 ‖ كارثة: زلزال تانغشان": {
+  "source": "https://en.wikipedia.org/wiki/1976_Tangshan_earthquake",
+  "status": "صحيح"
+ },
+ "Mw 7.8 ‖ كارثة: زلزالا تركيا وسوريا": {
+  "note": "7.8 ثم 7.5",
+  "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
+  "status": "صحيح"
+ },
  "Mw 7.9 ‖ كارثة: زلزال سان فرانسيسكو": {
   "note": "قوة 7.9",
   "source": "https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake",
+  "status": "صحيح"
+ },
+ "Mw 8.0 ‖ كارثة: زلزال مكسيكو سيتي": {
+  "source": "https://en.wikipedia.org/wiki/1985_Mexico_City_earthquake",
   "status": "صحيح"
  },
  "Mw 9.1 ‖ كارثة: زلزال توهوكو": {

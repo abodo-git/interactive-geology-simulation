@@ -37,7 +37,7 @@ export default function Misconceptions({ onClose }: { onClose: () => void }) {
         <p className="mb-3 text-[12px] font-medium leading-relaxed text-slate-400">
           ما يقوله الطالب خطأً في كل وحدة، منسوبًا إلى السؤال الذي يكشفه. التصحيح والحركة الصفّية في ملاحظة الوحدة.
         </p>
-        <div className="space-y-2.5">
+        <div className="mis-mods space-y-2.5">
           {teachingNotes.map((n) => (
             <section key={n.page}>
               <div className="mb-1 flex items-center gap-2">

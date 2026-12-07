@@ -373,14 +373,11 @@ canvas { display: block; }
    تُطبَّق لأن `.note-panel{padding:0 !important}` يسبقها في الوسائط نفسها. */
 @media print {
   .note-panel.mis-panel li { padding-top: 4px !important; padding-bottom: 4px !important; }
-  /* الفهرس صار تسع وحدات و27 خطأً بعد ملاحظتي كوارث وسلامة، وكان سطرًا واحدًا
-     يتجاوز A4. الورقة مرجع يُقرأ بالعين لا نصًّا يُقرأ سطرًا سطرًا، فالسطور
-     تُضغط ولا يُحذف منها شيء. */
-  .note-panel.mis-panel { font-size: 10.5px !important; }
-  .note-panel.mis-panel section { margin-bottom: 2px !important; }
-  .note-panel.mis-panel h3 { font-size: 11px !important; }
-  .note-panel.mis-panel li { padding-top: 1px !important; padding-bottom: 1px !important; font-size: 10px !important; line-height: 1.28 !important; }
-  .note-panel.mis-panel p { font-size: 10px !important; line-height: 1.3 !important; margin-bottom: 4px !important; }
+  /* الفهرس صار تسع وحدات و27 خطأً بعد ملاحظتي كوارث وسلامة، فلم يتّسع على A4
+     في عمود واحد. الحلّ عمودان لا خطّ أصغر: الورقة تُقرأ على مكتب، والنصّ
+     تحت 11px يُقاس في البوّابة كإخفاق لا كتوفير. */
+  .note-panel.mis-panel .mis-mods { column-count: 2; column-gap: 16px; }
+  .note-panel.mis-panel .mis-mods section { break-inside: avoid; page-break-inside: avoid; margin-bottom: 5px !important; }
   .note-panel.mis-panel section { break-inside: avoid; page-break-inside: avoid; }
 }
 

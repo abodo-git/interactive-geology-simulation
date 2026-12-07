@@ -30,6 +30,9 @@ const PLANT_COUNT = process.env.SUMMARY_PRINT_PLANT_COUNT === "1";
 const PLANT_LINK = process.env.SUMMARY_PRINT_PLANT_LINK === "1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
+// أرضية حجم الخط في الورقة: 11px. تُقاس كل عناصر النصّ المرسومة؛ ما تحت
+// الأرضية يُفشل. «صفحة واحدة» ليست كافية إذا حُمّلت بتصغير الخط حتى تمرّ.
+const MIN_PRINT_FS = 11;
 const lines = [];
 
 // المحاولة الأسوأ: كل سؤال، كل جواب خاطئ، بترتيب الخيارات كما هو.
@@ -53,6 +56,20 @@ let id = 0; const pend = new Map();
 ws.onmessage = (m) => { const o = JSON.parse(m.data); if (o.id && pend.has(o.id)) { pend.get(o.id)(o); pend.delete(o.id); } };
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result?.result?.value;
+
+// أصغر خطّ مرسوم في اللوحة المطبوعة. تُقاس أوراق الشجرة كلها، فالنصّ الموروث
+// من أب لا يُفلت: القيمة المحسوبة على العنصر الورقي هي ما يُطبع.
+const minPrintFont = async () => {
+  const fs = await ev(`(() => {
+    const a = document.querySelector('.note-panel');
+    if (!a) return [];
+    return [...a.querySelectorAll('*')]
+      .filter((el) => el.children.length === 0 && (el.textContent || '').trim())
+      .map((el) => parseFloat(getComputedStyle(el).fontSize))
+      .filter((n) => Number.isFinite(n));
+  })()`);
+  return Array.isArray(fs) && fs.length ? Math.min(...fs) : NaN;
+};
 await send("Page.enable"); await send("Runtime.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: PAGE_W, height: PAGE_H, deviceScaleFactor: 1, mobile: false });
 
@@ -172,6 +189,9 @@ for (const { href, m } of planLinks) {
   if (t.opening !== want.q) failures.push(`خطة ${href}: سؤال الافتتاح ليس خطأ الفهرس ${idx}`);
 }
 
+const mf = await minPrintFont();
+if (!(mf >= MIN_PRINT_FS)) failures.push(`أصغر خطّ في الورقة ${Number.isFinite(mf) ? mf + "px" : "لم يُقرأ"} والأرضية ${MIN_PRINT_FS}px`);
+else lines.push(`أصغر خطّ في الورقة ${mf}px (الأرضية ${MIN_PRINT_FS}px)`);
 const pdf = await send("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.47, marginBottom: 0.47, marginLeft: 0.47, marginRight: 0.47 });
 const buf = Buffer.from(pdf.result?.data ?? "", "base64");
 if (!buf.length) { console.error("✗ لم يُنتج الطباعة PDF"); done(1); }

@@ -14,6 +14,8 @@ const USABLE = PAGE_H - MARGIN * 2;
 const PLANT = process.env.NOTE_PRINT_PLANT === "1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [], lines = [];
+// أرضية حجم الخط في الورقة: 11px.
+const MIN_PRINT_FS = 11;
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-noteprint-${process.pid}`, "about:blank"], { stdio: "ignore" });
@@ -25,6 +27,18 @@ let id = 0; const pend = new Map();
 ws.onmessage = (m) => { const o = JSON.parse(m.data); if (o.id && pend.has(o.id)) { pend.get(o.id)(o); pend.delete(o.id); } };
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result?.result?.value;
+
+const minPrintFont = async () => {
+  const fs = await ev(`(() => {
+    const a = document.querySelector('.note-panel');
+    if (!a) return [];
+    return [...a.querySelectorAll('*')]
+      .filter((el) => el.children.length === 0 && (el.textContent || '').trim())
+      .map((el) => parseFloat(getComputedStyle(el).fontSize))
+      .filter((n) => Number.isFinite(n));
+  })()`);
+  return Array.isArray(fs) && fs.length ? Math.min(...fs) : NaN;
+};
 await send("Page.enable"); await send("Runtime.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: PAGE_W, height: PAGE_H, deviceScaleFactor: 1, mobile: false });
 await send("Emulation.setEmulatedMedia", { media: "print" });
@@ -58,6 +72,8 @@ for (const note of teachingNotes) {
   if (r.liveControls > 0) failures.push(`${note.page}: ${r.liveControls} زرًّا أو رابطًا يُطبع في الورقة`);
   if (r.overX > 0) failures.push(`${note.page}: فيض عرضي ${r.overX}px`);
   if (r.h > USABLE) failures.push(`${note.page}: ارتفاع ${r.h}px فوق صفحة A4 (الحدّ ${USABLE}px)`);
+  const mf = await minPrintFont();
+  if (!(mf >= MIN_PRINT_FS)) failures.push(`${note.page}: أصغر خطّ ${Number.isFinite(mf) ? mf + "px" : "لم يُقرأ"} والأرضية ${MIN_PRINT_FS}px`);
   lines.push(`${note.page}: ${r.rows} أخطاء · ${r.h}px من ${USABLE} · ${pages} صفحة · عرض ${r.w}px · فيض ${r.overX}px`);
 }
 

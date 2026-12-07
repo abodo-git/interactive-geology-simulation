@@ -18,8 +18,13 @@ const BASE = `http://127.0.0.1:${PORT_WEB}/`;
 const PAGE_W = 794, PAGE_H = 1123, MARGIN = 45;
 const USABLE = PAGE_H - MARGIN * 2;
 const PLANT = process.env.MIS_PRINT_PLANT === "1";
+// نبات الأرضية: تصغير الخطّ حتى تمرّ الصفحة يجب أن يُقرأ إخفاقًا.
+const PLANT_SMALL = process.env.MIS_PRINT_PLANT_SMALL === "1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
+// أرضية حجم الخط في الورقة: 11px. تُقاس كل عناصر النصّ المرسومة؛ ما تحت
+// الأرضية يُفشل. «صفحة واحدة» ليست كافية إذا حُمّلت بتصغير الخط حتى تمرّ.
+const MIN_PRINT_FS = 11;
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 if (!chrome) { console.error("✗ لا كروم"); process.exit(1); }
@@ -34,6 +39,20 @@ let id = 0; const pend = new Map();
 ws.onmessage = (m) => { const o = JSON.parse(m.data); if (o.id && pend.has(o.id)) { pend.get(o.id)(o); pend.delete(o.id); } };
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result?.result?.value;
+
+// أصغر خطّ مرسوم في اللوحة المطبوعة. تُقاس أوراق الشجرة كلها، فالنصّ الموروث
+// من أب لا يُفلت: القيمة المحسوبة على العنصر الورقي هي ما يُطبع.
+const minPrintFont = async () => {
+  const fs = await ev(`(() => {
+    const a = document.querySelector('.note-panel');
+    if (!a) return [];
+    return [...a.querySelectorAll('*')]
+      .filter((el) => el.children.length === 0 && (el.textContent || '').trim())
+      .map((el) => parseFloat(getComputedStyle(el).fontSize))
+      .filter((n) => Number.isFinite(n));
+  })()`);
+  return Array.isArray(fs) && fs.length ? Math.min(...fs) : NaN;
+};
 await send("Page.enable"); await send("Runtime.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: PAGE_W, height: PAGE_H, deviceScaleFactor: 1, mobile: false });
 await send("Emulation.setEmulatedMedia", { media: "print" });
@@ -91,6 +110,10 @@ if (r.overX > 0) failures.push(`فيض عرضي ${r.overX}px`);
 if (r.contentH + r.padY > USABLE) failures.push(`المحتوى ${r.contentH}px + الحشو ${r.padY}px = ${r.contentH + r.padY}px فوق ${USABLE}px متاحة على A4`);
 
 // الحكم النهائي: اطبع الورقة كما يطبعها المعلم وعدّ صفحاتها.
+if (PLANT_SMALL) await ev(`(() => { let st = document.getElementById('mis-small'); if (!st) { st = document.createElement('style'); st.id = 'mis-small'; document.head.append(st); } st.textContent = '.note-panel.mis-panel li{font-size:9px !important}'; return 1; })()`);
+const mf = await minPrintFont();
+if (!(mf >= MIN_PRINT_FS)) failures.push(`أصغر خطّ في الورقة ${Number.isFinite(mf) ? mf + "px" : "لم يُقرأ"} والأرضية ${MIN_PRINT_FS}px`);
+
 const pdf = await send("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.47, marginBottom: 0.47, marginLeft: 0.47, marginRight: 0.47 });
 const buf = Buffer.from(pdf.result?.data ?? "", "base64");
 if (!buf.length) failures.push("لم يُنتج الطباعة PDF — لم يُقس عدد الصفحات");

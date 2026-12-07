@@ -87,6 +87,12 @@ console.log(`عمود «السياق» مقتطف من أول موضع ظهر ف
 console.log(`والادّعاء المتكرّر يُراجَع مرة واحدة، والموضع المذكور أوله و«مرّات» تقول كم مرّة.\n`);
 console.log(`| # | الادّعاء | السياق | الموضع | مواضع أخرى | مرّات | المصدر | الحالة |`);
 console.log(`|---|---|---|---|---|---|---|---|`);
+if (process.argv.includes("--unreviewed")) {
+  const left = list.filter((r) => !reviews[rk(r)]);
+  console.log(`غير مُراجَع: ${left.length} من ${list.length}`);
+  for (const r of left) console.log(`- ${r.claim} ‖ ${r.where} ‖ مواضع أخرى: ${r.places.filter((w) => w !== r.where).join("، ") || "—"}`);
+  process.exit(0);
+}
 list.forEach((r, i) => {
   const rev = reviews[rk(r)] ?? {};
   const status = rev.status === "صحيح" ? "✓" : rev.status === "خطأ" ? "✗" : rev.status === "مشتّت" ? "○" : rev.status === "خيار" ? "◇" : "☐";

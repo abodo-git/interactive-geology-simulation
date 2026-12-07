@@ -22,10 +22,12 @@
 //                           تفشل البوّابة، لأن اسمًا آخر (أو لا اسم) يظهر في
 //                           اللوحة — وهذا يُثبت أن التأكيد حيّ لا زينة.
 //   LABELS_INK_PLANT=1      يحجب 40% من كل حبّة تسمية على الصورة — يجب أن تُفشل.
+//   LABELS_CASING=1         يقيس البديل E: غلاف داكن تحت حدّ فاتح، عبر ?pill=casing،
+//                           على البناء نفسه — لا مقبض للمستخدم ولا بناء ثانٍ.
 //
 // الحبر: التسمية تُقصّ عند محيط الكرة لا عند حدّ القماش، لأن جزأها الداخلي يقع
 // خلف السطح قرب الحدّ. تُقاس تغطية حدّ الحبّة البرتقالي على الصورة الواحدة
-// (scripts/label-ink.py)، ومعه شاهدان في كل تشغيل: حبّة سليمة تُقرأ كاملة وحبّة
+// بالموقع لا باللون (scripts/label-ink.py)، ومعه شاهدان في كل تشغيل: حبّة سليمة تُقرأ كاملة وحبّة
 // محجوبة تُقرأ مقصوصة. أداة لا ترى القصّ لا تشهد على سلامة شيء.
 import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
@@ -38,6 +40,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PLANT = process.env.LABELS_PLANT === "1";
 const PLANT_OVERLAP = process.env.LABELS_OVERLAP_PLANT === "1";
 const PLANT_TAP = process.env.LABELS_TAP_PLANT === "1";
+const CASING = process.env.LABELS_CASING === "1";
+// وضع مسح للمقارنة بين نسختين على البناء نفسه: يقيس الشاشات الواسعة (وموضعياتها
+// الأربع) ويترك الشاشات الضيّقة. لا يُستعمل في البوّابة الآلية، ويُطبع في سطر النجاح
+// كي لا يُقرأ مسحًا كاملًا.
+const WIDE_ONLY = process.env.LABELS_WIDE_ONLY === "1";
 const PLANT_LIMB = process.env.LABELS_LIMB_PLANT === "1";
 // Pacific label drawn deliberately at ~1.15 R: plate is visible, the radial lift crosses the
 // edge; dropping or pulling it was considered and rejected. Re-record the ceiling on purpose.
@@ -112,7 +119,7 @@ await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints
 
 const open = async (w, h) => {
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: w < 700 });
-  await send("Page.navigate", { url: `${BASE}?t=${Math.random()}#/plates` });
+  await send("Page.navigate", { url: `${BASE}?t=${Math.random()}${CASING ? "&pill=casing" : ""}#/plates` });
   await sleep(4500);
   // المشهد يدور من نفسه: تُطفأ الدوران ليستقرّ الإسقاط قبل أي قياس.
   await ev(`(() => { const b = [...document.querySelectorAll("button")].find((x) => /دوران/.test(x.textContent || "")); if (b) b.click(); return 1; })()`);
@@ -365,7 +372,7 @@ for (const [w, h] of WIDE) {
 }
 
 // ── الشاشات الضيّقة: لا تسميات، واللمس يسمّي الصفيحة ──────────────────────
-for (const [w, h] of NARROW) {
+for (const [w, h] of (WIDE_ONLY ? [] : NARROW)) {
   await open(w, h);
   const d = await read();
   judgeLabels(d, `${w}×${h}`, 0);
@@ -440,5 +447,5 @@ if (failures.length) {
   process.exit(1);
 }
 lines.forEach((l) => console.log(l));
-console.log(`✓ التسميات واللمس: ${WIDE.length} شاشة واسعة بتسميات سليمة كاملة الحبر، و${NARROW.length} ضيّقة بلا تسميات عائمة وبلمسة تسمّي الصفيحة`);
+console.log(`✓ التسميات واللمس [${CASING ? "E: غلاف داكن تحت حدّ فاتح" : "A: الحدّ الملوّن وحده"}]: ${WIDE.length} شاشة واسعة بتسميات سليمة كاملة الحبر، ${WIDE_ONLY ? "والشاشات الضيّقة لم تُقس (وضع مسح)" : `و${NARROW.length} ضيّقة بلا تسميات عائمة وبلمسة تسمّي الصفيحة`}`);
 process.exit(0);

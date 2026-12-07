@@ -194,12 +194,25 @@ With the rule on: truncated 0 at all four poses, 6 labels drawn at the default p
 
 ## Pending deploy
 
-`d39308d` (pill culling: overlay-panel exclusion zone, 12 px hysteresis, flicker sweep) is on `main` and is **not live**.
-Live is `index-B3rpxNK4.js`, md5 `eb99f94a01a93d133a1b7294fbf9da63`, which carries the worksheet label and the glossary
-fix but not the culling. Deploy is held on purpose: GitHub Actions is refusing jobs (account billing) and Pages is set to
-`build_type: workflow`, so a `gh-pages` branch push publishes nothing. Flipping Pages to `legacy` to force it would leave
-the setting in a state that silently stops `actions/deploy-pages` when billing returns. When CI is back: re-run the
-refused jobs, deploy through the workflow, and confirm the live bundle carries the culling.
+CORRECTED 2026-12-07 23:40. This section said `d39308d` was pending and live was `index-B3rpxNK4.js`. Both were true
+when written and are false now, and the way they became false is worth keeping: nobody deployed by hand, a workflow run
+on a push simply succeeded.
+
+Verified from GitHub's records, not from memory:
+- workflow run 273, "🌋 Deploy GeoLab to GitHub Pages", event push, head `6d914ea`, conclusion success, 07:32Z;
+- deployment `8341642699`, sha `6d914ea`, environment `github-pages`, state success at 07:46:06Z, environment_url
+  https://abodo-git.github.io/interactive-geology-simulation/;
+- the site served `assets/index-BEYk78Ra.js` at that time, the content-addressed bundle this source builds to
+  (md5 `2860544be58248f240356f5d71372a84`), so what went live was this code and not the older `index-B3rpxNK4.js`.
+
+The route is `.github/workflows/deploy.yml`: push to main or workflow_dispatch, then `actions/upload-pages-artifact@v3`
+and `actions/deploy-pages@v4`. It is the only deploy path in the repo: Pages is `build_type: workflow`, there is no
+`gh-pages` branch on origin (heads are main, ab-casing, contrast-baselines), and package.json has no deploy script. A
+branch push therefore publishes nothing, and there is no second route to fall back on when Actions is unavailable.
+
+One failure in the record, kept rather than hidden: the run for `bb37d3e` failed on a step named "Render gates". The
+likely cause is the runner defect fixed in `726748d` - it spawned `sh -c` without `node_modules/.bin` on PATH, so `vite`
+was not found - and the run after that fix succeeded. The step log would confirm it; the step name alone does not.
 
 Full local pass on `d39308d`, one run in order, 2026-12-07 00:06: **green**, exit 0, 730 s wall, 121 checks passed,
 0 failed. `check:contrast` printed `BUILD-PRINT 6c0ca60a9ed542ed`, matching the committed baseline, so the rebuild is
@@ -467,14 +480,51 @@ so all six labels read 0 percent edge coverage, the gate went red with eight fai
 0 percent — "the instrument cannot see a whole pill, so its verdict on the others is void". That is the same colour-proxy
 defect the silhouette sampler had, in the gate that blocks deploys.
 
-So E is unmeasured, not failed, and measuring it would mean making the truncation detector positional as well. That is a
-change to a blocking gate and it needs its own validation (and its own plant) rather than being done at one in the morning
-to settle a decorative number.
+So E was unmeasured at that point, not failed, and measuring it needed the truncation detector to find a border by
+position rather than by colour. That was done later the same night (`72e2fdc`), with its own plant, and E was measured
+afterwards - see the next section. The fallback recorded here (close at 2.72 and accept it) was NOT taken; it is kept
+because it shows what the choice looked like before the instrument was fixed.
 
-Per the fallback fixed before measuring, the silhouette item closes at 2.72 at 180 degrees: two-tone is the strongest
-construction available for a mid-tone ground, the label's legibility comes from text at 15.03, and one ground at one pose
-out of four is not a defect worth more of the night. The gate keeps printing the number as a diagnostic, with the fill
-number beside it, and stays non-blocking.
+## The two-tone pill: measured at last, and it clears the bar (2026-12-07)
+
+The item was left open at 2.72 on a fallback, with the two-tone variant recorded as unmeasurable. That was true of the
+gate at the time and false shortly after: `72e2fdc` made the truncation detector find a pill's border by position instead
+of hunting orange pixels, and its own plant proves it sees a border that is not orange (blue-green on dark 1.00,
+near-white on light 1.00, and no border at all 0.00, each read to its expected value).
+
+With that fixed, both variants were measured on the SAME build, so the difference between them cannot be a difference
+between two builds. The two-tone is now the default; `?pill=plain` reproduces the old single-tone for comparison.
+
+Bar, stated before this measurement: clear 3.0 at 180 degrees, keep the other three poses at or above 3.0, no drop in
+text-against-fill. 1280x800, four poses, 265 samples per side:
+
+```
+variant                          0      90     180    270    worst      text/fill
+A  single-tone (was shipping)    3.20   3.64   2.72   6.60   2.72 @180  15.03
+E  dark casing + light stroke    5.75   6.78   4.40  12.61   4.40 @180  15.18
+```
+
+E clears the floor at every pose with a margin of 1.40, text-against-fill improves slightly, ink coverage is 100 percent
+on every side with the healthy witness at 100 and the blocked witness at 0, and the flicker sweep stays at its two-toggle
+limit on «صفيحة كوكوس». So the pill now carries a dark casing under a light stroke, and the item closes by measurement
+rather than by exception.
+
+What the light-stroke-only variant settled, and why it is worth more than its number: it moved the failure instead of
+removing it. At 180 degrees the light border beat the teal water it used to match (2.30 to 3.74), but at 0 degrees the
+border became washed orange rgb(185,134,90) on bright orange ground rgb(254,169,78) at 1.66, taking that pose from 3.09
+to 2.01. A single stroke colour cannot hold a dark ground and a bright one at once; a casing can, because the edge it
+presents changes with what is behind it.
+
+Measurement notes, so this can be repeated:
+- `LABELS_CASING=1` measures E, `?pill=plain` measures A, and `LABELS_WIDE_ONLY=1` measures the wide screens and their
+  four poses while printing that the narrow screens were not measured. The last one exists because the full gate does not
+  fit in one 120-second command on a loaded box; it is a probe mode, CI never sets it, and the pass line says so.
+- Freshness: the numbers above were measured on print `9e8d30127a161db4`. The numbers this file carried before
+  (3.59 / 3.64 / 2.72 / 6.60) were the gate's last recorded readings rather than a re-measurement; the 0 degree value
+  moved from 3.59 to 3.20 between them, which is pose and raster variation on the same construction, and the worst value
+  did not move.
+- The build print changed with the pill, so the contrast baseline was re-measured on `9e8d30127a161db4`: 15 routes clean
+  at 360x780 and 4+4 at 1440x900, floor unchanged at 4.5.
 
 ## check 5 — links and outputs (2026-12-07)
 

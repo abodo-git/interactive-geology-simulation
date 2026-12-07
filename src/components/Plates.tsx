@@ -22,6 +22,11 @@ function llToVec(lat: number, lon: number, r: number): THREE.Vector3 {
 // لأن الحبّة التي تدخل في القماش وتصطدم بجارتها لا تزال مكسورة. الحجم لا يُصغَّر
 // إلا فوق السقف، وحينها يُطبع الحجم الذي نزل إليه.
 const PILL_PAD = 12;
+// الغلاف الداكن تحت حدّ فاتح هو الافتراضي منذ 2026-12-07 (البديل E في
+// docs/gate-rules.md): أدنى مئين عاشر للحافّة 4.40 عند 180° على أربع وضعيات،
+// والحدّ الملوّن وحده كان 2.72. و?pill=plain يعيد النسخة القديمة للمقارنة على
+// البناء نفسه، فلا يصير الفرق بين نسختين فرقًا بين بناءين.
+const PILL_CASING = typeof location === "undefined" || new URLSearchParams(location.search).get("pill") !== "plain";
 const PILL_MIN = 240;
 const PILL_MAX = 508;
 function makeLabel(text: string, color: string): THREE.Sprite {
@@ -43,7 +48,11 @@ function makeLabel(text: string, color: string): THREE.Sprite {
   g.beginPath();
   g.roundRect(x0, 26, pw, 76, 22);
   g.fill();
-  g.strokeStyle = color; g.lineWidth = 3;
+  if (PILL_CASING) {
+    g.strokeStyle = "rgba(4,7,14,0.95)"; g.lineWidth = 10;
+    g.beginPath(); g.roundRect(x0, 26, pw, 76, 22); g.stroke();
+  }
+  g.strokeStyle = PILL_CASING ? "#e8eef7" : color; g.lineWidth = 3;
   g.beginPath(); g.roundRect(x0, 26, pw, 76, 22); g.stroke();
   g.fillStyle = "#f1f5f9";
   g.textAlign = "center"; g.textBaseline = "middle";

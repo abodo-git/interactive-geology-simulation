@@ -14,13 +14,46 @@ export function noteFor(page: PageId) {
   return teachingNotes.find((n) => n.page === page) ?? null;
 }
 
-export default function TeachingNote({ page, onClose }: { page: PageId; onClose: () => void }) {
-  const note = noteFor(page);
+// القائمة: من يصل إلى #/note من الرئيسية لم يختر وحدة بعد، فيرى الوحدات السبع
+// ثم يدخل واحدة. الرابط نفسه (#/note/<وحدة>) هو ما يفتح ملاحظة واحدة.
+function NoteList({ onClose }: { onClose: () => void }) {
+  return createPortal(
+    <div className="fixed inset-0 z-[88] flex justify-start" dir="rtl" role="dialog" aria-modal="true" aria-label="ملاحظة المعلم — اختر وحدة">
+      <button aria-label="إغلاق" onClick={onClose} className="absolute inset-0 cursor-pointer bg-black/60 backdrop-blur-sm" />
+      <aside className="note-panel relative me-auto flex h-full w-full max-w-[520px] flex-col overflow-y-auto border-e border-white/10 bg-[#0b0e15] p-5 shadow-2xl">
+        <div className="mb-4 flex items-center gap-2">
+          <GraduationCap className="size-5 text-leaf" />
+          <h2 className="font-display text-lg font-black text-white">ملاحظة المعلم</h2>
+          <button onClick={onClose} aria-label="إغلاق الملاحظة" className="ms-auto grid size-8 cursor-pointer place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
+            <X className="size-4" />
+          </button>
+        </div>
+        <p className="mb-3 text-[12.5px] font-medium leading-relaxed text-slate-400">ما يخطئ فيه الطلاب في كل وحدة، وحركة صفّية لها. اختر وحدة:</p>
+        <ul className="space-y-2">
+          {teachingNotes.map((n) => (
+            <li key={n.page}>
+              <a href={`#/note/${n.page}`} className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 text-[13px] font-bold text-slate-200 hover:bg-white/[0.07]">
+                <GraduationCap className="size-4 text-leaf" />
+                {(CAT as Record<string, string>)[n.page] ?? n.page}
+                <span className="ms-auto text-[11.5px] font-bold text-slate-500">{n.misconceptions.length} أخطاء</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </aside>
+    </div>,
+    document.body,
+  );
+}
+
+export default function TeachingNote({ page, onClose }: { page: PageId | "list"; onClose: () => void }) {
+  const note = page === "list" ? null : noteFor(page);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  if (page === "list") return <NoteList onClose={onClose} />;
   if (!note) return null;
   const title = (CAT as Record<string, string>)[page] ?? page;
   return createPortal(
@@ -63,9 +96,14 @@ export default function TeachingNote({ page, onClose }: { page: PageId; onClose:
         </h3>
         <p className="text-[13px] font-medium leading-relaxed text-slate-300">{note.check}</p>
 
-        <a href="#/quiz" onClick={onClose} className="mt-5 inline-flex items-center gap-1.5 self-start rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12px] font-bold text-slate-300 hover:bg-white/[0.08]">
-          <ArrowLeft className="size-3.5" /> افتح الاختبار
-        </a>
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <a href={`#/${page}`} onClick={onClose} className="inline-flex items-center gap-1.5 rounded-lg border border-leaf/30 bg-leaf/10 px-3 py-1.5 text-[12px] font-bold text-leaf hover:bg-leaf/20">
+            <ArrowLeft className="size-3.5" /> افتح الوحدة
+          </a>
+          <a href="#/quiz" onClick={onClose} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12px] font-bold text-slate-300 hover:bg-white/[0.08]">
+            <ArrowLeft className="size-3.5" /> افتح الاختبار
+          </a>
+        </div>
       </aside>
     </div>,
     document.body,

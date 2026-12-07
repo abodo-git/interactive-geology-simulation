@@ -98,6 +98,12 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
         </button>
       </div>
 
+      <a href="#/note" className="mt-2.5 flex items-center gap-2 rounded-xl border border-leaf/25 bg-leaf/[0.06] px-3 py-2.5 text-[12.5px] font-bold text-leaf transition-colors hover:bg-leaf/15">
+        <GraduationCap className="size-4 shrink-0" />
+        ملاحظة المعلم لكل وحدة: ما يخطئ فيه الطلاب، وحركة صفّية، وسؤال للتحقق
+        <ArrowLeft className="ms-auto size-3.5 shrink-0" />
+      </a>
+
       {/* الوحدات */}
       <div className="mt-6 mb-2 flex items-center gap-2">
         <Move3d className="size-5 text-magma" />

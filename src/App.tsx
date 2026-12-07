@@ -60,6 +60,15 @@ function PageFallback() {
 
 // رابط الورقة هو مصدر الحقيقة: #/worksheet/quake[/key] أو #/worksheet/mix[/key]?m=…&n=…
 // يُقرأ عند التحميل وعند كل تغيير في الهاش، فتعديل الرابط بيد المعلم يفتح ما يقول.
+// #/note/<وحدة> يفتح ملاحظة تلك الوحدة، و#/note يفتح قائمتها. مسار واحد لكل
+// أدوات المعلم، فلا يصل المعلم إلى أداة بطريقة تختلف عن أختها.
+function noteFromHash(hash: string): PageId | "list" | null {
+  const m = hash.match(/^#\/note(?:\/([a-z]+))?\/?$/i);
+  if (!m) return null;
+  // وحدة بلا ملاحظة (#/note/quiz) تعود إلى القائمة، فلا رابط يفتح لوحة فارغة
+  return m[1] && isPageId(m[1]) && noteFor(m[1] as PageId) ? (m[1] as PageId) : "list";
+}
+
 function sheetFromHash(hash: string): { page: PageId | "mix"; withKey: boolean; mix?: { mods: PageId[]; per: number } } | null {
   const mix = hash.match(/^#\/worksheet\/mix(\/key)?\?(.*)$/i);
   if (mix) {
@@ -84,13 +93,16 @@ export default function App() {
   const [present, setPresent] = useState(false);
   const [handout, setHandout] = useState(false);
   // ملاحظة المعلم: تُفتح بزرّ في الوحدة، ولا مسار لها — ليست سطحًا يُشارَك
-  const [note, setNote] = useState(false);
+  const [note, setNote] = useState<PageId | "list" | null>(null);
   useEffect(() => {
     // روابط مباشرة: #/worksheet/quake (ورقة الطالب) و#/worksheet/quake/key (مع المفتاح)
     setSheet(sheetFromHash(window.location.hash));
     // عرض على الشاشة: مسار مستقلّ يُفتح بالرابط كما يُفتح بالزرّ
     if (/^#\/present\b/i.test(window.location.hash)) setPresent(true);
     if (/^#\/handout\b/i.test(window.location.hash)) setHandout(true);
+    // ملاحظة المعلم: مسار مستقل (#/note أو #/note/<وحدة>) مثل الورقة والعرض
+    const n = noteFromHash(window.location.hash);
+    if (n) setNote(n);
   }, []);
 
   // التنقل عبر الهاش: زر الرجوع في المتصفح يعمل، والرابط يفتح الوحدة نفسها
@@ -99,6 +111,9 @@ export default function App() {
       const h = window.location.hash;
       if (/^#\/present\b/i.test(h)) { setPresent(true); return; }
       if (/^#\/handout\b/i.test(h)) { setHandout(true); return; }
+      const n = noteFromHash(h);
+      setNote(n ?? null);
+      if (n) return;
       setPresent(false);
       setHandout(false);
       setSheet(sheetFromHash(h));
@@ -116,7 +131,7 @@ export default function App() {
     const query = pageFromHash() === page && hash.includes("?") ? hash.slice(hash.indexOf("?")) : "";
     const target = `#/${page}${query}`;
     // رابط الورقة المباشر (#/worksheet/…) ليس صفحة: استبداله برابط الصفحة يمحو الرابط قبل أن ينسخه المعلم أو يعيد تحميله
-    const sheetLink = /^#\/(worksheet|present|handout)\b/i.test(hash);
+    const sheetLink = /^#\/(worksheet|present|handout|note)\b/i.test(hash);
     if (!sheetLink && window.location.hash !== target) {
       window.history.replaceState(null, "", target);
     }
@@ -145,6 +160,12 @@ export default function App() {
   const closeHandout = () => {
     setHandout(false);
     if (/^#\/handout\b/i.test(window.location.hash)) window.history.replaceState(null, "", `#/${page}`);
+  };
+
+  // إغلاق الملاحظة يعيد الرابط إلى صفحة الوحدة، فلا يبقى الرابط يقول "ملاحظة" بعد إغلاقها
+  const closeNote = () => {
+    setNote(null);
+    if (/^#\/note\b/i.test(window.location.hash)) window.history.replaceState(null, "", `#/${page}`);
   };
 
   const go = (id: PageId) => {
@@ -224,7 +245,7 @@ export default function App() {
           </>
         )}
         {noteFor(page) && (
-          <button onClick={() => setNote(true)} title="ملاحظة المعلم: ما يخطئ فيه الطلاب في هذه الوحدة" aria-label="ملاحظة المعلم"
+          <button onClick={() => setNote(page)} title="ملاحظة المعلم: ما يخطئ فيه الطلاب في هذه الوحدة" aria-label="ملاحظة المعلم"
             className="mt-1.5 grid size-11 cursor-pointer place-items-center rounded-xl bg-leaf/10 text-leaf transition-colors hover:bg-leaf/20">
             <GraduationCap className="size-[18px]" />
           </button>
@@ -320,7 +341,7 @@ export default function App() {
       {present && <Present onClose={closePresent} />}
       {handout && <Handout onClose={closeHandout} />}
       {sheet && <Worksheet module={sheet.page} withKey={sheet.withKey} mix={sheet.mix} onClose={closeSheet} />}
-      {note && <TeachingNote page={page} onClose={() => setNote(false)} />}
+      {note && <TeachingNote page={note} onClose={closeNote} />}
       {!focus && <AIExpert open={aiOpen} onOpenChange={setAiOpen} />}
     </div>
   );

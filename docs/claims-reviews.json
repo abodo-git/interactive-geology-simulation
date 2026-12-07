@@ -4,6 +4,11 @@
   "source": "https://en.wikipedia.org/wiki/1960_Valdivia_earthquake",
   "status": "صحيح"
  },
+ "1.1 سم ‖ صفيحة: صفيحة الكاريبي": {
+  "note": "10–11 ملم/سنة؛ كان «2 سم»",
+  "source": "https://en.wikipedia.org/wiki/Caribbean_Plate",
+  "status": "صحيح"
+ },
  "1.4 سم ‖ صفيحة: الصفيحة الأوراسية": {
   "note": "الأوراسية 7–14 ملم/سنة، وكانت «2 سم»",
   "source": "https://en.wikipedia.org/wiki/Eurasian_Plate",
@@ -529,6 +534,11 @@
  "5 ملم ‖ صفيحة: الصفيحة الأوراسية": {
   "note": "الهيمالايا ترتفع نحو 5 ملم/سنة",
   "source": "https://en.wikipedia.org/wiki/Himalayas",
+  "status": "صحيح"
+ },
+ "5.3 سم ‖ صفيحة: صفيحة نازكا": {
+  "note": "40–53 ملم/سنة؛ كان «7 سم»",
+  "source": "https://en.wikipedia.org/wiki/Nazca_Plate",
   "status": "صحيح"
  },
  "50 ألف ‖ مصطلح: التأريخ بالكربون-14": {

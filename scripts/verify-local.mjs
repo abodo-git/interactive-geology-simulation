@@ -113,6 +113,13 @@ if (!jobs.length) {
 console.log(`حدّ الفحص ${CAP}s لكل فحص · ${jobs.length} فحصًا · ${jobs.map(label).join(" ← ")}`);
 const results = [];
 for (const j of jobs) {
+  // نزع المتصفحات المتروكة قبل كل فحص: فحص قُتل عند السقف يترك متصفّحه حيًّا،
+  // والمتصفحات المتروكة تُبطئ ما بعدها حتى يُقرأ الحمل إخفاقًا في التطبيق.
+  // السطر يُطبع فقط حين يُنزع شيء، ومعه العدد.
+  try {
+    const { execFileSync } = await import("node:child_process");
+    execFileSync("node", ["scripts/reap-chrome.mjs"], { stdio: "inherit" });
+  } catch { /* النزع ليس شرطًا للفحص */ }
   const r = await run(j);
   results.push(r);
   if (r.killed) console.log(`✗ ${label(j)} KILLED at cap ${CAP}s — الفحص لم يكمل، ولا يُعدّ ناجحًا`);

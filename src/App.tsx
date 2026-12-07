@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Volume2, VolumeX, Mountain, Loader2, Search, Maximize2, Minimize2, Printer, FileText, FileKey, Sparkles } from "lucide-react";
+import { Volume2, VolumeX, Mountain, Loader2, Search, Maximize2, Minimize2, Printer, FileText, FileKey, Sparkles, GraduationCap } from "lucide-react";
 import { LAB_IDS, NAV, isPageId } from "./nav";
 import type { PageId } from "./nav";
 import Home from "./components/Home";
@@ -15,6 +15,7 @@ import GlobalSearch from "./components/GlobalSearch";
 import Worksheet from "./components/Worksheet";
 import Present from "./components/Present";
 import Handout from "./components/Handout";
+import TeachingNote, { noteFor } from "./components/TeachingNote";
 import { questionsFor } from "./data/worksheet";
 import AIExpert from "./components/AIExpert";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -82,6 +83,8 @@ export default function App() {
   const [aiOpen, setAiOpen] = useState(false);
   const [present, setPresent] = useState(false);
   const [handout, setHandout] = useState(false);
+  // ملاحظة المعلم: تُفتح بزرّ في الوحدة، ولا مسار لها — ليست سطحًا يُشارَك
+  const [note, setNote] = useState(false);
   useEffect(() => {
     // روابط مباشرة: #/worksheet/quake (ورقة الطالب) و#/worksheet/quake/key (مع المفتاح)
     setSheet(sheetFromHash(window.location.hash));
@@ -311,6 +314,13 @@ export default function App() {
       {present && <Present onClose={closePresent} />}
       {handout && <Handout onClose={closeHandout} />}
       {sheet && <Worksheet module={sheet.page} withKey={sheet.withKey} mix={sheet.mix} onClose={closeSheet} />}
+      {note && <TeachingNote page={page} onClose={() => setNote(false)} />}
+      {!focus && !note && noteFor(page) && (
+        <button onClick={() => setNote(true)} aria-label="ملاحظة المعلم" title="ملاحظة المعلم: ما يخطئ فيه الطلاب في هذه الوحدة"
+          className="fixed bottom-[128px] left-3 z-[60] inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-leaf/30 bg-[#0b0e15]/85 px-3 py-2 text-[12px] font-black text-leaf shadow-lg backdrop-blur-md transition-colors hover:bg-leaf/15 md:bottom-6">
+          <GraduationCap className="size-4" /> ملاحظة المعلم
+        </button>
+      )}
       {!focus && <AIExpert open={aiOpen} onOpenChange={setAiOpen} />}
     </div>
   );

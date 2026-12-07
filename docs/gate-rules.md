@@ -549,3 +549,14 @@ Two things the gate caught or was built to catch:
 - The first version measured page count from `documentElement.scrollHeight`, which is at least the viewport, so every category reported "2 pages" including the three-term one. Page count now comes from the content container. A number that cannot vary is not a measurement.
 - The wrapper is a `fixed inset-0` overlay, which in print media stays fixed and prints only the first page. The worksheet already had this rule (`body.ws-open .worksheet`); the handout got the same one, and the gate now asserts `position: static` in print and that the wrapper is at least as tall as its content, so the rule cannot be dropped silently.
 - Plant: `HANDOUT_PLANT=1` pads the first card to 1185 px, over a page, and the gate must report it. It reports one over-tall card in every category.
+
+## The mixed-unit worksheet: `#/worksheet/mix?m=…&n=…` (2026-12-07)
+
+A sheet could only ever be one module, because `questionsFor(page)` filters the bank by that module's category. A class test across layers and volcanoes was impossible. Now the link itself defines the sheet: `#/worksheet/mix?m=layers,volcano&n=4` takes up to four questions from each named module, in data order, and `#/worksheet/mix/key?m=…&n=…` prints the same sheet with its key. The chips in the sheet's toolbar toggle modules and the select sets the count; every change writes the hash immediately, so the URL always reproduces what is on screen.
+
+Walked at 1280: `m=layers,volcano&n=4` builds 8 questions, the same 8 after a reload, and `/key` shows the answer key. Adding the plates chip rewrote the hash to `m=layers,volcano,plates&n=4` and the count went 8 to 12.
+
+Two things the frame caught that no count would have:
+
+- The printed footer under the header carried `#/mix`, because the header prints `#/{page}` and the page is the literal string `mix`. On paper that is a dead link; it now prints the full mix URL. A frame of the sheet is what showed it.
+- `/key` on the mix did nothing at first. The sheet's state came from `useState(withKey)`, which reads the prop once; a hash change re-rendered the component with a new prop and React reused the state. Both `withKey` and `mix` now follow their props in effects, and the hash is parsed by one `sheetFromHash` used on mount and on every hash change, so editing the URL by hand opens what the URL says.

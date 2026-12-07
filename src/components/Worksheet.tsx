@@ -3,17 +3,27 @@ import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 import { NAV } from "../nav";
 import type { PageId } from "../nav";
-import { modulesWithQuestions, questionsFor, MODULE_CAT, buildSheet, simFor } from "../data/worksheet";
+import { modulesWithQuestions, questionsFor, mixedQuestions, MODULE_CAT, buildSheet, simFor } from "../data/worksheet";
 import { arCount, QUESTION_FORMS } from "../utils/ar";
 
 const LETTERS = ["أ", "ب", "ج", "د"];
 
-export default function Worksheet({ module, withKey, onClose }: { module: PageId; withKey: boolean; onClose: () => void }) {
-  const [page, setPage] = useState<PageId>(module);
+type Mix = { mods: PageId[]; per: number };
+
+export default function Worksheet({ module, withKey, mix, onClose }: { module: PageId | "mix"; withKey: boolean; mix?: Mix; onClose: () => void }) {
+  const [page, setPage] = useState<PageId | "mix">(module);
+  const [mixed, setMixed] = useState<Mix | undefined>(mix);
   // الافتراضي ورقة للطلاب بلا مفتاح؛ المعلم يُظهر المفتاح عند الحاجة
   const [key, setKey] = useState(withKey);
-  const list = buildSheet(questionsFor(page));
+  const isMix = page === "mix" && !!mixed;
+  const list = buildSheet(isMix ? mixedQuestions(mixed!.mods, mixed!.per) : questionsFor(page as PageId));
   const meta = NAV.find((n) => n.id === page);
+  // الرابط يعيد الورقة نفسها: كل تغيير في التركيب يُكتب في الهاش فورًا
+  useEffect(() => {
+    if (!isMix) return;
+    const q = `#/worksheet/mix${key ? "/key" : ""}?m=${mixed!.mods.join(",")}&n=${mixed!.per}`;
+    if (window.location.hash !== q) window.history.replaceState(null, "", q);
+  }, [isMix, key, mixed]);
   // الورقة الطويلة تُقسَّم على صفحات متوازنة بدل أن تترك سؤالاً وحيداً في صفحة
   const chunkCount = Math.ceil(list.length / 8);
   const chunks: typeof list[] = [];
@@ -46,6 +56,11 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
       ? { head: "mb-4 pb-3", h1: "text-[22px]", gap: "space-y-2.5", optGap: "gap-y-1", q: "text-[13px]", opt: "text-[12px] leading-relaxed", ans: "mt-0.5 text-[11px]" }
       : { head: "mb-6 pb-4", h1: "text-[26px]", gap: "space-y-5", optGap: "gap-y-1.5", q: "text-[13.5px]", opt: "text-[12.5px] leading-relaxed", ans: "mt-1.5 text-[11px]" };
 
+  // الرابط قد يتغيّر والورقة مفتوحة (/key أو تركيب مختلف): الحالة تتبع الخاصية،
+  // وuseState لا يقرأ الخاصية بعد التركيب
+  useEffect(() => { setKey(withKey); }, [withKey]);
+  useEffect(() => { if (mix) setMixed(mix); }, [mix]);
+
   useEffect(() => {
     document.body.classList.add("ws-open");
     return () => document.body.classList.remove("ws-open");
@@ -70,12 +85,34 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
       {/* شريط الأدوات — لا يُطبع */}
       <div className="no-print sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-neutral-200 bg-white/95 px-4 py-2.5 backdrop-blur">
         <span className="text-[12px] font-black text-neutral-700">ورقة عمل:</span>
-        <select value={page} onChange={(e) => setPage(e.target.value as PageId)}
-          className="rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-[12px] font-bold text-neutral-800">
-          {modulesWithQuestions().map((id) => (
-            <option key={id} value={id}>{NAV.find((n) => n.id === id)?.label} — {MODULE_CAT[id]}</option>
-          ))}
-        </select>
+        {isMix ? (
+          <div className="flex flex-wrap items-center gap-1">
+            {modulesWithQuestions().map((id) => {
+              const on = mixed!.mods.includes(id);
+              return (
+                <button key={id} aria-pressed={on}
+                  onClick={() => {
+                    const next = on ? mixed!.mods.filter((m) => m !== id) : [...mixed!.mods, id];
+                    if (next.length) setMixed({ ...mixed!, mods: next });
+                  }}
+                  className={`cursor-pointer rounded-lg border px-2 py-1 text-[11.5px] font-bold ${on ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 text-neutral-700 hover:bg-neutral-100"}`}>
+                  {NAV.find((n) => n.id === id)?.short}
+                </button>
+              );
+            })}
+            <select value={mixed!.per} onChange={(e) => setMixed({ ...mixed!, per: Number(e.target.value) })}
+              className="rounded-lg border border-neutral-300 bg-white px-2 py-1 text-[11.5px] font-bold text-neutral-800">
+              {[2, 4, 6, 8].map((n) => <option key={n} value={n}>{n} لكل وحدة</option>)}
+            </select>
+          </div>
+        ) : (
+          <select value={page} onChange={(e) => setPage(e.target.value as PageId)}
+            className="rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-[12px] font-bold text-neutral-800">
+            {modulesWithQuestions().map((id) => (
+              <option key={id} value={id}>{NAV.find((n) => n.id === id)?.label} — {MODULE_CAT[id]}</option>
+            ))}
+          </select>
+        )}
         <span className="text-[11px] font-bold text-neutral-500">{arCount(list.length, QUESTION_FORMS)}</span>
         <div className="ms-auto flex gap-2">
           {/* زرّان منفصلان: ورقة الطالب وحدها، أو الورقة ومعها المفتاح. لا يُطبع المفتاح مع ورقة الطلاب أبداً.
@@ -103,11 +140,11 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
                   <div>
                     <p className="text-[11px] font-black tracking-wide text-neutral-500">جيولاب — محاكي علوم الأرض</p>
                     <h1 className={`mt-1 ${S.h1} font-black leading-tight text-black`}>
-                      ورقة عمل: {meta?.label ?? ""}
+                      ورقة عمل: {isMix ? "مختلطة" : meta?.label ?? ""}
                       {ci > 0 && <span className="ms-2 rounded border border-neutral-400 px-1.5 align-middle text-[11px] font-black text-neutral-600">تابع</span>}
                     </h1>
                     <p className="mt-1 text-[12.5px] font-bold text-neutral-600">
-                      {MODULE_CAT[page]} · {arCount(list.length, QUESTION_FORMS)} اختيار من متعدد{key ? " · مفتاح الإجابة في نهاية الورقة" : ""}
+                      {isMix ? mixed!.mods.map((m) => NAV.find((n) => n.id === m)?.short ?? m).join(" + ") : MODULE_CAT[page as PageId]} · {arCount(list.length, QUESTION_FORMS)} اختيار من متعدد{key ? " · مفتاح الإجابة في نهاية الورقة" : ""}
                     </p>
                   </div>
                   <div className="shrink-0 text-left text-[11px] font-bold text-neutral-500">
@@ -123,7 +160,7 @@ export default function Worksheet({ module, withKey, onClose }: { module: PageId
                   اقرأ السؤال ثم ضع دائرة حول الحرف الصحيح. جرّب المحاكاة في الموقع قبل الإجابة:
                 </p>
                 <p dir="ltr" className="mt-0.5 text-right text-[10px] font-black tracking-tight text-neutral-800">
-                  abodo-git.github.io/interactive-geology-simulation/#/{page}
+                  abodo-git.github.io/interactive-geology-simulation/{isMix ? `#/worksheet/mix?m=${mixed!.mods.join(",")}&n=${mixed!.per}` : `#/${page}`}
                 </p>
               </header>
 

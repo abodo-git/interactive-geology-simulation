@@ -326,6 +326,24 @@ for (const c of simCases.filter((x) => !process.env.WALK_CASE || process.env.WAL
     if (p2 === p1) failures.push(`${tag}: right arrow did not advance without a reveal`);
     if (rev2 !== 0) failures.push(`${tag}: advancing without a reveal showed the answer`);
   }
+
+  // 6) الورقة المختلطة: الرابط يعيد الورقة نفسها، والمفتاح يُفتح من /key
+  await send("Page.navigate", { url: "about:blank" }); await sleep(200);
+  await send("Page.navigate", { url: BASE + "#/worksheet/mix?m=layers,volcano&n=4" }); await sleep(2600);
+  const mix = await ev(`(()=>{const w=document.querySelector('.worksheet');const t=w?w.innerText:'';
+    return { n: (t.match(/أسئلة|سؤالاً|سؤالان|سؤال/g)||[]).length ? t : '',
+      count: document.querySelectorAll('.worksheet ol > li').length,
+      cats: [...new Set([...w.querySelectorAll('section h2, section h3')].map(h=>h.innerText))].length,
+      hash: location.hash };})()`);
+  const qText = await ev(`JSON.stringify([...document.querySelectorAll('.worksheet section h2')].map(h=>h.innerText))`);
+  await send("Page.reload", {}); await sleep(2600);
+  const qText2 = await ev(`JSON.stringify([...document.querySelectorAll('.worksheet section h2')].map(h=>h.innerText))`);
+  await send("Page.navigate", { url: BASE + "#/worksheet/mix/key?m=layers,volcano&n=4" }); await sleep(2400);
+  const keyOn = await ev(`document.querySelector('.worksheet').innerText.includes('مفتاح الإجابة')`);
+  lines.push(`${tag}: mixed sheet — ${mix.count} questions, ${mix.cats} sections, same questions after reload ${qText === qText2}, key from /key ${keyOn}`);
+  if (mix.count !== 8) failures.push(`${tag}: mixed sheet built ${mix.count} questions, expected 8 (4 from each of two modules)`);
+  if (qText !== qText2) failures.push(`${tag}: the mixed sheet link does not reproduce the same questions`);
+  if (!keyOn) failures.push(`${tag}: /key on the mixed sheet did not show the answer key`);
 }
 }
 for (const l of lines) console.log("  " + l);

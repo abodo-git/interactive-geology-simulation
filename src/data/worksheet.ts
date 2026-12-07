@@ -34,6 +34,13 @@ export function questionsFor(page: PageId): Question[] {
   return cat ? quiz.filter((q) => q.cat === cat) : [];
 }
 
+/** ورقة مختلطة: حتى `per` سؤالًا من كل وحدة، بترتيب ثابت حتى يُعيد الرابط الورقة نفسها */
+export function mixedQuestions(mods: PageId[], per: number): Question[] {
+  const out: Question[] = [];
+  for (const p of mods) out.push(...questionsFor(p).slice(0, Math.max(1, per)));
+  return out;
+}
+
 export function modulesWithQuestions(): PageId[] {
   return (Object.keys(MODULE_CAT) as PageId[]).filter((p) => questionsFor(p).length > 0);
 }

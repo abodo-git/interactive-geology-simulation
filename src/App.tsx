@@ -57,6 +57,20 @@ function PageFallback() {
   );
 }
 
+// رابط الورقة هو مصدر الحقيقة: #/worksheet/quake[/key] أو #/worksheet/mix[/key]?m=…&n=…
+// يُقرأ عند التحميل وعند كل تغيير في الهاش، فتعديل الرابط بيد المعلم يفتح ما يقول.
+function sheetFromHash(hash: string): { page: PageId | "mix"; withKey: boolean; mix?: { mods: PageId[]; per: number } } | null {
+  const mix = hash.match(/^#\/worksheet\/mix(\/key)?\?(.*)$/i);
+  if (mix) {
+    const params = new URLSearchParams(mix[2]);
+    const mods = (params.get("m") || "").split(",").filter((x) => isPageId(x)) as PageId[];
+    const per = Math.max(1, Math.min(20, Number(params.get("n")) || 4));
+    return mods.length ? { page: "mix", withKey: !!mix[1], mix: { mods, per } } : null;
+  }
+  const m = hash.match(/^#\/worksheet\/([a-z]+)(\/key)?/i);
+  return m && isPageId(m[1]) ? { page: m[1] as PageId, withKey: !!m[2] } : null;
+}
+
 export default function App() {
   const [page, setPage] = useState<PageId>(initialPage);
   const [muted, setMutedState] = useState(isMuted());
@@ -64,14 +78,13 @@ export default function App() {
   const [search, setSearch] = useState(false);
   const [focus, setFocus] = useState(false);
   // الورقة تُقرأ من الهاش بعد التركيب لا أثناء الرسم: قراءة location داخل مُهيّئ الحالة تجعل الرسم غير نقي
-  const [sheet, setSheet] = useState<{ page: PageId; withKey: boolean } | null>(null);
+  const [sheet, setSheet] = useState<{ page: PageId | "mix"; withKey: boolean; mix?: { mods: PageId[]; per: number } } | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   const [present, setPresent] = useState(false);
   const [handout, setHandout] = useState(false);
   useEffect(() => {
     // روابط مباشرة: #/worksheet/quake (ورقة الطالب) و#/worksheet/quake/key (مع المفتاح)
-    const m = window.location.hash.match(/^#\/worksheet\/([a-z]+)(\/key)?/i);
-    if (m && isPageId(m[1])) setSheet({ page: m[1] as PageId, withKey: !!m[2] });
+    setSheet(sheetFromHash(window.location.hash));
     // عرض على الشاشة: مسار مستقلّ يُفتح بالرابط كما يُفتح بالزرّ
     if (/^#\/present\b/i.test(window.location.hash)) setPresent(true);
     if (/^#\/handout\b/i.test(window.location.hash)) setHandout(true);
@@ -85,6 +98,7 @@ export default function App() {
       if (/^#\/handout\b/i.test(h)) { setHandout(true); return; }
       setPresent(false);
       setHandout(false);
+      setSheet(sheetFromHash(h));
       const next = pageFromHash();
       if (next) setPage(next);
     };
@@ -113,8 +127,9 @@ export default function App() {
     const open = sheet;
     setSheet(null);
     if (open && /^#\/worksheet\//i.test(window.location.hash)) {
-      setPage(open.page);
-      window.history.replaceState(null, "", `#/${open.page}`);
+      const back = open.page === "mix" ? (open.mix?.mods[0] ?? "quiz") : open.page;
+      setPage(back as PageId);
+      window.history.replaceState(null, "", `#/${back}`);
     }
   };
 
@@ -295,7 +310,7 @@ export default function App() {
       {search && <GlobalSearch go={go} onClose={() => setSearch(false)} />}
       {present && <Present onClose={closePresent} />}
       {handout && <Handout onClose={closeHandout} />}
-      {sheet && <Worksheet module={sheet.page} withKey={sheet.withKey} onClose={closeSheet} />}
+      {sheet && <Worksheet module={sheet.page} withKey={sheet.withKey} mix={sheet.mix} onClose={closeSheet} />}
       {!focus && <AIExpert open={aiOpen} onOpenChange={setAiOpen} />}
     </div>
   );

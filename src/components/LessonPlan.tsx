@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, CalendarClock, ArrowLeft, Printer } from "lucide-react";
-import { quiz } from "../data/content";
-import { pickTickets } from "../data/picks";
+import { planFor } from "../data/plan";
+export { planFor };
 import { teachingNotes } from "../data/teaching";
 import type { PageId } from "../App";
 import { CAT } from "../data/copy";
@@ -15,14 +15,6 @@ import { CAT } from "../data/copy";
 // نفسها. التوقيت هو الإضافة الوحيدة، وهو قرار تدريس لا يُقاس ببوّابة.
 //
 // والورقة تُطبع على A4 واحدة: البوّابة تعدّ صفحات PDF لا ارتفاعًا محسوبًا.
-
-export function planFor(page: PageId) {
-  const note = teachingNotes.find((n) => n.page === page);
-  if (!note) return null;
-  const bank = quiz.filter((q) => q.cat === (CAT as Record<string, string>)[page]);
-  const picks = pickTickets(bank);
-  return { note, bank, picks, total: bank.length };
-}
 
 // عدد الأسئلة كما يُكتب في العربية: 3–10 جمع (8 أسئلة)، و11 فأكثر مفرد منصوب
 // (14 سؤالًا). «8 سؤالًا» خطأ نحوي لا تمسكه قائمة الكلمات، لأن كل كلمة فيه
@@ -112,7 +104,7 @@ function PlanList({ onClose }: { onClose: () => void }) {
 }
 
 export default function LessonPlan({ page, mis = null, period: periodProp = null, onClose }: { page: PageId | "list"; mis?: number | null; period?: number | null; onClose: () => void }) {
-  const data = page === "list" ? null : planFor(page);
+  const data = page === "list" ? null : planFor(page, mis);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -129,11 +121,8 @@ export default function LessonPlan({ page, mis = null, period: periodProp = null
   const sum = times.reduce((n, m) => n + m, 0);
   if (page === "list") return <PlanList onClose={onClose} />;
   if (!data) return null;
-  const { note, picks, total } = data;
-  // الخطأ الذي تُفتح عليه الخطة: المسمّى من ملخص المحاولات إن جاء، وإلا الأول.
-  // الفهرس يُقصّ إلى المدى بدل أن يُسقط الخطة: رابط قديم لا يفتح لوحة فارغة.
-  const picked = mis === null ? 0 : Math.min(Math.max(mis, 0), note.misconceptions.length - 1);
-  const first = note.misconceptions[picked] ?? note.misconceptions[0];
+  const { note, picks, total, first } = data;
+
   return createPortal(
     <div className="fixed inset-0 z-[88] flex justify-start" dir="rtl" role="dialog" aria-modal="true" aria-label={`خطة حصة — ${title}`}>
       <button aria-label="إغلاق" onClick={onClose} className="note-backdrop absolute inset-0 cursor-pointer bg-black/60 backdrop-blur-sm" />

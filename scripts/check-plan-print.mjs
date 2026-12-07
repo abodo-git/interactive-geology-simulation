@@ -18,7 +18,7 @@
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { teachingNotes } from "../src/data/teaching.ts";
-import { pickTickets } from "../src/data/picks.ts";
+import { planFor } from "../src/data/plan.ts";
 import { quiz } from "../src/data/content.ts";
 import { CAT } from "../src/data/copy.ts";
 
@@ -93,7 +93,9 @@ for (const note of teachingNotes) {
 
   // النصوص كلها من البيانات: الحركة، وسؤال التحقّق، وسؤال الخطأ الشائع، وأسئلة البطاقة.
   const bank = quiz.filter((q) => q.cat === CAT[note.page]);
-  const picks = pickTickets(bank);
+  const picks = planFor(note.page).picks;
+  // سؤال الافتتاح لا يعود في بطاقة الخروج.
+  if (picks.some((q) => q.q === note.misconceptions[0].q)) failures.push(`${note.page}: سؤال الافتتاح مكرر في بطاقة الخروج`);
   // بطاقة الخروج لا تحمل سؤالين عن الفكرة نفسها (سؤالا المجال المغناطيسي).
   const tk = (x) => new Set(x.replace(/[^\u0621-\u064A\s]/g, " ").split(/\s+/).filter((w) => w.length > 2));
   const ov = (a, b) => { let n = 0; for (const w of a) if (b.has(w)) n++; return n / Math.max(1, Math.min(a.size, b.size)); };

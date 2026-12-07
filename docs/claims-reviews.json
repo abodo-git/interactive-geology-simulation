@@ -4,6 +4,11 @@
   "source": "https://en.wikipedia.org/wiki/Eurasian_Plate",
   "status": "صحيح"
  },
+ "1.96 مليار ‖ سؤال: ما أطول الدهور في تاريخ الأرض؟": {
+  "note": "2,500–538.8 = نحو 1.96 مليار، وهو أطول الدهور",
+  "source": "https://en.wikipedia.org/wiki/Proterozoic",
+  "status": "صحيح"
+ },
  "10 أضعاف ‖ سؤال: زلزال بقوة 8 درجات يحرر طاقة تفوق زلزال": {
   "note": "الجواب نحو 1000 ضعف (درجتان × 31.6)",
   "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
@@ -74,6 +79,11 @@
   "source": "https://en.wikipedia.org/wiki/Earth%27s_inner_core",
   "status": "صحيح"
  },
+ "13 كم ‖ كارثة: زلزال هايتي": {
+  "note": "عمق 13 كم",
+  "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
+  "status": "صحيح"
+ },
  "140° ‖ مصطلح: المنطقة الظلية الزلزالية": {
   "source": "https://www.usgs.gov/media/videos/shadow-zone",
   "status": "صحيح"
@@ -82,6 +92,11 @@
   "note": "الجواب 25 ثانية",
   "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
   "status": "مشتّت"
+ },
+ "15 كم ‖ كارثة: زلزال بام": {
+  "note": "ويكيبيديا 15 كم؛ وكان «8 كم»",
+  "source": "https://en.wikipedia.org/wiki/2003_Bam_earthquake",
+  "status": "صحيح"
  },
  "150 كم³ ‖ كارثة: ثوران تامبورا": {
   "note": "أكثر من 150 كم³ تفرا",
@@ -98,6 +113,11 @@
   "source": "https://www.nationalgeographic.com/science/article/110316-japan-earthquake-shortened-days-earth-axis-spin-nasa-science",
   "status": "صحيح"
  },
+ "17 كم ‖ كارثة: زلزال بوج 2001": {
+  "note": "عمق 17 كم، وكان 16",
+  "source": "https://en.wikipedia.org/wiki/2001_Gujarat_earthquake",
+  "status": "صحيح"
+ },
  "1707 ‖ مصطلح: البركان الخامد": {
   "note": "آخر ثوران 1707–1708",
   "source": "https://en.wikipedia.org/wiki/Mount_Fuji",
@@ -107,6 +127,11 @@
   "note": "سنة لشبونة، وهي جواب سؤالها",
   "source": "",
   "status": "خيار"
+ },
+ "18 كم ‖ كارثة: زلزالا تركيا وسوريا": {
+  "note": "ويكيبيديا 10 كم وUSGS 17.9؛ فنُشر المدى",
+  "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
+  "status": "صحيح"
  },
  "1816 ‖ كارثة: ثوران تامبورا": {
   "note": "السنة بلا صيف",
@@ -166,6 +191,11 @@
  "2.4 متر ‖ كارثة: زلزال توهوكو": {
   "note": "هونشو 2.4 م",
   "source": "https://www.nationalgeographic.com/science/article/110316-japan-earthquake-shortened-days-earth-axis-spin-nasa-science",
+  "status": "صحيح"
+ },
+ "2.4 مليار ‖ سؤال: في أي دهر بدأ الأكسجين يتراكم في الغلاف": {
+  "note": "2.45–2.2 مليار",
+  "source": "https://en.wikipedia.org/wiki/Great_Oxidation_Event",
   "status": "صحيح"
  },
  "2.6 مليون ‖ سؤال: أي هذه الوحدات أحدث زمنياً؟": {
@@ -252,6 +282,11 @@
   "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
   "status": "مشتّت"
  },
+ "30 كم ‖ مصطلح: الكالديرا": {
+  "note": "توبا 100 كم طولًا و30 كم عرضًا؛ كان «بعرض 100 كم»",
+  "source": "https://en.wikipedia.org/wiki/Lake_Toba",
+  "status": "صحيح"
+ },
  "300 ‖ كارثة: ثوران إيافيالايوكل": {
   "note": "أكثر من 300 مطار",
   "source": "https://volcanoes.usgs.gov/volcanic_ash/ash_clouds_air_routes_eyjafjallajokull.html",
@@ -260,6 +295,11 @@
  "311 مليون ‖ كارثة: زلزال ألاسكا العظيم": {
   "note": "311 مليون دولار بدولارات 1964",
   "source": "https://www.usgs.gov/centers/alaska-science-center/science/1964-great-alaska-earthquake-and-tsunami",
+  "status": "صحيح"
+ },
+ "316 ألف ‖ كارثة: زلزال هايتي": {
+  "note": "نُشر المدى 100–316 بدل رقم واحد",
+  "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
   "status": "صحيح"
  },
  "33 كم ‖ كارثة: ثوران فيزوف": {
@@ -277,9 +317,24 @@
   "source": "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa",
   "status": "صحيح"
  },
+ "4 كم ‖ مصطلح: البركان الدرعي": {
+  "note": "4,170 م فوق سطح البحر",
+  "source": "https://en.wikipedia.org/wiki/Mauna_Loa",
+  "status": "صحيح"
+ },
  "4,800 كم ‖ كارثة: ثوران كراكاتوا": {
   "note": "سُمع في رودريغيز 4,800 كم",
   "source": "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa",
+  "status": "صحيح"
+ },
+ "4.03 مليار ‖ سؤال: أقدم صخور معروفة على الأرض (أكاستا في كن": {
+  "note": "زركون 4.03 Ga",
+  "source": "https://en.wikipedia.org/wiki/Acasta_Gneiss_Complex",
+  "status": "صحيح"
+ },
+ "4.54 مليار ‖ سؤال: ما العمر التقريبي للأرض كما تقيسه النظائ": {
+  "note": "4.54 ± 0.05 مليار",
+  "source": "https://en.wikipedia.org/wiki/Earth",
   "status": "صحيح"
  },
  "4.6 مليون ‖ سؤال: ما العمر التقريبي للأرض كما تقيسه النظائ": {
@@ -314,6 +369,11 @@
  "4600 مليون ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
   "note": "التقويم يستخدم 4.6 مليار",
   "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
+  "status": "صحيح"
+ },
+ "50 ألف ‖ مصطلح: التأريخ بالكربون-14": {
+  "note": "حدّ قابل للقياس نحو 50 ألف سنة",
+  "source": "https://en.wikipedia.org/wiki/Radiocarbon_dating",
   "status": "صحيح"
  },
  "50 مليون ‖ سؤال: أقدم صخور معروفة على الأرض (أكاستا في كن": {
@@ -361,6 +421,11 @@
   "source": "https://en.wikipedia.org/wiki/Great_Hanshin_earthquake",
   "status": "صحيح"
  },
+ "60 ألف ‖ كارثة: زلزال لشبونة": {
+  "note": "نُشر المدى 40–60 ألفًا",
+  "source": "https://en.wikipedia.org/wiki/1755_Lisbon_earthquake",
+  "status": "صحيح"
+ },
  "60 ثانية ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
   "note": "60 ثانية زمن S لا الفارق",
   "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
@@ -391,6 +456,11 @@
   "source": "https://oceanexplorer.noaa.gov/ocean-fact/mid-ocean-ridge/",
   "status": "صحيح"
  },
+ "66 مليون ‖ مصطلح: الانقراض الجماعي": {
+  "note": "66.043 ± 0.01 مليون",
+  "source": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_boundary",
+  "status": "صحيح"
+ },
  "700 ‖ مصطلح: التدفق الحارق": {
   "note": "200–700°م",
   "source": "https://education.nationalgeographic.org/resource/hazards-pyroclastic-flows/",
@@ -404,6 +474,11 @@
  "75% ‖ صفيحة: صفيحة المحيط الهادئ": {
   "note": "75% من البراكين النشطة",
   "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
+  "status": "صحيح"
+ },
+ "85 كم ‖ مصطلح: الكالديرا": {
+  "note": "كان «بعرض 70 كم»؛ ويلوستون نحو 45×85 كم",
+  "source": "https://en.wikipedia.org/wiki/Yellowstone_Caldera",
   "status": "صحيح"
  },
  "850 ‖ كارثة: ثوران بيناتوبو": {

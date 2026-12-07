@@ -5,6 +5,7 @@
 //
 // ولماذا: كلمتان صحيحتان في موضع خطأ («خالق» بدل «فالق»، «الأمن» بدل «الآمن»)
 // لا تمسكهما قائمة كلمات ولا لقطة صغيرة. الجملة تُقرأ، فتُمسك.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 

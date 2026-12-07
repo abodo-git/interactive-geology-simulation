@@ -14,6 +14,7 @@
 //
 // الإثبات: SUMMARY_PRINT_PLANT=1 يُطيل أول وحدة فوق صفحة، ويجب أن يُقرأ إخفاقًا.
 //          SUMMARY_PRINT_PLANT_COUNT=1 يجعل وحدة تعلن خطأً واحدًا أقل، فيجب أن يُفشل الجمع.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";

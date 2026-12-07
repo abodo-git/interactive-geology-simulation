@@ -4,6 +4,7 @@
 // والروابط، وتصير اللوحة كتلة عادية بخلفية بيضاء. ثم تُقاس ورقة A4 عند 96dpi:
 // ارتفاع المحتوى ≤ 1033px (A4 ناقص 12mm من كل جهة) ولا فيض عرضي.
 // الإثبات: NOTE_PRINT_PLANT=1 يُطيل اللوحة فوق صفحة، ويجب أن يُقرأ إخفاقًا.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { teachingNotes } from "../src/data/teaching.ts";

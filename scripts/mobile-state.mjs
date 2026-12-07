@@ -1,4 +1,5 @@
 // إكمال تدقيق الهاتف: هل تبقى حالة المحاكاة بعد الدوران والعودة، وهل يُقصّ شيء في شريط التنقل.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 

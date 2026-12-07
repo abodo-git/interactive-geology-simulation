@@ -5,6 +5,7 @@
 // عرضًا. تُقاس في وسائط الطباعة نفسها (setEmulatedMedia=print) عند 794x1123، وهو
 // A4 عند 96dpi.
 // الإثبات: HANDOUT_PLANT=1 يُطيل البطاقة الأولى فوق صفحة كاملة، ويجب أن يُقرأ إخفاقًا.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { glossary } from "../src/data/content.ts";

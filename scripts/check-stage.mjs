@@ -5,6 +5,7 @@
 // كان الملف يتوقّف عند أول إخفاق، فبقي نصفه — ومنه فحص المرور — كودًا ميتًا
 // لم يُشاهده أحد. بوابة تُخفق عند أول سطر تقول «السطر الأول أخفق» ولا تقول
 // شيئًا عن وجود بقية الملف.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 

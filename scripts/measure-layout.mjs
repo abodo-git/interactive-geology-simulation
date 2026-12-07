@@ -2,6 +2,7 @@
 // وعدد عقد DOM، وعدد المرات التي يُعاد فيها تخطيط العقدة نفسها قبل الرسم الأول.
 // الطريقة: نشغّل Chrome بمنفذ تصحيح، نفعّل تسجيل Trace عبر CDP، نحمّل الصفحة بمعالج مخفّض 4×،
 // ثم نجمع أحداث UpdateLayoutTree (أنماط) وLayout (تخطيط) ونحصي dirtyObjects.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 

@@ -8,6 +8,7 @@
 //
 // الإثبات: GATE_ISOLATION_PLANT=1 يُدخل أمرًا مكتوبًا بلا غلاف ويجب أن يُقرأ
 // إخفاقًا — وإلا فالفحص لا يرى ما وُجد ليراه.
+import "./lib/self-wrap.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 
 const WRAP = "sh scripts/lib/gate-run.sh";
@@ -17,6 +18,11 @@ const scripts = { ...pkg.scripts };
 if (plant) scripts["check:planted-bypass"] = "node scripts/check-rail.mjs";
 
 const gateFiles = readdirSync("scripts").filter((f) => /^check-.*\.mjs$/.test(f)).sort();
+// كل من يُشغّل Chrome، لا البوابات وحدها: الأداة اليدوية تتسرّب مثل البوابة.
+const spawners = readdirSync("scripts")
+  .filter((f) => f.endsWith(".mjs"))
+  .filter((f) => readFileSync(`scripts/${f}`, "utf8").includes("--remote-debugging-port"))
+  .sort();
 const failures = [];
 const wired = new Set();
 
@@ -29,21 +35,20 @@ for (const [name, cmd] of Object.entries(scripts)) {
 for (const f of gateFiles) {
   if (!wired.has(f)) failures.push(`scripts/${f}: ملفّ بوابة لا يُشغّله أي أمر عبر ${WRAP}`);
 }
+// ما لا يمرّ عبر npm (أدوات تُشغَّل يدويًّا) يجب أن يغلق على نفسه بـself-wrap
+const selfWrapped = new Set(spawners.filter((f) => readFileSync(`scripts/${f}`, "utf8").includes("./lib/self-wrap.mjs")));
+for (const f of spawners) {
+  if (wired.has(f) || selfWrapped.has(f)) continue;
+  failures.push(`scripts/${f}: يُشغّل Chrome بلا غلاف وبلا self-wrap، فما يتركه يبقى جثّة`);
+}
 
 const lines = [
-  `الملفّات: ${gateFiles.length} بوابة في scripts/check-*.mjs، ${wired.size} منها موصولة عبر الغلاف`,
+  `الملفّات: ${spawners.length} سكربتًا يُشغّل Chrome و${gateFiles.length} بوابة؛ ${wired.size} موصولة عبر الغلاف و${selfWrapped.size} تُغلق على نفسها`,
 ];
 if (failures.length) {
   console.error(lines.join("\n"));
   for (const f of failures) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-// أدوات تُشغَّل يدويًّا لا عبر npm: تُسمّى في السطر بدل أن تُترك صامتة،
-// فالقارئ يعرف أنّ الضمان يغطّي البوابات وحدها.
-const adhoc = readdirSync("scripts")
-  .filter((f) => f.endsWith(".mjs") && !/^check-.*\.mjs$/.test(f))
-  .filter((f) => readFileSync(`scripts/${f}`, "utf8").includes("--remote-debugging-port"))
-  .sort();
-if (adhoc.length) lines.push(`خارج الضمان (تُشغَّل يدويًّا): ${adhoc.join(", ")}`);
 console.log(lines.join("\n"));
-console.log(`✓ عزل البوابات: كل بوابة من ${gateFiles.length} تعمل داخل فضاء عمليات عبر gate-run.sh، ولا أمر يشغّل بوابة بلا غلاف${plant ? " (وبذرة التجاوز قُرئت إخفاقًا)" : ""}`);
+console.log(`✓ عزل البوابات: كل سكربت من ${spawners.length} يُشغّل Chrome وكل بوابة من ${gateFiles.length} تعمل داخل فضاء عمليات — ${wired.size} عبر gate-run.sh و${selfWrapped.size} تُغلق على نفسها${plant ? " (وبذرة التجاوز قُرئت إخفاقًا)" : ""}`);

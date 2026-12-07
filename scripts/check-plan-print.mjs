@@ -15,6 +15,7 @@
 //
 // الإثبات: PLAN_PRINT_PLANT=1 يُطيل القسم الأول فوق صفحة، ويجب أن يُقرأ إخفاقًا.
 //          PLAN_PRINT_PLANT_TIME=1 يغيّر زمن فترة واحدة، فيجب أن يُفشل الجمع.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";

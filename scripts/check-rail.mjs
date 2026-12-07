@@ -10,6 +10,7 @@
 //    السعة تغيّرت، فيُقرأ ذلك ويُسجَّل صراحةً.
 //
 // ولا يُقاس هنا التباين ولا التخطيط؛ هذا يقيس السعة وحدها.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 

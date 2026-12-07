@@ -5,6 +5,7 @@
 // الشروط قبل القياس: فيض ≤ 1 بكسل (تقريب بكسل واحد مسموح)، والصفحة نفسها لا تمرّر،
 // ونصّ الشرح المعروض هو شرح السؤال نفسه لا نصّ آخر، والخيارات الأربعة كلها ظاهرة.
 // المسار #/present، والخطّاف window.__presentSet(i, revealed) يضبط السؤال.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { quiz } from "../src/data/content.ts";

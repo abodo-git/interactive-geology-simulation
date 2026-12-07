@@ -11,6 +11,7 @@
 // بلا أبناء ولها نصّ، عدا .no-print). الأرضية 11px.
 //
 // الإثبات: PRINT_FLOOR_PLANT=size يصغّر خطّ أول سطح، ويجب أن يُقرأ إخفاقًا.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { teachingNotes } from "../src/data/teaching.ts";

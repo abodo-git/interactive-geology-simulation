@@ -5,6 +5,7 @@
 // filter narrows to one kind and the map view draws the world map, the safety mode switch
 // replaces the content and marks the chosen mode, and a home search opens a page that shows
 // the searched term. WALK_PAGE_PLANT=1 makes the disasters case click «الكل»: it must fail.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { quiz, earthLayers, glossary, disasters } from "../src/data/content.ts";

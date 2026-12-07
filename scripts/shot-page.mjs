@@ -10,6 +10,7 @@
 // إخراج الملف إن تغيّر شيء. مُخرِج يعدّل موضوعه يُخفق بصوت عالٍ.
 //
 // الاستخدام: node scripts/shot-page.mjs W H OUT ROUTE [SELECTOR]
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";

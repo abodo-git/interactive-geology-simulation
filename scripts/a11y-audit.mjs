@@ -2,6 +2,7 @@
 // وقراءة نتيجته بلا فأرة وبلا شاشة؟ تُقاس الأشياء لا تُوصف:
 // ترتيب التركيز، اسم كل عنصر، هل يظهر موضع التركيز، هل يستجيب المنزلق للأسهم،
 // وهل للقماش بديل نصي وهل للقراءة منطقة حيّة.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";

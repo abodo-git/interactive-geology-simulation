@@ -17,6 +17,7 @@
 // النباتات: SIM_VEI_PLANT=1 يزحزح التوقّع درجة، و SIM_PGA_SLOPE_PLANT=1 يعيد
 // الميل إلى 0.55 (الانحدار المسجَّل في تعليق الشيفرة: كان يثبّت كل ما فوق Mw7
 // عند السقف فيموت المنزلق). كلاهما يجب أن يُخفق ويسمّي الموضع.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 

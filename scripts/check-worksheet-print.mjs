@@ -14,6 +14,7 @@
 //
 // الإثبات: WORKSHEET_PRINT_PLANT=size يُصغّر خطّ الورقة، و=page يُطيل سؤالاً
 // فوق الصفحة، و=key يقلب حرفًا في المفتاح. الثلاثة يجب أن تُقرأ إخفاقًا.
+import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { quiz } from "../src/data/content.ts";

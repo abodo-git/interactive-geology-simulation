@@ -11,6 +11,7 @@
 #
 # على CI قد تُمنع فضاءات الأسماء غير المميّزة (Ubuntu's AppArmor restriction)،
 # فيُشغَّل الفحص عاديًّا: جهاز CI جديد في كل تشغيل ولا تتراكم فيه جثث.
+export GATE_WRAPPED=1
 if unshare -Ur --pid --fork --mount-proc true 2>/dev/null; then
   echo "… عزل: داخل فضاء عمليات (unshare -Ur --pid)"
   exec unshare -Ur --pid --fork --mount-proc node "$@"

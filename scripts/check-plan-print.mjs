@@ -39,6 +39,9 @@ const failures = [];
 // الأرضية يُفشل. «صفحة واحدة» ليست كافية إذا حُمّلت بتصغير الخط حتى تمرّ.
 const MIN_PRINT_FS = 11;
 const lines = [];
+// الحصص المقيسة وصفحاتها تُجمع لتُقرأ في سطر النجاح بدل تشغيل ثانٍ لقراءتها.
+const periodsDone = [];
+let planPages = 0;
 
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
@@ -249,6 +252,7 @@ for (const period of [40, 45, 50]) {
   const ppages = (pbuf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
   if (ppages !== 1) failures.push(`حصة ${period}: ${ppages} صفحات في PDF`);
   lines.push(`حصة ${period}: ${ts.join(" + ")} = ${total} · الحركة ${ts[1]} · ${ppages} صفحة`);
+  periodsDone.push(period); planPages += ppages;
 }
 
 console.log(lines.join("\n"));
@@ -256,5 +260,5 @@ if (PLANT) console.log("  (نبات شغّال)");
 if (PLANT_MIS) console.log("  (نبات: الخطة تتجاهل الخطأ المسمّى وتفتح على الأول)");
 if (PLANT_PERIOD) console.log("  (نبات: توزيع نسبي يقتطع من الحركة)");
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
-console.log(`✓ طباعة خطة الحصة: ${teachingNotes.length} وحدة، كل واحدة ورقة A4 واحدة، والورقة هي الخطة وحدها`);
+console.log(`✓ طباعة خطة الحصة: ${periodsDone.length} حصة (${periodsDone.join(" و")} دقيقة) في ${planPages} صفحة A4، كل حصة ورقة واحدة، والورقة هي الخطة وحدها`);
 done(0);

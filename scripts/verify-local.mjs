@@ -15,6 +15,7 @@
 // الحدّ الافتراضي 300 ثانية لكل فحص؛ يُغيّر بـCHECK_CAP_SECONDS.
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const CAP = Number(process.env.CHECK_CAP_SECONDS || 300);
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
@@ -44,7 +45,11 @@ const run = (j, cap = CAP) => new Promise((res) => {
   const started = Date.now();
   // detached: مجموعة عمليات خاصة بالفحص. قتل الشل وحده كان يترك الفحص يجري
   // ويكمل، فيُطبع KILLED عن فحص نجح — إخفاق كاذب بنفس سوء النجاح الكاذب.
-  const child = spawn("sh", ["-c", j.cmd], { stdio: ["ignore", "pipe", "pipe"], detached: true });
+  // node_modules/.bin أولًا في PATH: الفحص الذي ينجح عبر npm فقط يفشل هنا برسالة
+  // مضلّلة (tsc نظامي يرفض baseUrl، أو vite غير موجود)، فيُقرأ عيب المشغّل عيبًا في الكود.
+  const BIN = fileURLToPath(new URL("../node_modules/.bin", import.meta.url));
+  const env = { ...process.env, PATH: `${BIN}:${process.env.PATH ?? ""}` };
+  const child = spawn("sh", ["-c", j.cmd], { stdio: ["ignore", "pipe", "pipe"], detached: true, env });
   let out = "";
   child.stdout.on("data", (d) => { out += d; });
   child.stderr.on("data", (d) => { out += d; });
@@ -124,7 +129,11 @@ for (const j of jobs) {
   results.push(r);
   if (r.killed) console.log(`✗ ${label(j)} KILLED at cap ${CAP}s — الفحص لم يكمل، ولا يُعدّ ناجحًا`);
   else if (r.code !== 0) console.log(`✗ ${label(j)} ${r.secs.toFixed(1)}s exit ${r.code}${r.signal ? ` (${r.signal})` : ""}`);
-  else console.log(`✓ ${label(j)} ${r.secs.toFixed(1)}s`);
+  else {
+    // سطر الفحص نفسه هو سطر النجاح: ما قاسه يُقرأ هنا، لا في تشغيل ثانٍ لقراءته.
+    const own = r.out.trim().split("\n").filter((l) => l.trim().startsWith("✓")).pop();
+    console.log(`✓ ${label(j)} ${r.secs.toFixed(1)}s${own ? ` · ${own.trim().replace(/^✓\s*/, "")}` : ""}`);
+  }
 }
 
 const bad = results.filter((r) => r.killed || r.code !== 0);

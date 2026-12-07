@@ -28,6 +28,8 @@ const LETTERS = ["أ", "ب", "ج", "د"];
 const PLANT = process.env.WORKSHEET_PRINT_PLANT || "";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [], lines = [];
+// الأوراق المقيسة تُجمع لسطر النجاح: عددها، صفحاتها، وأصغر خطّ فيها.
+let sheetCount = 0, pagesMeasured = 0, worstSheetFs = Infinity;
 
 // فئات الوحدات كما يعلنها بنك الأسئلة نفسه؛ الورقة تُبنى من التصفية نفسها
 const MODULE_CAT = {
@@ -156,6 +158,8 @@ const checkSheet = async (label, hash, expected, wantKey) => {
     });
   }
   lines.push(`${label}: ${expected.length} سؤالًا · ${pages} صفحة · أصغر خطّ ${Number.isFinite(r.minFs) ? r.minFs + "px" : "—"}${wantKey ? ` · مفتاح ${r.keys.length}` : ""}`);
+  sheetCount++; pagesMeasured += pages;
+  if (Number.isFinite(r.minFs)) worstSheetFs = Math.min(worstSheetFs, r.minFs);
   return r.text;
 };
 
@@ -179,5 +183,5 @@ if (a && b && a.text !== b.text) failures.push(`${modules[0]}: الرابط نف
 
 console.log(lines.join("\n"));
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
-console.log(`✓ طباعة ورقة العمل: ${modules.length} وحدة + مختلطة، الورقة والمفتاح، والحرف في المفتاح هو موضع الجواب في الورقة`);
+console.log(`✓ طباعة ورقة العمل: ${sheetCount} ورقة (${modules.length} وحدة + مختلطة) في ${pagesMeasured} صفحة، أصغر خطّ ${Number.isFinite(worstSheetFs) ? worstSheetFs + "px" : "لم يُقرأ"} (الأرضية ${MIN_PRINT_FS}px)، والحرف في المفتاح هو موضع الجواب في الورقة`);
 done(0);

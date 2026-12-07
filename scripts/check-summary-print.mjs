@@ -285,5 +285,5 @@ if (PLANT) console.log("  (نبات: أول وحدة فوق صفحة)");
 if (PLANT_COUNT) console.log("  (نبات: وحدة تعلن عددًا أقل)");
 if (PLANT_LINK) console.log("  (نبات: الرابط بلا فهرس خطأ)");
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
-console.log(`✓ ملخص المحاولات: أسوأ محاولة (${quiz.length} سؤالًا كلها خاطئة) على ورقة A4 واحدة، والحساب يجمع`);
+console.log(`✓ ملخص المحاولات: أسوأ محاولة (${quiz.length} سؤالًا كلها خاطئة) في ${pages} صفحة A4، المحتوى ${r.contentH + r.padY}px من ${USABLE}px، والحساب يجمع`);
 done(0);

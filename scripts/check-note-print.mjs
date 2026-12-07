@@ -15,6 +15,9 @@ const USABLE = PAGE_H - MARGIN * 2;
 const PLANT = process.env.NOTE_PRINT_PLANT === "1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [], lines = [];
+// ما قِيس يُجمع كي يُقرأ في سطر النجاح: عدد الأوراق وصفحاتها وأصغر خطّ. العدد
+// لا يُكتب بيد، بل من القياس، وإلا صار سطر النجاح ادّعاءً يتقادم.
+let measured = 0, totalPages = 0, worstFs = Infinity;
 // أرضية حجم الخط في الورقة: 11px.
 const MIN_PRINT_FS = 11;
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
@@ -76,9 +79,11 @@ for (const note of teachingNotes) {
   const mf = await minPrintFont();
   if (!(mf >= MIN_PRINT_FS)) failures.push(`${note.page}: أصغر خطّ ${Number.isFinite(mf) ? mf + "px" : "لم يُقرأ"} والأرضية ${MIN_PRINT_FS}px`);
   lines.push(`${note.page}: ${r.rows} أخطاء · ${r.h}px من ${USABLE} · ${pages} صفحة · عرض ${r.w}px · فيض ${r.overX}px`);
+  measured++; totalPages += pages;
+  if (Number.isFinite(mf)) worstFs = Math.min(worstFs, mf);
 }
 
 console.log(lines.join("\n"));
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
-console.log(`✓ طباعة الملاحظة: ${teachingNotes.length} وحدة، كل واحدة ورقة A4 واحدة، والورقة هي الملاحظة وحدها`);
+console.log(`✓ طباعة الملاحظة: ${measured} ورقة في ${totalPages} صفحة A4، أصغر خطّ ${Number.isFinite(worstFs) ? worstFs + "px" : "لم يُقرأ"} (الأرضية ${MIN_PRINT_FS}px)، والورقة هي الملاحظة وحدها`);
 done(0);

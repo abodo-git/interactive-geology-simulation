@@ -36,7 +36,7 @@ await send("Emulation.setEmulatedMedia", { media: SCREEN ? "screen" : "print" })
 await sleep(500);
 // اللوحة ليست دائمًا .note-panel: ورقة العمل لوحتها .worksheet، والعرض .present.
 // تُقرأ أول لوحة موجودة من القائمة، ويُطبع اسمها حتى يُعرف ما قُرئ.
-const PANELS = [".note-panel", ".worksheet", ".present", ".handout"];
+const PANELS = [".note-panel", ".worksheet", ".present", ".handout", "main"];
 const picked = await ev(`(() => { const list = ${JSON.stringify(PANELS)}; for (const sel of list) { const el = document.querySelector(sel); if (el) return sel; } return ''; })()`);
 if (!picked) { console.error(`✗ لا لوحة في ${hash}`); done(1); }
 const text = await ev(`(() => { const a = document.querySelector(${JSON.stringify(PANELS)}.find((s) => document.querySelector(s))); return a ? a.innerText : ''; })()`);

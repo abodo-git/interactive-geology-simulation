@@ -8,7 +8,13 @@
 // الارتفاع يساوي clientHeight دائمًا، فأعلن «صفحة واحدة» وPDF صفحتان في فهرس
 // الأخطاء قبل هذه. الورقة التي تُطبع هي المرجع.
 //
+// وتُجمع أزمنة الفترات من الورقة المرسومة وتُقارن بمجموع الترويسة: ترويسة
+// تقول 45 وفترات تجمع 40 عيب لا تراه عين ولا تُظهره لقطة، ولا تقيسه أي بوّابة
+// أخرى هنا. كل بوّابات هذه الصفحة كانت خضراء والورقة خاطئة، لأن أزمنتها لم
+// تُجمع. والعدد يُقرأ من النصّ المرسوم لا من ثابت في الشيفرة.
+//
 // الإثبات: PLAN_PRINT_PLANT=1 يُطيل القسم الأول فوق صفحة، ويجب أن يُقرأ إخفاقًا.
+//          PLAN_PRINT_PLANT_TIME=1 يغيّر زمن فترة واحدة، فيجب أن يُفشل الجمع.
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { teachingNotes } from "../src/data/teaching.ts";
@@ -20,6 +26,7 @@ const BASE = `http://127.0.0.1:${PORT_WEB}/`;
 const PAGE_W = 794, PAGE_H = 1123, MARGIN = 45;
 const USABLE = PAGE_H - MARGIN * 2;
 const PLANT = process.env.PLAN_PRINT_PLANT === "1";
+const PLANT_TIME = process.env.PLAN_PRINT_PLANT_TIME === "1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
 const lines = [];
@@ -47,6 +54,7 @@ for (const note of teachingNotes) {
   for (let i = 0; i < 40; i++) {
     await sleep(300);
     await send("Emulation.setEmulatedMedia", { media: "print" });
+    if (PLANT_TIME) await ev(`(() => { let st = document.getElementById('plan-time-plant'); if (!st) { st = document.createElement('style'); st.id = 'plan-time-plant'; document.head.append(st); } st.textContent = ''; const secs = document.querySelectorAll('.note-panel section'); if (secs.length >= 4) { const sp = secs[3].querySelector('span'); if (sp) sp.textContent = '15 دقيقة'; } return 1; })()`);
     if (PLANT) await ev(`(() => { let st = document.getElementById('plan-plant'); if (!st) { st = document.createElement('style'); st.id = 'plan-plant'; document.head.append(st); } st.textContent = '.note-panel section:first-of-type{padding-top:1100px !important}'; return 1; })()`);
     r = await ev(`(() => {
       const a = document.querySelector('.note-panel');
@@ -66,6 +74,9 @@ for (const note of teachingNotes) {
         live, text: a.innerText, sections: a.querySelectorAll('section').length,
         items: a.querySelectorAll('ol')[0]?.querySelectorAll('li').length ?? 0,
         keys: a.querySelectorAll('ol')[1]?.querySelectorAll('li').length ?? 0,
+        // أزمنة الفترات ومجموع الترويسة كما يُرسمان، لا كما في الشيفرة.
+        chips: [...a.querySelectorAll('section')].slice(0, 4).map((x) => (x.querySelector('span')?.innerText || '').trim()),
+        header: (a.querySelector('h2')?.parentElement?.innerText || '').trim(),
         contentH: f && l ? Math.round(l.bottom - f.top) : 0,
         padY: f && l ? Math.round(f.top - ab.top) + Math.round(ab.bottom - l.bottom) : 0,
       };
@@ -89,6 +100,18 @@ for (const note of teachingNotes) {
   ];
   for (const [what, text] of needed) if (!r.text.includes(text)) failures.push(`${note.page}: ${what} لا يظهر في الورقة — «${String(text).slice(0, 40)}»`);
   if (r.items !== picks.length) failures.push(`${note.page}: ${r.items} سؤالًا في البطاقة والبيانات تعطي ${picks.length}`);
+  // الجمع: الفترات الأربع مقابل مجموع الترويسة.
+  const times = r.chips.map((c) => { const m = c.match(/(\d+)/); return m ? +m[1] : NaN; });
+  const headerTotal = (() => { const m = r.header.match(/(\d+)\s*دقيقة/); return m ? +m[1] : NaN; })();
+  if (times.length !== 4 || times.some((t) => !Number.isFinite(t) || t <= 0)) {
+    failures.push(`${note.page}: أزمنة الفترات لم تُقرأ من الورقة (${JSON.stringify(r.chips)}) — لا جمع بلا أزمنة`);
+  } else if (!Number.isFinite(headerTotal)) {
+    failures.push(`${note.page}: مجموع الترويسة لم يُقرأ من الورقة («${r.header.slice(0, 40)}»)`);
+  } else {
+    const sum = times.reduce((x, y) => x + y, 0);
+    if (sum !== headerTotal) failures.push(`${note.page}: الفترات تجمع ${sum} دقيقة (${times.join(" + ")}) والترويسة تقول ${headerTotal} — فرق ${headerTotal - sum}`);
+    else lines.push(`${note.page}: الجمع ${times.join(" + ")} = ${sum} = الترويسة ${headerTotal}`);
+  }
   if (r.sections !== 5) failures.push(`${note.page}: ${r.sections} أقسام والخطة خمسة (أربع فترات ومفتاح البطاقة)`);
   if (r.keys !== picks.length) failures.push(`${note.page}: ${r.keys} مفتاحًا والبطاقة ${picks.length} أسئلة`);
   if (r.pos !== "static") failures.push(`${note.page}: اللوحة ما زالت ${r.pos} في الطباعة`);

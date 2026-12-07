@@ -24,12 +24,17 @@ export function planFor(page: PageId) {
   return { note, bank, picks, total: bank.length };
 }
 
+// مجموع الفترات يُحسب من الفترات نفسها، لا يُكتب بخط اليد: ترويسة تقول 45
+// وفترات تجمع 40 عيب يلتقطه المعلم في عشر ثوانٍ، ويُكلّف ثقة كل رقم آخر على
+// الورقة. والبوّابة تجمع المرسوم وتقارنه بالترويسة (check:plan-print).
 const BLOCKS = [
   { min: 5, title: "ابدأ بالسؤال", hint: "اسأل قبل أن تشرح، واكتب الإجابات على السبورة كما قالها الطلاب." },
-  { min: 15, title: "حركة في الصف", hint: "شغّل الوحدة ونفّذ الحركة بمقابضها المسمّاة." },
+  { min: 20, title: "حركة في الصف", hint: "شغّل الوحدة ونفّذ الحركة بمقابضها المسمّاة." },
   { min: 10, title: "سؤال التحقّق", hint: "اسأله بعد الحركة لا قبلها: هو يقيس ما تغيّر." },
   { min: 10, title: "بطاقة خروج", hint: "ثلاثة أسئلة من بنك الوحدة، تُجمع عند الباب." },
 ];
+
+export const PLAN_TOTAL = BLOCKS.reduce((n, b) => n + b.min, 0);
 
 function PlanList({ onClose }: { onClose: () => void }) {
   return createPortal(
@@ -43,14 +48,14 @@ function PlanList({ onClose }: { onClose: () => void }) {
             <X className="size-4" />
           </button>
         </div>
-        <p className="mb-3 text-[12.5px] font-medium leading-relaxed text-slate-400">خمس وأربعون دقيقة لكل وحدة، من ملاحظتها: خطأ شائع، وحركة، وسؤال تحقّق، وبطاقة خروج. اختر وحدة:</p>
+        <p className="mb-3 text-[12.5px] font-medium leading-relaxed text-slate-400">{PLAN_TOTAL} دقيقة لكل وحدة، من ملاحظتها: خطأ شائع، وحركة، وسؤال تحقّق، وبطاقة خروج. اختر وحدة:</p>
         <ul className="space-y-2">
           {teachingNotes.map((n) => (
             <li key={n.page}>
               <a href={`#/plan/${n.page}`} className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 text-[13px] font-bold text-slate-200 hover:bg-white/[0.07]">
                 <CalendarClock className="size-4 text-wave" />
                 {(CAT as Record<string, string>)[n.page] ?? n.page}
-                <span className="ms-auto text-[11.5px] font-bold text-slate-500">45 دقيقة</span>
+                <span className="ms-auto text-[11.5px] font-bold text-slate-500">{PLAN_TOTAL} دقيقة</span>
               </a>
             </li>
           ))}
@@ -80,7 +85,7 @@ export default function LessonPlan({ page, onClose }: { page: PageId | "list"; o
         <div className="mb-2 flex items-center gap-2">
           <CalendarClock className="size-5 text-wave" />
           <h2 className="font-display text-lg font-black text-white">خطة حصة: {title}</h2>
-          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11.5px] font-bold text-slate-300">45 دقيقة</span>
+          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11.5px] font-bold text-slate-300">{PLAN_TOTAL} دقيقة</span>
           <button onClick={onClose} aria-label="إغلاق الخطة" className="ms-auto grid size-8 cursor-pointer place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
             <X className="size-4" />
           </button>

@@ -19,7 +19,11 @@
 // حدّ العمليات فتمنع الخيوط. تُعدّ وتُطبع، ويُرفض القياس إن بلغت حدًّا يمنع
 // المتصفح من الإقلاع، لأن الرفض أصدق من إخفاق يلبس ثوب عيب في الصفحة.
 import { readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 
+const CHROME_BIN = () => ["google-chrome", "google-chrome-stable", "chromium"].find((b) => {
+  try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; }
+});
 const MARK = "user-data-dir=/tmp/cdp-";
 const MINE = `-${process.pid}`;
 const STRAY_LIMIT = 3;
@@ -78,10 +82,28 @@ const preflight = () => {
     process.exit(1);
   }
   if (zombies > ZOMBIE_LIMIT) {
-    console.error(`✗ لم يُقس: ${zombies} جثّة متصفّح في الجهاز (الحدّ ${ZOMBIE_LIMIT}). الجثّة لا تُقتل: أبواها مات أو PID 1 لا يجمعها،`);
-    console.error("  وهي تُحسب على حدّ العمليات فتمنع Chrome من إنشاء خيوط («pthread_create: Resource temporarily unavailable»).");
-    console.error("  القياس هنا إخفاق كاذب يلبس ثوب عيب في الصفحة؛ يحتاج الجهاز إعادة تشغيل، أو أبًا يجمع أبناءه.");
-    process.exit(1);
+    // العدد مؤشّر لا حكم. ما يمنع Chrome فعلًا هو نفاد العمليات/الخيوط، فيُقاس
+    // الحدّ نفسه: عدد العمليات الحالي مقابل سقف العمليات، وعدد الخيوط مقابل سقفها،
+    // ويُشترط لهامش إقلاع. على صندوق PID 1 فيه لا يجمع أبناءه (runch-agent)
+    // تتراكم الجثث بلا سقف: 509 جثّة من 65536 خيطًا، أي 0.8% — والمتصفح يعمل
+    // ويُنتج أرقامًا سليمة. رفض القياس بالعدد كان سيوقف كل بوابة على هذا الجهاز
+    // أبدًا. الحدّ يبقى إنذارًا مطبوعًا، والهامش هو الحكم.
+    const threads = readdirSync("/proc").filter((d) => /^\d+$/.test(d)).reduce((n, d) => {
+      try { const m = readFileSync(`/proc/${d}/status`, "utf8").match(/^Threads:\s+(\d+)/m); return n + (m ? Number(m[1]) : 0); } catch { return n; }
+    }, 0);
+    const threadCap = Number((readFileSync("/proc/sys/kernel/threads-max", "utf8") || "0").trim()) || 0;
+    let procCap = 0;
+    try { procCap = Number(execFileSync("bash", ["-c", "ulimit -u"], { encoding: "utf8" }).trim()) || 0; } catch { procCap = 0; }
+    const procs = readdirSync("/proc").filter((d) => /^\d+$/.test(d)).length;
+    const HEADROOM = 2000;
+    console.log(`… ${zombies} جثّة متصفّح فوق الإنذار ${ZOMBIE_LIMIT} · خيوط ${threads}/${threadCap || "?"} · عمليات ${procs}/${procCap || "?"}`);
+    const tight = (threadCap && threads + HEADROOM > threadCap) || (procCap && procs + HEADROOM > procCap);
+    if (tight) {
+      console.error(`✗ لم يُقس: الهامش أقلّ من ${HEADROOM} خيطًا/عملية — ${threads}/${threadCap} خيطًا، ${procs}/${procCap} عملية.`);
+      console.error("  الجثّة لا تُقتل: أبواها مات أو PID 1 لا يجمعها، وهي تمنع Chrome من إنشاء خيوط.");
+      console.error("  القياس هنا إخفاق كاذب يلبس ثوب عيب في الصفحة؛ يحتاج الجهاز إعادة تشغيل، أو أبًا يجمع أبناءه.");
+      process.exit(1);
+    }
   }
 };
 

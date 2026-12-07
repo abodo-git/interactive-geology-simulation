@@ -1,4 +1,11 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+/* سطح المسح: ما يُبنى منه التطبيق فقط. بلا هذا، كلمة «antialiased» في جملة داخل
+   docs/gate-rules.md وحدها تُنشئ أداة حقيقية وتحرّك كل بصمة في dist، فيفشل حارس
+   التباين لأنّ أحدًا حرّر وثيقة. أدوات تُركَّب وقت التشغيل لا يراها أي مسح ساكن؛
+   الدليل على أنّ لا شيء مستعملًا ضاع: مجموعة أصناف الـDOM في 12 مسارًا وحالتَي
+   الاختبار والبحث لا تحتوي أيًّا من الستة التي تسقط. */
+@source "./**/*.{ts,tsx}";
+@source "../index.html";
 
 @theme {
   --font-body: "Tajawal", ui-sans-serif, system-ui, sans-serif;

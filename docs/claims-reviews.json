@@ -127,6 +127,11 @@
   "source": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
   "status": "صحيح"
  },
+ "160 ألف ‖ كارثة: زلزالا تركيا وسوريا": {
+  "note": "أكثر من 160 ألف مبنى فيها 520 ألف شقة",
+  "source": "https://www.reuters.com/world/middle-east/turkey-issues-earthquake-rebuilding-rules-after-millions-left-homeless-2023-02-24/",
+  "status": "صحيح"
+ },
  "17 ألف ‖ كارثة: زلزال تشيلي العظيم": {
   "note": "عبر المحيط إلى اليابان والفلبين",
   "source": "https://www.ngdc.noaa.gov/hazard/data/publications/1960_0522.pdf",
@@ -494,6 +499,11 @@
  "4600 مليون ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
   "note": "التقويم يستخدم 4.6 مليار",
   "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
+  "status": "صحيح"
+ },
+ "480 كم ‖ كارثة: زلزال سان فرانسيسكو": {
+  "note": "USGS: طول الكسر 480 كم",
+  "source": "https://earthquake.usgs.gov/education/shakingsimulations/1906/features.php",
   "status": "صحيح"
  },
  "5 ملم ‖ صفيحة: الصفيحة الأوراسية": {

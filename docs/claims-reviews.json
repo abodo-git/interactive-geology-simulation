@@ -4,6 +4,11 @@
   "source": "https://pubs.usgs.gov/pinatubo/section1.html",
   "status": "صحيح"
  },
+ "100 كم ‖ مصطلح: الغلاف الصخري": {
+  "note": "USGS: 80 كم على الأقل؛ والنطاق الشائع 70–100",
+  "source": "https://pubs.usgs.gov/gip/dynamic/inside.html",
+  "status": "صحيح"
+ },
  "100 كم/س ‖ مصطلح: التدفق الحارق": {
   "note": "أسرع من 100 كم/س",
   "source": "https://education.nationalgeographic.org/resource/hazards-pyroclastic-flows/",
@@ -12,6 +17,15 @@
  "1000 كم ‖ كارثة: زلزال تشيلي العظيم": {
   "note": "فالق نحو 1000 كم",
   "source": "https://www.ngdc.noaa.gov/hazard/data/publications/1960_0522.pdf",
+  "status": "صحيح"
+ },
+ "104° ‖ مصطلح: المنطقة الظلية الزلزالية": {
+  "note": "USGS: من 104 إلى 140 درجة",
+  "source": "https://www.usgs.gov/media/videos/shadow-zone",
+  "status": "صحيح"
+ },
+ "140° ‖ مصطلح: المنطقة الظلية الزلزالية": {
+  "source": "https://www.usgs.gov/media/videos/shadow-zone",
   "status": "صحيح"
  },
  "150 كم³ ‖ كارثة: ثوران تامبورا": {
@@ -39,6 +53,16 @@
   "source": "https://www.usgs.gov/centers/alaska-science-center/science/1964-great-alaska-earthquake-and-tsunami",
   "status": "صحيح"
  },
+ "1995 ‖ مصطلح: القبة البركانية": {
+  "note": "البركان بدأ الثوران 18 يوليو 1995",
+  "source": "https://www.mvo.ms/a-condensed-summary-of-the-soufriere-hills-eruption-for-students/",
+  "status": "صحيح"
+ },
+ "1997 ‖ مصطلح: القبة البركانية": {
+  "note": "انهيار 25 يونيو 1997 قتل 19",
+  "source": "https://www.mvo.ms/a-condensed-summary-of-the-soufriere-hills-eruption-for-students/",
+  "status": "صحيح"
+ },
  "2.4 متر ‖ كارثة: زلزال توهوكو": {
   "note": "هونشو 2.4 م",
   "source": "https://www.nationalgeographic.com/science/article/110316-japan-earthquake-shortened-days-earth-axis-spin-nasa-science",
@@ -51,6 +75,11 @@
  },
  "2850م ‖ كارثة: ثوران تامبورا": {
   "source": "https://en.wikipedia.org/wiki/Mount_Tambora",
+  "status": "صحيح"
+ },
+ "2900 كم ‖ سؤال: أي هذه الطبقات هي الأكثر سماكة؟": {
+  "note": "الوشاح نحو 2900 كم",
+  "source": "https://pubs.usgs.gov/gip/dynamic/inside.html",
   "status": "صحيح"
  },
  "300 ‖ كارثة: ثوران إيافيالايوكل": {
@@ -82,9 +111,24 @@
   "source": "https://en.wikipedia.org/wiki/Mount_Tambora",
   "status": "صحيح"
  },
+ "452 ‖ مصطلح: حلقة النار": {
+  "note": "452 بركانًا",
+  "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
+  "status": "صحيح"
+ },
+ "4600 مليون ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
+  "note": "التقويم يستخدم 4.6 مليار",
+  "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
+  "status": "صحيح"
+ },
  "500 سنة ‖ كارثة: ثوران بيناتوبو": {
   "note": "سكون نحو 500 سنة قبل 1991",
   "source": "https://en.wikipedia.org/wiki/1991_eruption_of_Mount_Pinatubo",
+  "status": "صحيح"
+ },
+ "541 مليون ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
+  "note": "قاعدة الكمبري 541 Ma، وعُدّلت 2022 إلى 538.8؛ والنسبة 12% لا تتغيّر",
+  "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
   "status": "صحيح"
  },
  "600 كم² ‖ كارثة: ثوران سانت هيلينز": {
@@ -92,14 +136,29 @@
   "source": "https://www.mshslc.org/return-to-life/facts-and-research/faqs-on-return-to-life/how-were-forests-around-mount-st-helens-influenced-by-the-eruption/",
   "status": "صحيح"
  },
+ "65 ألف ‖ مصطلح: الظهر المحيطي": {
+  "note": "منظومة الظهور المحيطية نحو 65 ألف كم",
+  "source": "https://oceanexplorer.noaa.gov/ocean-fact/mid-ocean-ridge/",
+  "status": "صحيح"
+ },
  "700 ‖ مصطلح: التدفق الحارق": {
   "note": "200–700°م",
   "source": "https://education.nationalgeographic.org/resource/hazards-pyroclastic-flows/",
   "status": "صحيح"
  },
+ "75% ‖ صفيحة: صفيحة المحيط الهادئ": {
+  "note": "75% من البراكين النشطة",
+  "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
+  "status": "صحيح"
+ },
  "850 ‖ كارثة: ثوران بيناتوبو": {
   "note": "847",
   "source": "https://en.wikipedia.org/wiki/1991_eruption_of_Mount_Pinatubo",
+  "status": "صحيح"
+ },
+ "90% ‖ مصطلح: حلقة النار": {
+  "note": "نحو 90% من الزلازل",
+  "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
   "status": "صحيح"
  },
  "M 9.2 ‖ كارثة: زلزال ألاسكا العظيم": {

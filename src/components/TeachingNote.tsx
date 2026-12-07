@@ -19,7 +19,7 @@ export function noteFor(page: PageId) {
 function NoteList({ onClose }: { onClose: () => void }) {
   return createPortal(
     <div className="fixed inset-0 z-[88] flex justify-start" dir="rtl" role="dialog" aria-modal="true" aria-label="ملاحظة المعلم — اختر وحدة">
-      <button aria-label="إغلاق" onClick={onClose} className="absolute inset-0 cursor-pointer bg-black/60 backdrop-blur-sm" />
+      <button aria-label="إغلاق" onClick={onClose} className="note-backdrop absolute inset-0 cursor-pointer bg-black/60 backdrop-blur-sm" />
       <aside className="note-panel relative me-auto flex h-full w-full max-w-[520px] flex-col overflow-y-auto border-e border-white/10 bg-[#0b0e15] p-5 shadow-2xl">
         <div className="mb-4 flex items-center gap-2">
           <GraduationCap className="size-5 text-leaf" />
@@ -58,7 +58,7 @@ export default function TeachingNote({ page, onClose }: { page: PageId | "list";
   const title = (CAT as Record<string, string>)[page] ?? page;
   return createPortal(
     <div className="fixed inset-0 z-[88] flex justify-start" dir="rtl" role="dialog" aria-modal="true" aria-label={`ملاحظة المعلم — ${title}`}>
-      <button aria-label="إغلاق" onClick={onClose} className="absolute inset-0 cursor-pointer bg-black/60 backdrop-blur-sm" />
+      <button aria-label="إغلاق" onClick={onClose} className="note-backdrop absolute inset-0 cursor-pointer bg-black/60 backdrop-blur-sm" />
       <aside className="note-panel relative me-auto flex h-full w-full max-w-[520px] flex-col overflow-y-auto border-e border-white/10 bg-[#0b0e15] p-5 shadow-2xl">
         <div className="mb-4 flex items-center gap-2">
           <GraduationCap className="size-5 text-leaf" />

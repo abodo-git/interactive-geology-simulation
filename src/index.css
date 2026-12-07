@@ -278,6 +278,27 @@ canvas { display: block; }
   body, div, p, span, li, td, th, strong, label, h1, h2, h3, h4, h5, article { color: #111 !important; }
   h1, h2, h3 { color: #000 !important; }
 
+  /* ملاحظة المعلم تُطبع ورقةً للمعلم: الستارة تُخفى، واللوحة تكفّ عن كونها
+     طبقة ثابتة وتتدفق ككتلة، والصفحة تحتها لا تُطبع معها. */
+  .note-backdrop { display: none !important; }
+  div:has(> .note-panel) { position: static !important; display: block !important; }
+  body:has(.note-panel) main { display: none !important; }
+  .note-panel {
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  .note-panel ul { display: block !important; }
+  .note-panel li { break-inside: avoid; page-break-inside: avoid; border: 1px solid #d4d4d4 !important; background: #fff !important; }
+  .note-panel a, .note-panel button { display: none !important; }
+
   .anim-page, .anim-fade-up { animation: none !important; opacity: 1 !important; }
   a[href]::after { content: ""; }
 

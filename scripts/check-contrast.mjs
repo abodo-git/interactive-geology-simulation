@@ -44,7 +44,7 @@ const distPrint = () => {
 };
 const BUILD_PRINT = distPrint();
 console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"}`);
-const BASELINE_PRINT = "398de58dc6f75ced";
+const BASELINE_PRINT = "baeda7ce71eb2d21";
 if (BUILD_PRINT !== BASELINE_PRINT) {
   console.error(`re-measure: build changed - recorded ${BASELINE_PRINT}, current ${BUILD_PRINT}`);
   console.error("the skip baselines were measured on a different build; re-measure, then record the new print");
@@ -223,7 +223,10 @@ const CLIP_BASELINE = {
   // الطيّة. المقيس: ما تحت الطيّة داخل حاوية تمرير الصفحة، يُمرَّر إليه ويُقرأ؛
   // والتباين أعلاه نظيف، ولا فيض عرضي. هذا قياس أُعيد لا حدّ أُنزل.
   "quiz@360x780": 2, "quiz@answered@360x780": 3, "quiz@review@360x780": 6, "glossary@360x780": 3,
-  "history@360x780": 4, "safety@360x780": 3,
+  "history@360x780": 1, "safety@360x780": 3,
+  // 2026-12-07 (ب): history@360x780 من 4 إلى 1 — أُعيد القياس على الطبعة baeda7ce71eb2d21
+  // بعد تصحيح جملة فيزوف، فقيس سطر واحد مقصوص لا أربعة. سُجّل المقيس لا القديم:
+  // خطّ أعلى من المقيس يسمح بثلاثة أسطر تُقصّ بصمت.
   // 2026-12-07: القصّ في شريط الأقسام صار صفرًا. كان الشريط يفيض (868 بكسل
   // متاحة والمحتوى يطلب 1010) فتُقصّ أسماء «الكوارث» و«السلامة» في كل مسار على
   // 1440. صار يطلب 936 بعد أن صارت أزرار الأدوات 40 بكسل بهوامش 4 وفاصل الأقسام 4.

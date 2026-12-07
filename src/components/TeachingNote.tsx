@@ -29,6 +29,10 @@ function NoteList({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <p className="mb-3 text-[12.5px] font-medium leading-relaxed text-slate-400">ما يخطئ فيه الطلاب في كل وحدة، وحركة صفّية لها. اختر وحدة:</p>
+        <a href="#/misconceptions" onClick={onClose} className="mb-3 flex items-center gap-2 rounded-xl border border-ember/25 bg-ember/[0.06] px-3 py-2 text-[12.5px] font-bold text-ember hover:bg-ember/15">
+          <GraduationCap className="size-4" /> الأخطاء الشائعة كلها في ورقة واحدة
+          <ArrowLeft className="ms-auto size-3.5" />
+        </a>
         <ul className="space-y-2">
           {teachingNotes.map((n) => (
             <li key={n.page}>

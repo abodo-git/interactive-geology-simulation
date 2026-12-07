@@ -98,11 +98,18 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
         </button>
       </div>
 
-      <a href="#/note" className="mt-2.5 flex items-center gap-2 rounded-xl border border-leaf/25 bg-leaf/[0.06] px-3 py-2.5 text-[12.5px] font-bold text-leaf transition-colors hover:bg-leaf/15">
-        <GraduationCap className="size-4 shrink-0" />
-        ملاحظة المعلم لكل وحدة: ما يخطئ فيه الطلاب، وحركة صفّية، وسؤال للتحقق
-        <ArrowLeft className="ms-auto size-3.5 shrink-0" />
-      </a>
+      <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+        <a href="#/note" className="flex items-center gap-2 rounded-xl border border-leaf/25 bg-leaf/[0.06] px-3 py-2.5 text-[12.5px] font-bold text-leaf transition-colors hover:bg-leaf/15">
+          <GraduationCap className="size-4 shrink-0" />
+          ملاحظة المعلم لكل وحدة: ما يخطئ فيه الطلاب، وحركة صفّية، وسؤال للتحقق
+          <ArrowLeft className="ms-auto size-3.5 shrink-0" />
+        </a>
+        <a href="#/misconceptions" className="flex items-center gap-2 rounded-xl border border-ember/25 bg-ember/[0.06] px-3 py-2.5 text-[12.5px] font-bold text-ember transition-colors hover:bg-ember/15">
+          <GraduationCap className="size-4 shrink-0" />
+          الأخطاء الشائعة في ورقة واحدة: واحد وعشرون خطأً في سبع وحدات، للطباعة
+          <ArrowLeft className="ms-auto size-3.5 shrink-0" />
+        </a>
+      </div>
 
       {/* الوحدات */}
       <div className="mt-6 mb-2 flex items-center gap-2">

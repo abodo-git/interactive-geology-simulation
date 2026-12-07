@@ -364,3 +364,14 @@ canvas { display: block; }
 @media screen and (max-width: 640px) {
   .handout .note-teacher { text-align: right; }
 }
+
+/* فهرس الأخطاء الشائعة على الورق: واحد وعشرون صفًّا في صفحة A4 واحدة. القياس
+   الأول أعطى صفحتين في PDF: حشو الصفّ 6 أعلى وأسفل في واحد وعشرين صفًّا يزيد
+   168 بكسل فوق ما تحتمله الورقة. صار 4 فالمحتوى 949 من 1033، وهو أوضح على
+   الورق من 2 مع 168 بكسل فراغًا لا تُقرأ. وحشو اللوحة نفسه
+   يصفّره بلوك الطباعة أعلاه، فلا تُكتب هنا قاعدة حشو للوحة: كُتبت أولًا ولم
+   تُطبَّق لأن `.note-panel{padding:0 !important}` يسبقها في الوسائط نفسها. */
+@media print {
+  .note-panel.mis-panel li { padding-top: 4px !important; padding-bottom: 4px !important; }
+  .note-panel.mis-panel section { break-inside: avoid; page-break-inside: avoid; }
+}

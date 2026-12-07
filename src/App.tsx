@@ -16,6 +16,7 @@ import Worksheet from "./components/Worksheet";
 import Present from "./components/Present";
 import Handout from "./components/Handout";
 import TeachingNote, { noteFor } from "./components/TeachingNote";
+import Misconceptions from "./components/Misconceptions";
 import { questionsFor } from "./data/worksheet";
 import AIExpert from "./components/AIExpert";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -94,12 +95,15 @@ export default function App() {
   const [handout, setHandout] = useState(false);
   // ملاحظة المعلم: تُفتح بزرّ في الوحدة، ولا مسار لها — ليست سطحًا يُشارَك
   const [note, setNote] = useState<PageId | "list" | null>(null);
+  // فهرس الأخطاء الشائعة: ورقة واحدة تجمع أخطاء الوحدات السبع
+  const [mis, setMis] = useState(false);
   useEffect(() => {
     // روابط مباشرة: #/worksheet/quake (ورقة الطالب) و#/worksheet/quake/key (مع المفتاح)
     setSheet(sheetFromHash(window.location.hash));
     // عرض على الشاشة: مسار مستقلّ يُفتح بالرابط كما يُفتح بالزرّ
     if (/^#\/present\b/i.test(window.location.hash)) setPresent(true);
     if (/^#\/handout\b/i.test(window.location.hash)) setHandout(true);
+    if (/^#\/misconceptions\b/i.test(window.location.hash)) setMis(true);
     // ملاحظة المعلم: مسار مستقل (#/note أو #/note/<وحدة>) مثل الورقة والعرض
     const n = noteFromHash(window.location.hash);
     if (n) setNote(n);
@@ -111,6 +115,7 @@ export default function App() {
       const h = window.location.hash;
       if (/^#\/present\b/i.test(h)) { setPresent(true); return; }
       if (/^#\/handout\b/i.test(h)) { setHandout(true); return; }
+      if (/^#\/misconceptions\b/i.test(h)) { setMis(true); return; }
       const n = noteFromHash(h);
       setNote(n ?? null);
       if (n) return;
@@ -131,7 +136,7 @@ export default function App() {
     const query = pageFromHash() === page && hash.includes("?") ? hash.slice(hash.indexOf("?")) : "";
     const target = `#/${page}${query}`;
     // رابط الورقة المباشر (#/worksheet/…) ليس صفحة: استبداله برابط الصفحة يمحو الرابط قبل أن ينسخه المعلم أو يعيد تحميله
-    const sheetLink = /^#\/(worksheet|present|handout|note)\b/i.test(hash);
+    const sheetLink = /^#\/(worksheet|present|handout|note|misconceptions)\b/i.test(hash);
     if (!sheetLink && window.location.hash !== target) {
       window.history.replaceState(null, "", target);
     }
@@ -166,6 +171,11 @@ export default function App() {
   const closeNote = () => {
     setNote(null);
     if (/^#\/note\b/i.test(window.location.hash)) window.history.replaceState(null, "", `#/${page}`);
+  };
+
+  const closeMis = () => {
+    setMis(false);
+    if (/^#\/misconceptions\b/i.test(window.location.hash)) window.history.replaceState(null, "", `#/${page}`);
   };
 
   const go = (id: PageId) => {
@@ -342,6 +352,7 @@ export default function App() {
       {handout && <Handout onClose={closeHandout} />}
       {sheet && <Worksheet module={sheet.page} withKey={sheet.withKey} mix={sheet.mix} onClose={closeSheet} />}
       {note && <TeachingNote page={note} onClose={closeNote} />}
+      {mis && <Misconceptions onClose={closeMis} />}
       {!focus && <AIExpert open={aiOpen} onOpenChange={setAiOpen} />}
     </div>
   );

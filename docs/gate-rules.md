@@ -525,6 +525,16 @@ Measurement notes, so this can be repeated:
   did not move.
 - The build print changed with the pill, so the contrast baseline was re-measured on `9e8d30127a161db4`: 15 routes clean
   at 360x780 and 4+4 at 1440x900, floor unchanged at 4.5.
+- The two-tone also exposed a colour classifier in `text_extent()`, the check that a label's text sits inside its
+  pill. It found ink by "near-neutral light" colour, so the light stroke and the antialiased edge between stroke and
+  casing were counted as text, and three labels "overflowed" by 2.2-2.5 units on the first full run (CI failed on
+  exactly this, run 274). Fixed the same way as the other two: the border band is excluded by position, eight units
+  either side of the pill's path. The negative control was extended at the same time, so the exclusion cannot blind
+  the check: `label-ink-plant.py` now draws a label whose text sits inside its pill (reads 0 units out) and one whose
+  text runs past the edge (reads 12 units out, expected at least 10).
+- The build print moved twice while this was being settled, because the pill and then the style global change the
+  bundle; the three contrast stages were re-measured on each print before it was recorded, and the last one is
+  `aac610fd798c139e`.
 - Uncertainty: the same construction re-measured 3.59 and then 3.20 at 0 degrees on two runs, so these pose figures
   carry roughly ±0.4 and should be quoted with that spread beside them, never on their own. The worst pose (180) did
   not move between the two runs, which is the number the decision rests on; the 0 degree figure is the one that moves.

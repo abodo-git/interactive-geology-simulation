@@ -227,8 +227,17 @@ def text_extent(px, W, H, X, Y, bw, bh, pill):
                 xs.append(u)
     if not xs:
         return None
-    return {"ink0": round(min(xs), 1), "ink1": round(max(xs), 1), "pill0": round(pu0, 1), "pill1": round(pu1, 1),
-            "over": round(max(0.0, pu0 - min(xs), max(xs) - pu1), 1)}
+    # شريط الحدّ يُستثنى بالموضع لا باللون: غلاف داكن تحت حدّ فاتح يخلق عند حدودهما
+    # بكسلات ضبابية متعادلة الإضاءة، فيقرأها مصنّف حبر النصّ نصًّا ويزعم أنّ النصّ خرج
+    # من الحبّة. الشريط هنا نصف الغلاف (5) + الحدّ (1.5) + الضباب (1.5).
+    # القصّ الحقيقي الذي كُشف سابقًا (نصّ أوسع من الحبّة بنحو 20 بكسل) يقع خارج هذا
+    # الشريط، فيبقى مكشوفًا؛ والإثبات السالب في label-ink-plant.py يثبته.
+    BAND = 8.0
+    inner = [u for u in xs if not (pu0 - BAND <= u <= pu0 + BAND or pu1 - BAND <= u <= pu1 + BAND)]
+    if not inner:
+        return None
+    return {"ink0": round(min(inner), 1), "ink1": round(max(inner), 1), "pill0": round(pu0, 1), "pill1": round(pu1, 1),
+            "over": round(max(0.0, (pu0 - BAND) - min(inner), max(inner) - (pu1 + BAND)), 1)}
 
 
 def text_vs_fill(px, W, H, X, Y, bw, bh):

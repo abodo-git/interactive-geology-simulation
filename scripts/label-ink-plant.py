@@ -59,6 +59,36 @@ def run(name, ground, border, fill, expect):
         return ok
 
 
+def build_text(path, ink_u0, ink_u1):
+    """حبّة سليمة ونصّها شريط فاتح: المدى الأفقي بالنسیج، والتحويل px = u + 44."""
+    img = Image.new("RGB", (CW, CH), (18, 26, 40))
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = PILL
+    d.rectangle([x0, y0, x1, y1], fill=(6, 8, 12))
+    d.rectangle([x0, y0, x1, y1], outline=(0, 190, 200), width=2)
+    d.rectangle([ink_u0 + 44, 136, ink_u1 + 44, 166], fill=(241, 245, 249))
+    img.save(path)
+
+
+def text_case(name, ink_u0, ink_u1, expect_over):
+    """نصّ داخل الحبّة يجب أن يُقرأ صفرًا، ونصّ يخرج منها يجب أن يُقرأ خارجًا."""
+    with tempfile.TemporaryDirectory() as td:
+        shot, meta = os.path.join(td, "s.png"), os.path.join(td, "m.json")
+        build_text(shot, ink_u0, ink_u1)
+        json.dump({"dsf": 1.0, "cx": 300, "cy": 150, "labels": [LABEL]}, open(meta, "w", encoding="utf-8"))
+        r = subprocess.run([sys.executable, TOOL, shot, meta], capture_output=True, text=True)
+        if r.returncode != 0:
+            print(f"✗ {name}: الأداة سقطت — {r.stderr.strip()[:200]}")
+            return False
+        te = json.loads(r.stdout)["labels"][0].get("text_extent")
+        if te is None:
+            print(f"✗ {name}: لا مدى نصّ — لا قياس")
+            return False
+        ok = (te["over"] == 0) if expect_over == 0 else (te["over"] >= expect_over)
+        print(f"{'✓' if ok else '✗'} {name}: خرج {te['over']} وحدة (المتوقّع {'صفرًا' if expect_over == 0 else '≥' + str(expect_over)}) · حبر {te['ink0']}..{te['ink1']} · حبّة {te['pill0']}..{te['pill1']}")
+        return ok
+
+
 def main():
     ok = True
     # 1) حدّ غير برتقالي إطلاقًا على أرض داكنة — الحالة التي كانت البوّابة تعمى عنها
@@ -67,6 +97,10 @@ def main():
     ok &= run("بلا حدّ، التعبئة بلون الأرض", (18, 26, 40), None, (18, 26, 40), 0.0)
     # 3) حدّ فاتح على أرض فاتحة: اللون ليس ما يقرّر
     ok &= run("حدّ شبه أبيض على أرض فاتحة", (232, 226, 214), (250, 250, 250), (232, 226, 214), 1.0)
+    # 4) النصّ داخل الحبّة، و5) النصّ يخرج منها: قياس المدى يجب أن يفرّق بينهما
+    # بعد استثناء شريط الحدّ بالموضع، وإلا صار الاستثناء تعمية.
+    ok &= text_case("نصّ داخل حبّته", 100, 420, 0)
+    ok &= text_case("نصّ يخرج من حبّته", 20, 420, 10)
     if not ok:
         print("✗ إثبات مقياس الحدّ: البوّابة لا ترى إلا ما كانت تراه")
         raise SystemExit(1)

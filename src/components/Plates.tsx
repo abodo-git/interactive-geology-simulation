@@ -401,6 +401,8 @@ export default function Plates() {
       }
       const boxes = labelSprites.map(({ name, sprite }) => ({ name, sprite, b: labelBox(sprite) }));
       const zones = zonesNow(performance.now());
+      // نمط الحبّة المرسوم فعلًا، ليقرأه الفحص ويسمّي ما قاسه بدل أن يفترضه.
+      (window as unknown as { __platePillStyle?: string }).__platePillStyle = PILL_CASING ? "casing" : "plain";
       const noHide = (window as unknown as { __plateNoHide?: boolean }).__plateNoHide === true;
       // داخل منطقة الاستبعاد؟ تُقاس الزوايا الأربع، ويُضاف الهامش للحبّة المخبوءة
       // وحدها: تُخفى عند التلامس وتعود بعد أن تخرج بهامش كامل.

@@ -45,6 +45,9 @@ const CASING = process.env.LABELS_CASING === "1";
 // الأربع) ويترك الشاشات الضيّقة. لا يُستعمل في البوّابة الآلية، ويُطبع في سطر النجاح
 // كي لا يُقرأ مسحًا كاملًا.
 const WIDE_ONLY = process.env.LABELS_WIDE_ONLY === "1";
+// التطبيق يعلن نمط الحبّة الذي رسمه (__platePillStyle)؛ البوّابة تسمّي ما قاسته لا ما
+// ظنّته من متغيّر بيئة، وإلا صار سطر النجاح يصف نسخة غير التي قِيست.
+let PILL_STYLE = "";
 const PLANT_LIMB = process.env.LABELS_LIMB_PLANT === "1";
 // Pacific label drawn deliberately at ~1.15 R: plate is visible, the radial lift crosses the
 // edge; dropping or pulling it was considered and rejected. Re-record the ceiling on purpose.
@@ -295,6 +298,8 @@ const POSES = [0, 90, 180, 270];
 for (const [w, h] of WIDE) {
   await open(w, h);
   if (HIDE_PLANT) await ev("window.__plateNoHide = true");
+  const styleNow = await ev("window.__platePillStyle || \"\"");
+  if (styleNow) PILL_STYLE = styleNow === "casing" ? "غلاف داكن تحت حدّ فاتح" : "حدّ ملوّن وحده";
   const hasHook = await ev("typeof window.__plateSetPose === 'function'");
   if (!hasHook) { fail(`${w}×${h}: لا خطّاف وضعية — لا يمكن تثبيت زاوية القياس`); continue; }
   const per = [];
@@ -447,5 +452,5 @@ if (failures.length) {
   process.exit(1);
 }
 lines.forEach((l) => console.log(l));
-console.log(`✓ التسميات واللمس [${CASING ? "E: غلاف داكن تحت حدّ فاتح" : "A: الحدّ الملوّن وحده"}]: ${WIDE.length} شاشة واسعة بتسميات سليمة كاملة الحبر، ${WIDE_ONLY ? "والشاشات الضيّقة لم تُقس (وضع مسح)" : `و${NARROW.length} ضيّقة بلا تسميات عائمة وبلمسة تسمّي الصفيحة`}`);
+console.log(`✓ التسميات واللمس [الحبّة المرسومة: ${PILL_STYLE || (CASING ? "غلاف داكن (مفروض)" : "غير معلوم")}]: ${WIDE.length} شاشة واسعة بتسميات سليمة كاملة الحبر، ${WIDE_ONLY ? "والشاشات الضيّقة لم تُقس (وضع مسح)" : `و${NARROW.length} ضيّقة بلا تسميات عائمة وبلمسة تسمّي الصفيحة`}`);
 process.exit(0);

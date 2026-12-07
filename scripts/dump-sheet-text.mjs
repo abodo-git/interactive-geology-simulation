@@ -34,9 +34,15 @@ await send("Page.navigate", { url: `${BASE}${hash}` });
 await sleep(1600);
 await send("Emulation.setEmulatedMedia", { media: SCREEN ? "screen" : "print" });
 await sleep(500);
-const text = await ev(`(() => { const a = document.querySelector('.note-panel'); return a ? a.innerText : ''; })()`);
-const fs = await ev(`(() => { const a = document.querySelector('.note-panel'); if (!a) return []; return [...a.querySelectorAll('*')].filter((el) => el.children.length === 0 && (el.textContent || '').trim()).map((el) => parseFloat(getComputedStyle(el).fontSize)).filter((n) => Number.isFinite(n)); })()`);
-if (!text) { console.error(`✗ لا لوحة في ${hash}`); done(1); }
+// اللوحة ليست دائمًا .note-panel: ورقة العمل لوحتها .worksheet، والعرض .present.
+// تُقرأ أول لوحة موجودة من القائمة، ويُطبع اسمها حتى يُعرف ما قُرئ.
+const PANELS = [".note-panel", ".worksheet", ".present", ".handout"];
+const picked = await ev(`(() => { const list = ${JSON.stringify(PANELS)}; for (const sel of list) { const el = document.querySelector(sel); if (el) return sel; } return ''; })()`);
+if (!picked) { console.error(`✗ لا لوحة في ${hash}`); done(1); }
+const text = await ev(`(() => { const a = document.querySelector(${JSON.stringify(PANELS)}.find((s) => document.querySelector(s))); return a ? a.innerText : ''; })()`);
+const fs = await ev(`(() => { const a = document.querySelector(${JSON.stringify(PANELS)}.find((s) => document.querySelector(s))); if (!a) return []; return [...a.querySelectorAll('*')].filter((el) => el.children.length === 0 && (el.textContent || '').trim()).map((el) => parseFloat(getComputedStyle(el).fontSize)).filter((n) => Number.isFinite(n)); })()`);
+if (!text) { console.error(`✗ اللوحة ${picked} فارغة في ${hash}`); done(1); }
+console.log(`— ${picked} · أصغر خطّ ${Number.isFinite(Math.min(...fs)) ? Math.min(...fs) + "px" : "—"} —`);
 console.log(text.replace(/\n{2,}/g, "\n").trim());
 if (Array.isArray(fs) && fs.length) console.log(`\n[أصغر خطّ ${Math.min(...fs)}px · أطول سطر ${Math.max(...text.split("\n").map((l) => l.length))} حرفًا]`);
 done(0);

@@ -294,6 +294,8 @@ canvas { display: block; }
   /* ورقة العمل: هي وحدها ما يُطبع */
   body.ws-open #root { display: none !important; }
   body.ws-open .worksheet { position: static !important; inset: auto !important; overflow: visible !important; background: #fff !important; }
+  /* ورقة المراجعة تُطبع بنفس القاعدة: بلا هذا يبقى الغلاف fixed فيُطبع أول صفحة فقط */
+  body.ws-open .handout { position: static !important; inset: auto !important; overflow: visible !important; height: auto !important; background: #fff !important; }
   .break-before-page { break-before: page; page-break-before: always; }
   .break-after-page { break-after: page; page-break-after: always; }
 }

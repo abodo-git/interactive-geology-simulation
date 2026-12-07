@@ -536,3 +536,16 @@ The question is set at weight 700, not 900: at 43 px the synthetic 900 weight ov
 ## The projector button, icon-only (2026-12-07)
 
 The first version carried the words "عرض على الشاشة" in a full-width row above the quiz chips. At 360x780 that pushed one more text into clipping on the quiz route (3 against a baseline of 2), and the contrast gate named it. A label at 360 is what cost the space, so the button is now an icon with `aria-label` and `title` at the end of the existing chips row: same reach, no extra row. Re-measured at the new print `dee342531731537a`: 15 of 15 routes clean at 360x780, 4 of 4 in each wide shard, and the quiz route is back to its two recorded clipped texts. The lesson is the one worth keeping: a control that adds a row to a measured page is a layout change, and a control that adds a glyph to an existing row is usually not.
+
+## Printable revision handout per glossary category: `#/handout` (2026-12-07)
+
+Every glossary category prints as a paper sheet: term, definition, example, one card each. Bar, before measuring: for every category, every term appears exactly once with its term, definition and example; every card fits inside one A4 page so no term can be split across two; the sheet does not overflow sideways; and the sheet's wrapper is `static` in print media. Measured in print media at 794x1123 (A4 at 96dpi, 12mm margins, usable 1033 px):
+
+- all 76 terms, 9 pages, tallest card 118 px; earthquakes 19, volcanoes 21, plates 12, disasters 3, layers 5, rocks 10, time 6 — every category counted against the data, no missing text
+- horizontal overflow 0 px, wrapper `static`, wrapper height equal to content height in every category
+
+Two things the gate caught or was built to catch:
+
+- The first version measured page count from `documentElement.scrollHeight`, which is at least the viewport, so every category reported "2 pages" including the three-term one. Page count now comes from the content container. A number that cannot vary is not a measurement.
+- The wrapper is a `fixed inset-0` overlay, which in print media stays fixed and prints only the first page. The worksheet already had this rule (`body.ws-open .worksheet`); the handout got the same one, and the gate now asserts `position: static` in print and that the wrapper is at least as tall as its content, so the rule cannot be dropped silently.
+- Plant: `HANDOUT_PLANT=1` pads the first card to 1185 px, over a page, and the gate must report it. It reports one over-tall card in every category.

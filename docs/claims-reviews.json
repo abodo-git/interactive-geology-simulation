@@ -4,6 +4,11 @@
   "source": "https://en.wikipedia.org/wiki/1960_Valdivia_earthquake",
   "status": "صحيح"
  },
+ "1.1 سم ‖ صفيحة: صفيحة أمريكا الجنوبية": {
+  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+  "status": "صحيح"
+ },
  "1.1 سم ‖ صفيحة: صفيحة الكاريبي": {
   "note": "10–11 ملم/سنة؛ كان «2 سم»",
   "source": "https://en.wikipedia.org/wiki/Caribbean_Plate",
@@ -12,6 +17,11 @@
  "1.4 سم ‖ صفيحة: الصفيحة الأوراسية": {
   "note": "الأوراسية 7–14 ملم/سنة، وكانت «2 سم»",
   "source": "https://en.wikipedia.org/wiki/Eurasian_Plate",
+  "status": "صحيح"
+ },
+ "1.5 سم ‖ مصطلح: الحدود المتباعدة": {
+  "note": "محسوبة من الجدول 1 في النموذج نفسه: السرعة النسبية بين العربية والنوبية على 15°–20° شمالاً في البحر الأحمر 1.3–1.7 سم/سنة، فـ«نحو 1.5» في وسطها.",
+  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
   "status": "صحيح"
  },
  "1.96 مليار ‖ سؤال: ما أطول الدهور في تاريخ الأرض؟": {
@@ -266,6 +276,11 @@
   "source": "https://en.wikipedia.org/wiki/Volcanic_ash",
   "status": "صحيح"
  },
+ "2.3 سم ‖ صفيحة: الصفيحة الأوراسية": {
+  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+  "status": "صحيح"
+ },
  "2.3 مليار ‖ كارثة: زلزال ألاسكا العظيم": {
   "note": "قيمة الخسائر بدولارات لاحقة",
   "source": "https://en.wikipedia.org/wiki/1964_Alaska_earthquake",
@@ -428,6 +443,11 @@
   "source": "https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake",
   "status": "صحيح"
  },
+ "3.1 سم ‖ صفيحة: الصفيحة الأفريقية": {
+  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+  "status": "صحيح"
+ },
  "3.6 مليون ‖ سؤال: لماذا تبقى النواة الداخلية صلبة رغم حرار": {
   "note": "الضغط في المركز نحو 3.6 مليون ضغط جوي",
   "source": "https://en.wikipedia.org/wiki/Earth%27s_inner_core",
@@ -507,6 +527,11 @@
   "source": "",
   "status": "مشتّت"
  },
+ "4.8 سم ‖ صفيحة: الصفيحة العربية": {
+  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+  "status": "صحيح"
+ },
  "400 متر ‖ كارثة: ثوران سانت هيلينز": {
   "note": "أُزيل نحو 400 م من القمة",
   "source": "https://www.usgs.gov/volcanoes/mount-st.-helens",
@@ -544,6 +569,11 @@
  "5 ملم ‖ صفيحة: الصفيحة الأوراسية": {
   "note": "الهيمالايا ترتفع نحو 5 ملم/سنة",
   "source": "https://en.wikipedia.org/wiki/Himalayas",
+  "status": "صحيح"
+ },
+ "5.3 سم ‖ صفيحة: صفيحة الفلبين البحرية": {
+  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
   "status": "صحيح"
  },
  "5.3 سم ‖ صفيحة: صفيحة نازكا": {
@@ -621,6 +651,16 @@
   "source": "https://en.wikipedia.org/wiki/Great_Hanshin_earthquake",
   "status": "صحيح"
  },
+ "6.3 سم ‖ صفيحة: الصفيحة الهندية الأسترالية": {
+  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+  "status": "صحيح"
+ },
+ "6.5 سم ‖ صفيحة: صفيحة المحيط الهادئ": {
+  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+  "status": "صحيح"
+ },
  "60 ألف ‖ كارثة: زلزال لشبونة": {
   "note": "نُشر المدى 40–60 ألفًا",
   "source": "https://en.wikipedia.org/wiki/1755_Lisbon_earthquake",
@@ -669,6 +709,16 @@
  "66 مليون ‖ مصطلح: الانقراض الجماعي": {
   "note": "66.043 ± 0.01 مليون",
   "source": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_boundary",
+  "status": "صحيح"
+ },
+ "7 سم ‖ صفيحة: صفيحة نازكا": {
+  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+  "status": "صحيح"
+ },
+ "7.5 سم ‖ صفيحة: صفيحة كوكوس": {
+  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
   "status": "صحيح"
  },
  "70 كم ‖ سؤال: أي هذه الطبقات هي الأكثر سماكة؟": {

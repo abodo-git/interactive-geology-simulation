@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 import { glossary } from "../data/content";
-import { ALL } from "../data/copy";
+import { ALL, CAT } from "../data/copy";
 import { arCount, TERM_FORMS } from "../utils/ar";
+import { teachingNotes } from "../data/teaching";
 
 // ورقة مراجعة ورقية لكل تصنيف في الموسوعة: المصطلح وتعريفه ومثاله، تُطبع على A4.
 // كل بطاقة `break-inside: avoid` فلا ينشقّ مصطلح بين صفحتين، والبوّابة تتأكّد أن
@@ -14,6 +15,12 @@ export default function Handout({ onClose }: { onClose: () => void }) {
   const [cat, setCat] = useState<string>(ALL);
   const list = useMemo(() => (cat === ALL ? glossary : glossary.filter((g) => g.cat === cat)), [cat]);
   const today = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+  // سطر المعلم على الورقة نفسها: خطأ واحد منسوب إلى سؤال في بيانات الاختبار، لا
+  // نصًّا مكتوبًا لهذه الورقة. التصنيف يقود إلى وحدته، والوحدة تحمل خطأها الأوّل.
+  const note = useMemo(() => {
+    const page = (Object.keys(CAT) as (keyof typeof CAT)[]).find((k) => CAT[k] === cat);
+    return page ? teachingNotes.find((n) => n.page === page) ?? null : null;
+  }, [cat]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -64,6 +71,12 @@ export default function Handout({ onClose }: { onClose: () => void }) {
             <span>{arCount(list.length, TERM_FORMS)} · التعريف والمثال مع كل مصطلح</span>
             <span>{today}</span>
           </div>
+          {note && (
+            <p className="mt-2 rounded-md border border-neutral-300 bg-neutral-50 px-2.5 py-1.5 text-[11.5px] font-bold leading-relaxed text-neutral-800 [break-inside:avoid]">
+              <span className="text-neutral-500">ملاحظة المعلم — من الأخطاء الشائعة في هذه الوحدة: </span>
+              «{note.misconceptions[0].says}»
+            </p>
+          )}
         </header>
         <div className="space-y-3">
           {list.map((g, i) => (

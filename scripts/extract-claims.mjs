@@ -7,13 +7,19 @@
 // إعادة العمل.
 //
 // الاستعمال: node scripts/extract-claims.mjs > docs/claims.md
-// ثم تُملأ أعمدة «المصدر» و«الحالة» يدويًا بعد كل تحقّق.
+// المراجعات تُحفظ في docs/claims-reviews.json (مفتاحها الادّعاء + الموضع)، لا في
+// الجدول نفسه: الجدول مولَّد، فما يُكتب فيه يدويًا يضيع عند التوليد التالي.
+import fs from "node:fs";
 import { quiz, glossary, disasters, earthLayers, plates, boundaries, quakeSafety, volcanoSafety } from "../src/data/content.ts";
 
 // ما يُعدّ ادّعاءً قابلًا للتحقّق: رقم بوحدة، أو سنة، أو مقياس، أو نسبة، أو إحداثي
-const NUM = /(\d[\d.,]*)\s*(كيلومتر|كم²|كم³|كم\/س|كم\/ث|كم|مليار|مليون|ألف|أضعاف|ضعف|ملم|سم|متر|م|درجة مئوية|درجات|درجة|ثوانٍ|ثانية|سنوات|سنة|%|°)?/g;
+// الوحدة تُشترط متبوعة بحدّ كلمة: «122 من الضحايا» و«27 مارس» ليستا ادّعاءين
+// بوحدة «م»، و«7 مرات» ليست «7 م».
+const NUM = /(\d[\d.,]*)\s*(كيلومتر|كم²|كم³|كم\/س|كم\/ث|كم|مليار|مليون|ألف|أضعاف|ضعف|ملم|سم|متر|درجة مئوية|درجات|درجة|ثوانٍ|ثانية|سنوات|سنة|%|°|م)?(?![ء-ي])/g;
 const MAG = /\b(Mw|VEI|PGA|M)\s*([\d.]+)/g;
 
+const REVIEWS_PATH = "docs/claims-reviews.json";
+const reviews = fs.existsSync(REVIEWS_PATH) ? JSON.parse(fs.readFileSync(REVIEWS_PATH, "utf8")) : {};
 const rows = [];
 const add = (where, text, claim) => rows.push({ where, text: text.slice(0, 150).replace(/\s+/g, " "), claim });
 
@@ -48,11 +54,22 @@ for (const r of rows) {
 }
 const list = [...byClaim.values()].sort((a, b) => a.claim.localeCompare(b.claim, "ar"));
 
+const rk = (r) => `${r.claim} ‖ ${r.where}`;
+const reviewed = list.filter((r) => reviews[rk(r)]);
+const wrong = reviewed.filter((r) => reviews[rk(r)].status === "خطأ");
+const cell = (v) => String(v ?? "").replace(/\|/g, "،").replace(/\s+/g, " ").trim();
+
 console.log(`# الادّعاءات الرقمية في المحتوى\n`);
 console.log(`مُستخرجة آليًا من src/data/content.ts. العدد: ${list.length} ادّعاءً مختلفًا من ${rows.length} موضعًا.\n`);
-console.log(`كل صفّ يحتاج مصدرًا وحالة. الحالة: ☐ لم يُراجَع · ✓ صحيح · ✗ خطأ (يُصلح في المصدر)\n`);
-console.log(`| # | الادّعاء | الموضع | مرّات | المصدر | الحالة |`);
-console.log(`|---|---|---|---|---|---|`);
+console.log(`رُوجع منها ${reviewed.length}، منها ${wrong.length} خطأ. والباقي ${list.length - reviewed.length} بلا مراجعة.\n`);
+console.log(`الحالة: ☐ لم يُراجَع · ✓ صحيح · ✗ خطأ (يُصلح في المصدر).`);
+console.log(`المراجعات في docs/claims-reviews.json مفتاحها «الادّعاء ‖ الموضع»، ويُعاد توليد هذا الجدول بعدها.`);
+console.log(`عمود «السياق» مقتطف من أول موضع ظهر فيه الادّعاء، ليُقرأ الرقم في جملته لا وحده.`);
+console.log(`والادّعاء المتكرّر يُراجَع مرة واحدة، والموضع المذكور أوله و«مرّات» تقول كم مرّة.\n`);
+console.log(`| # | الادّعاء | السياق | الموضع | مرّات | المصدر | الحالة |`);
+console.log(`|---|---|---|---|---|---|---|`);
 list.forEach((r, i) => {
-  console.log(`| ${i + 1} | ${r.claim} | ${r.where} | ${r.count} |  | ☐ |`);
+  const rev = reviews[rk(r)] ?? {};
+  const status = rev.status === "صحيح" ? "✓" : rev.status === "خطأ" ? "✗" : "☐";
+  console.log(`| ${i + 1} | ${cell(r.claim)} | ${cell(r.text)} | ${cell(r.where)} | ${r.count} | ${cell(rev.source)} | ${status} |`);
 });

@@ -19,6 +19,11 @@
   "source": "https://en.wikipedia.org/wiki/Pacific_Plate",
   "status": "صحيح"
  },
+ "10 كم ‖ مصطلح: البؤرة (الهيبوسنتر)": {
+  "note": "عمق 10 كم في ويكيبيديا",
+  "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
+  "status": "صحيح"
+ },
  "10 كم³ ‖ كارثة: ثوران بيناتوبو": {
   "note": "3.7–5.3 كم³ صهارة = 8.4–10.4 كم³ راسب",
   "source": "https://pubs.usgs.gov/pinatubo/section1.html",
@@ -31,6 +36,11 @@
  },
  "10,994 متر ‖ مصطلح: الخندق المحيطي": {
   "source": "https://www.ncei.noaa.gov/news/planet-postcard-mariana-trench",
+  "status": "صحيح"
+ },
+ "100 ألف ‖ كارثة: ثوران فيزوف": {
+  "note": "100,000 ضعف حرارة هيروشيما",
+  "source": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
   "status": "صحيح"
  },
  "100 كم ‖ مصطلح: الغلاف الصخري": {
@@ -110,6 +120,11 @@
  "1500 كم ‖ كارثة: زلزال سومطرة وتسونامي المحيط الهندي": {
   "note": "كسر الفالق نحو 1,500 كم",
   "source": "https://en.wikipedia.org/wiki/2004_Indian_Ocean_earthquake_and_tsunami",
+  "status": "صحيح"
+ },
+ "16,000 ‖ كارثة: ثوران فيزوف": {
+  "note": "نحو 16 ألف قتيل",
+  "source": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
   "status": "صحيح"
  },
  "17 ألف ‖ كارثة: زلزال تشيلي العظيم": {
@@ -201,6 +216,11 @@
   "source": "",
   "status": "خيار"
  },
+ "1985 ‖ مصطلح: اللهار": {
+  "note": "ثوران 13 نوفمبر 1985",
+  "source": "https://en.wikipedia.org/wiki/Nevado_del_Ruiz",
+  "status": "صحيح"
+ },
  "1995 ‖ مصطلح: القبة البركانية": {
   "note": "البركان بدأ الثوران 18 يوليو 1995",
   "source": "https://www.mvo.ms/a-condensed-summary-of-the-soufriere-hills-eruption-for-students/",
@@ -209,6 +229,11 @@
  "1997 ‖ مصطلح: القبة البركانية": {
   "note": "انهيار 25 يونيو 1997 قتل 19",
   "source": "https://www.mvo.ms/a-condensed-summary-of-the-soufriere-hills-eruption-for-students/",
+  "status": "صحيح"
+ },
+ "2 ملم ‖ مصطلح: الرماد البركاني": {
+  "note": "الجسيمات أصغر من 2 ملم",
+  "source": "https://en.wikipedia.org/wiki/Volcanic_ash",
   "status": "صحيح"
  },
  "2.3 مليار ‖ كارثة: زلزال ألاسكا العظيم": {
@@ -417,6 +442,11 @@
   "source": "https://en.wikipedia.org/wiki/Earth",
   "status": "صحيح"
  },
+ "4.6 مليار ‖ مصطلح: المقياس الزمني الجيولوجي": {
+  "note": "التقويم يقسم 4.6 مليار سنة",
+  "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
+  "status": "صحيح"
+ },
  "4.6 مليون ‖ سؤال: ما العمر التقريبي للأرض كما تقيسه النظائ": {
   "note": "عمر الأرض 4.54–4.6 مليار",
   "source": "",
@@ -449,6 +479,11 @@
  "4600 مليون ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
   "note": "التقويم يستخدم 4.6 مليار",
   "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
+  "status": "صحيح"
+ },
+ "5 ملم ‖ صفيحة: الصفيحة الأوراسية": {
+  "note": "الهيمالايا ترتفع نحو 5 ملم/سنة",
+  "source": "https://en.wikipedia.org/wiki/Himalayas",
   "status": "صحيح"
  },
  "50 ألف ‖ مصطلح: التأريخ بالكربون-14": {
@@ -521,6 +556,11 @@
   "source": "https://en.wikipedia.org/wiki/1755_Lisbon_earthquake",
   "status": "صحيح"
  },
+ "600 كم/س ‖ كارثة: ثوران مونت بيليه": {
+  "note": "التدفقات تبلغ 600–700 كم/س",
+  "source": "https://en.wikipedia.org/wiki/Pyroclastic_flow",
+  "status": "صحيح"
+ },
  "600 كم² ‖ كارثة: ثوران سانت هيلينز": {
   "note": "600 كم² غابات",
   "source": "https://www.mshslc.org/return-to-life/facts-and-research/faqs-on-return-to-life/how-were-forests-around-mount-st-helens-influenced-by-the-eruption/",
@@ -551,6 +591,11 @@
   "source": "https://en.wikipedia.org/wiki/Earth",
   "status": "صحيح"
  },
+ "70% ‖ مصطلح: السيليكا SiO₂": {
+  "note": "الريولايت 69–73% سيليكا",
+  "source": "https://en.wikipedia.org/wiki/Rhyolite",
+  "status": "صحيح"
+ },
  "700 ‖ مصطلح: التدفق الحارق": {
   "note": "200–700°م",
   "source": "https://education.nationalgeographic.org/resource/hazards-pyroclastic-flows/",
@@ -569,6 +614,11 @@
  "8 كم ‖ مصطلح: موهو (فاصل موهوروفيسيتش)": {
   "note": "الموهو نحو 8 كم تحت المحيطات و35 تحت القارات",
   "source": "https://en.wikipedia.org/wiki/Mohorovi%C4%8Di%C4%87_discontinuity",
+  "status": "صحيح"
+ },
+ "800 كم/س ‖ مصطلح: التسونامي": {
+  "note": "نحو 500 ميل/س = 805 كم/س في المياه العميقة",
+  "source": "https://en.wikipedia.org/wiki/Tsunami",
   "status": "صحيح"
  },
  "85 كم ‖ مصطلح: الكالديرا": {
@@ -590,6 +640,11 @@
   "note": "هايتي 7.0، والعامل الأكبر جودة البناء",
   "source": "",
   "status": "مشتّت"
+ },
+ "9.1 درجة ‖ مصطلح: الزلزال": {
+  "note": "Mw 9.1",
+  "source": "https://earthquake.usgs.gov/earthquakes/eventpage/official20110311054624120_30",
+  "status": "صحيح"
  },
  "90% ‖ مصطلح: حلقة النار": {
   "note": "نحو 90% من الزلازل",

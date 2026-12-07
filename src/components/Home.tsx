@@ -1,5 +1,5 @@
 import { SECTION } from "../data/copy.ts";
-import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass, FileText, FileKey } from "lucide-react";
+import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass, FileText, FileKey, GraduationCap, MonitorPlay } from "lucide-react";
 import type { PageId } from "../App";
 import { questionsFor } from "../data/worksheet";
 import { quiz, earthLayers, plates, quakeMaxMw, volcanoVeiMax } from "../data/content";
@@ -68,6 +68,34 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
             ))}
           </div>
         </div>
+      </div>
+
+      {/* أدوات المعلم: أربعة مخارج كان المعلم يصلها بكتابة رابط فقط */}
+      <div className="mt-6 mb-2 flex items-center gap-2">
+        <GraduationCap className="size-5 text-leaf" />
+        <h2 className="font-display text-xl font-black text-white">أدوات المعلم</h2>
+      </div>
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 xl:grid-cols-4">
+        <a href="#/present" className="glass rounded-2xl border border-white/10 p-4 transition-colors hover:border-ember/40">
+          <MonitorPlay className="size-5 text-ember" />
+          <h3 className="mt-2 font-display text-[15px] font-black text-white">عرض على الشاشة</h3>
+          <p className="mt-1 text-[12.5px] font-medium leading-relaxed text-slate-400">سؤال واحد يملأ الشاشة: مسافة تكشف الإجابة وشرحها، والسهم ينتقل.</p>
+        </a>
+        <a href="#/handout" className="glass rounded-2xl border border-white/10 p-4 transition-colors hover:border-leaf/40">
+          <FileText className="size-5 text-leaf" />
+          <h3 className="mt-2 font-display text-[15px] font-black text-white">ورقة مراجعة</h3>
+          <p className="mt-1 text-[12.5px] font-medium leading-relaxed text-slate-400">مصطلحات الموسوعة بتعريفها ومثالها، لكل تصنيف، جاهزة للطباعة على A4.</p>
+        </a>
+        <a href="#/worksheet/mix?m=layers,volcano&n=4" className="glass rounded-2xl border border-white/10 p-4 transition-colors hover:border-wave/40">
+          <Layers className="size-5 text-wave" />
+          <h3 className="mt-2 font-display text-[15px] font-black text-white">ورقة مختلطة</h3>
+          <p className="mt-1 text-[12.5px] font-medium leading-relaxed text-slate-400">أسئلة من أكثر من وحدة في ورقة واحدة، مع مفتاحها، ورابط يعيد الورقة نفسها.</p>
+        </a>
+        <button onClick={() => go("quiz")} className="glass cursor-pointer rounded-2xl border border-white/10 p-4 text-right transition-colors hover:border-ember/40">
+          <BrainCircuit className="size-5 text-ember" />
+          <h3 className="mt-2 font-display text-[15px] font-black text-white">اختبار المفاهيم</h3>
+          <p className="mt-1 text-[12.5px] font-medium leading-relaxed text-slate-400">83 سؤالًا بشرح لكل إجابة، مع تصحيح فوري ونتيجة محفوظة.</p>
+        </button>
       </div>
 
       {/* الوحدات */}

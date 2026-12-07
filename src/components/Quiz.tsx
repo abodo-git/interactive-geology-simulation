@@ -181,7 +181,7 @@ export default function Quiz() {
         <Shuffle className="size-3.5" /> خلط من جديد
       </button>
       {/* عرض على الشاشة: أيقونة بلا كلمة — الكلمة نفسها كانت تدفع نصًّا إلى القصّ على 360 */}
-      <a href="#/present" aria-label="عرض على الشاشة" title="عرض على الشاشة (سؤال واحد يملأ الشاشة)"
+      <a href={cat === ALL ? "#/present" : `#/present?c=${encodeURIComponent(cat)}`} aria-label="عرض على الشاشة" title="عرض على الشاشة (سؤال واحد يملأ الشاشة)"
         className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-amber-400/30 bg-amber-400/10 text-amber-200 transition-colors hover:bg-amber-400/20">
         <MonitorPlay className="size-4" />
       </a>

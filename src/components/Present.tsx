@@ -19,7 +19,14 @@ const LETTERS = ["أ", "ب", "ج", "د"];
 
 export default function Present({ onClose }: { onClose: () => void }) {
   const cats = useMemo(() => [ALL, ...Array.from(new Set(quiz.map((q) => q.cat)))], []);
-  const [cat, setCat] = useState<string>(ALL);
+  // التصنيف يصل من الرابط: صفحة الاختبار تعرف ما اختاره المعلّم، فتمرّره هنا
+  // حتى لا يختار مرّتين. الرابط هو المصدر، والشرائح تكتبه من جديد عند التغيير.
+  const catFromHash = (): string => {
+    const m = window.location.hash.match(/^#\/present\b\??(.*)$/i);
+    const c = m ? new URLSearchParams(m[1]).get("c") : null;
+    return c && cats.includes(c) ? c : ALL;
+  };
+  const [cat, setCat] = useState<string>(catFromHash);
   const list = useMemo(() => (cat === ALL ? quiz : quiz.filter((q) => q.cat === cat)), [cat]);
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -40,6 +47,11 @@ export default function Present({ onClose }: { onClose: () => void }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [idx, list.length, onClose]);
+
+  useEffect(() => {
+    const want = cat === ALL ? "#/present" : `#/present?c=${encodeURIComponent(cat)}`;
+    if (window.location.hash !== want) window.history.replaceState(null, "", want);
+  }, [cat]);
 
   // خطّاف للبوّابة: تضع السؤال الذي تريده وتكشفه، ثم تقرأ الفيض من الصفحة نفسها
   useEffect(() => {

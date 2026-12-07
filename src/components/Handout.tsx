@@ -89,7 +89,7 @@ export default function Handout({ onClose }: { onClose: () => void }) {
             </section>
           ))}
         </div>
-        <p className="mt-4 border-t border-neutral-300 pt-2 text-[10.5px] font-bold text-neutral-500">
+        <p className="mt-4 border-t border-neutral-300 pt-2 text-[11px] font-bold text-neutral-500">
           abodo-git.github.io/interactive-geology-simulation — {cat}
         </p>
       </div>

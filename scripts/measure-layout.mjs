@@ -2,6 +2,7 @@
 // وعدد عقد DOM، وعدد المرات التي يُعاد فيها تخطيط العقدة نفسها قبل الرسم الأول.
 // الطريقة: نشغّل Chrome بمنفذ تصحيح، نفعّل تسجيل Trace عبر CDP، نحمّل الصفحة بمعالج مخفّض 4×،
 // ثم نجمع أحداث UpdateLayoutTree (أنماط) وLayout (تخطيط) ونحصي dirtyObjects.
+import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const URL_TO_MEASURE = process.argv[2] || "http://127.0.0.1:4178/";

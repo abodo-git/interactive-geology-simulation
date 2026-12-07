@@ -3,6 +3,7 @@
 // مؤشر تركيز. Chrome لا يفعّل :focus-visible على تركيز برمجي، فقاست الأداة
 // حالة لا يدخلها مستخدم لوحة مفاتيح. هذه الأداة تضغط Tab فعليًا وتقرأ النمط
 // المحسوب قبل التركيز وبعده، وتفشل إذا لم يتغيّر شيء.
+import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 

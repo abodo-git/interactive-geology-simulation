@@ -27,6 +27,7 @@
 // خلف السطح قرب الحدّ. تُقاس تغطية حدّ الحبّة البرتقالي على الصورة الواحدة
 // (scripts/label-ink.py)، ومعه شاهدان في كل تشغيل: حبّة سليمة تُقرأ كاملة وحبّة
 // محجوبة تُقرأ مقصوصة. أداة لا ترى القصّ لا تشهد على سلامة شيء.
+import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 

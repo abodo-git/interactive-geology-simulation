@@ -10,6 +10,7 @@
 // يجب أن ينتهي إلى الشاشة نفسها التي ينتهي إليها الفتح الجديد — لا أقل.
 // والإثبات: ROUTE_STATE_PLANT=1 يوقف مستمع hashchange في الصفحة، فيبقى الرسم
 // على الحالة الأولى ويجب أن يُقرأ إخفاقًا.
+import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const PORT_WEB = 5900 + Math.floor(Math.random() * 90), PORT = 9700 + Math.floor(Math.random() * 200);

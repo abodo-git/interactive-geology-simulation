@@ -1,6 +1,7 @@
 // حدّ قارئ الشاشة للرسم: هل للمشهد اسم ووصف، وهل القماش التقني مخفي،
 // وهل للنتيجة منطقة حيّة يعلنها القارئ عند تغيّرها؟
 // يُقاس من شجرة الوصول الحقيقية (Accessibility.getFullAXTree) لا من السمات في المصدر.
+import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const PORT_WEB = 4300 + Math.floor(Math.random() * 400);

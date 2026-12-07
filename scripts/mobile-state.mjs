@@ -1,4 +1,5 @@
 // إكمال تدقيق الهاتف: هل تبقى حالة المحاكاة بعد الدوران والعودة، وهل يُقصّ شيء في شريط التنقل.
+import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const BASE = process.argv[2] || "http://127.0.0.1:4178/";

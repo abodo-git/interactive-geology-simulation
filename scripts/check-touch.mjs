@@ -5,6 +5,7 @@
 // المبدأ: dispatchTouchEvent من CDP، ثم قراءة ما يراه المستخدم (نصّ PGA، فرق
 // بكسلات في القماش) قبل رفع الإصبع. القيمة المضبوطة برمجيًّا تُثبت أن الحالة
 // تغيّرت، ولا تُثبت أن الإصبع هو ما غيّرها.
+import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 

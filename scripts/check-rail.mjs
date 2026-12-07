@@ -10,6 +10,7 @@
 //    السعة تغيّرت، فيُقرأ ذلك ويُسجَّل صراحةً.
 //
 // ولا يُقاس هنا التباين ولا التخطيط؛ هذا يقيس السعة وحدها.
+import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const PORT_WEB = 5800 + Math.floor(Math.random() * 90);

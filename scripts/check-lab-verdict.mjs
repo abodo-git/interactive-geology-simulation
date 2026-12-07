@@ -1,6 +1,7 @@
 // حراسة الجملة التي يقرأها الطالب في مختبر الطبقات:
 // الأرقام في الجملة المنقوشة في الصفحة تُقرأ من الـDOM وتُقارن بإعادة حساب من بيانات الحلقة نفسها
 // (data-stations على الـSVG)، لا من المتغيّر الذي بنى الجملة — وإلا افترقت الجملة عن الشكل بصمت.
+import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const PORT_WEB = 4700 + Math.floor(Math.random() * 300);

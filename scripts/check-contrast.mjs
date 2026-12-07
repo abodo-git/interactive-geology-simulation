@@ -14,6 +14,7 @@
 //
 // الاستخدام: node scripts/check-contrast.mjs [route ...]
 // للتحقق من أن البوابة تستطيع الإخفاق: CONTRAST_NEGATIVE=1 node scripts/check-contrast.mjs
+import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync, readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";

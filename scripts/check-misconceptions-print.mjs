@@ -9,6 +9,7 @@
 // ويُقاس أيضًا مجموع أطوال أبناء اللوحة مع حشوها، ليُعرف كم يفيض لا فقط أنه فاض.
 //
 // الإثبات: MIS_PRINT_PLANT=1 يُطيل القسم الأول فوق صفحة، ويجب أن يُقرأ إخفاقًا.
+import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { teachingNotes } from "../src/data/teaching.ts";

@@ -12,6 +12,7 @@
 // كان الملف يتوقّف عند أول إخفاق، فبقي نصفه — ومنه فحص المرور — كودًا ميتًا
 // لم يُشاهده أحد. بوابة تُخفق عند أول سطر تقول «السطر الأول أخفق» ولا تقول
 // شيئًا عن وجود بقية الملف.
+import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const PORT_WEB = 5300 + Math.floor(Math.random() * 200);

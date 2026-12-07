@@ -29,7 +29,10 @@ const add = (where, text, claim) => rows.push({ where, text: text.slice(0, 150).
 const scan = (where, text) => {
   if (!text) return;
   for (const m of text.matchAll(MAG)) add(where, text, `${m[1]} ${m[2]}`);
-  for (const m of text.matchAll(BIG)) add(where, text, m[1]);
+  // الرقم الذي جاءت بعده وحدة يُسجَّل مرة واحدة بوحدته، لا مرّتين عاريًا وبوحدته
+  const withUnit = new Set();
+  for (const m of text.matchAll(NUM)) if (m[2]) withUnit.add(m.index);
+  for (const m of text.matchAll(BIG)) if (!withUnit.has(m.index)) add(where, text, m[1]);
   for (const m of text.matchAll(NUM)) {
     // رقم عارٍ من وحدة لا يُعدّ ادّعاءً (أرقام أسئلة، أعداد خيارات)
     if (!m[2] && !/^(1[0-9]{3}|[2-9][0-9]{2})$/.test(m[1])) continue;

@@ -280,7 +280,7 @@ export default function App() {
 
       {/* المحتوى */}
       <main data-page={page} id="main-content" className={`h-full ${focus ? "" : "pb-[116px] md:pb-0 md:pr-[76px]"}`}>
-        <div className="h-full p-3 md:p-5" key={page}>
+        <div className="page-frame h-full p-3 md:p-5" key={page}>
           <ErrorBoundary key={page}>
           <Suspense fallback={<PageFallback />}>
             {page === "home" && <Home go={go} startTour={() => setTour(true)} openSheet={(id, withKey) => setSheet({ page: id, withKey })} />}

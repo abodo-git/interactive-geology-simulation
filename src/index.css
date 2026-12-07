@@ -46,6 +46,12 @@ body::after {
    8px على حافة الشريط تخرج البطاقة من تحته. قيس قبل: الشريط 12-20 والبطاقة
    تبدأ عند 12. */
 .anim-page, .scroll-gutter { scrollbar-gutter: stable; padding-inline-end: 8px; }
+/* العرض الكلّي لا يتغيّر: 8px تخرج من حشو الإطار وتدخل صندوق التمرير، فيبقى
+   مجموع الحشو 12px عند 360 و20px عند md كما كان — والحصيلة أن الشريط يأخذ
+   ممرًّا لنفسه بلا أن يضيق عمود المحتوى بكسلًا واحدًا. (المحاولة الأولى حجزت
+   8px زيادة، فقُصّت 8 نصوص في شبكة أرقام الرئيسية وأوقفها فحص التباين.) */
+.page-frame { padding-inline-end: calc(0.75rem - 8px); }
+@media (min-width: 768px) { .page-frame { padding-inline-end: calc(1.25rem - 8px); } }
 * { scrollbar-width: thin; scrollbar-color: rgba(148,163,184,.22) transparent; }
 *::-webkit-scrollbar { width: 8px; height: 8px; }
 /* شريط رفيع شبه شفّاف داخل ممرّه: الحبر الصلب #3a4152 على خلفيتنا الداكنة

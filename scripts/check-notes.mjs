@@ -7,7 +7,7 @@ import { quiz } from "../src/data/content.ts";
 import { CAT } from "../src/data/copy.ts";
 import { teachingNotes } from "../src/data/teaching.ts";
 
-const SIM_PAGES = ["layers", "volcano", "quake", "plates", "waves", "rock", "time"];
+const SIM_PAGES = ["layers", "volcano", "quake", "plates", "waves", "rock", "time", "history", "safety"];
 // اسم التصنيف كما يُخزَّن في السؤال عربيًّا (CAT.layers = "طبقات")، والصفحة مفتاحه
 const CAT_OF_PAGE = Object.fromEntries(SIM_PAGES.map((p) => [p, CAT[p]]));
 
@@ -32,7 +32,7 @@ function validate(notes, label) {
       if (!n[f] || !String(n[f]).trim()) errors.push(`${label}: ${n.page} — الحقل ${f} فارغ`);
     }
     // الحركة تسمّي مقبضًا: تُرفض الحركة العامة التي لا تذكر أي مقبض معروف
-    const HANDLES = ["شريط", "تبويب", "غرفة التحكم", "المهمة", "أنواع الحدود", "مختبر الموجات", "المقياس الزمني", "SiO₂", "مقياس ريختر", "عمق البؤرة"];
+    const HANDLES = ["شريط", "تبويب", "غرفة التحكم", "المهمة", "أنواع الحدود", "مختبر الموجات", "المقياس الزمني", "SiO₂", "مقياس ريختر", "عمق البؤرة", "مرشّح", "خريطة", "المفتاح", "دليل السلامة"];
     if (!HANDLES.some((h) => String(n.move).includes(h))) errors.push(`${label}: ${n.page} — الحركة لا تسمّي أي مقبض في الوحدة`);
   }
   return errors;

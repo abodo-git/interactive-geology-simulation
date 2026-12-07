@@ -18,6 +18,7 @@
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { teachingNotes } from "../src/data/teaching.ts";
+import { pickTickets } from "../src/data/picks.ts";
 import { quiz } from "../src/data/content.ts";
 import { CAT } from "../src/data/copy.ts";
 
@@ -92,7 +93,13 @@ for (const note of teachingNotes) {
 
   // النصوص كلها من البيانات: الحركة، وسؤال التحقّق، وسؤال الخطأ الشائع، وأسئلة البطاقة.
   const bank = quiz.filter((q) => q.cat === CAT[note.page]);
-  const picks = bank.length <= 3 ? bank : [bank[0], bank[Math.floor(bank.length / 2)], bank[bank.length - 1]];
+  const picks = pickTickets(bank);
+  // بطاقة الخروج لا تحمل سؤالين عن الفكرة نفسها (سؤالا المجال المغناطيسي).
+  const tk = (x) => new Set(x.replace(/[^\u0621-\u064A\s]/g, " ").split(/\s+/).filter((w) => w.length > 2));
+  const ov = (a, b) => { let n = 0; for (const w of a) if (b.has(w)) n++; return n / Math.max(1, Math.min(a.size, b.size)); };
+  for (let i = 0; i < picks.length; i++) for (let j = i + 1; j < picks.length; j++) {
+    if (ov(tk(picks[i].q), tk(picks[j].q)) > 0.4) failures.push(`${note.page}: سؤالان في البطاقة عن الفكرة نفسها — «${picks[i].q.slice(0, 30)}» و«${picks[j].q.slice(0, 30)}»`);
+  }
   const needed = [
     ["الحركة", note.move],
     ["سؤال التحقّق", note.check],

@@ -1,4 +1,4 @@
-// بوّابة طباعة فهرس الأخطاء الشائعة: واحد وعشرون خطأً في سبع وحدات على ورقة A4
+// بوّابة طباعة فهرس الأخطاء الشائعة: كل الأخطاء المنشورة في كل الوحدات على ورقة A4
 // واحدة، والورقة هي الفهرس وحده.
 //
 // الشرط قبل القياس، كما في ورقة المراجعة وملاحظة المعلم: في وسائط الطباعة تصير
@@ -99,5 +99,7 @@ writeFileSync(`/tmp/misconceptions-print-${process.pid}.pdf`, buf);
 if (pages !== 1) failures.push(`${pages} صفحات في PDF والورقة المطلوبة صفحة واحدة — المحتوى ${r.contentH}px والحشو ${r.padY}px من ${USABLE}px متاحة`);
 console.log(`الفهرس: ${r.rows} خطأً في ${r.groups} وحدات · محتوى ${r.contentH}px + حشو ${r.padY}px = ${r.contentH + r.padY}px من ${USABLE} · ${pages} صفحة في PDF · فيض ${r.overX}px${PLANT ? " · (نبات شغّال)" : ""}`);
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
-console.log("✓ طباعة الفهرس: واحد وعشرون خطأً في سبع وحدات، ورقة A4 واحدة، والورقة هي الفهرس وحده");
+// الرسالة تُبنى من البيانات لا تُكتب بخط اليد: كتبت «واحد وعشرون خطأً في سبع
+// وحدات» بعد أن صارت تسعًا وسبعة وعشرين، وهي رسالة تُقرأ كحقيقة.
+console.log(`✓ طباعة الفهرس: ${teachingNotes.reduce((n, t) => n + t.misconceptions.length, 0)} خطأً في ${teachingNotes.length} وحدات، ورقة A4 واحدة، والورقة هي الفهرس وحده`);
 done(0);

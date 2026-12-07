@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, CalendarClock, ArrowLeft, Printer } from "lucide-react";
 import { quiz } from "../data/content";
+import { pickTickets } from "../data/picks";
 import { teachingNotes } from "../data/teaching";
 import type { PageId } from "../App";
 import { CAT } from "../data/copy";
@@ -19,9 +20,18 @@ export function planFor(page: PageId) {
   const note = teachingNotes.find((n) => n.page === page);
   if (!note) return null;
   const bank = quiz.filter((q) => q.cat === (CAT as Record<string, string>)[page]);
-  // ثلاث من بنك الوحدة موزّعة: الأولى، والوسطى، والأخيرة.
-  const picks = bank.length <= 3 ? bank : [bank[0], bank[Math.floor(bank.length / 2)], bank[bank.length - 1]];
+  const picks = pickTickets(bank);
   return { note, bank, picks, total: bank.length };
+}
+
+// عدد الأسئلة كما يُكتب في العربية: 3–10 جمع (8 أسئلة)، و11 فأكثر مفرد منصوب
+// (14 سؤالًا). «8 سؤالًا» خطأ نحوي لا تمسكه قائمة الكلمات، لأن كل كلمة فيه
+// صحيحة — وهذا حدّ بوّابة الكلمات نفسه، مكتوبًا هنا كي لا يُنسى.
+function bankCount(n: number): string {
+  if (n === 1) return "سؤال واحد";
+  if (n === 2) return "سؤالان";
+  if (n <= 10) return `${n} أسئلة`;
+  return `${n} سؤالًا`;
 }
 
 // مجموع الفترات يُحسب من الفترات نفسها، لا يُكتب بخط اليد: ترويسة تقول 45
@@ -145,7 +155,7 @@ export default function LessonPlan({ page, mis = null, period: periodProp = null
           </button>
         </div>
         <p className="mb-3 text-[12px] font-medium leading-relaxed text-slate-400">
-          من ملاحظة الوحدة: خطأ واحد شائع، وحركة صفّية، وسؤال تحقّق، وبطاقة خروج من أسئلة الوحدة ({total} سؤالًا في بنكها).
+          من ملاحظة الوحدة: خطأ واحد شائع، وحركة صفّية، وسؤال تحقّق، وبطاقة خروج من أسئلة الوحدة ({bankCount(total)} في بنكها).
         </p>
         {mis !== null && (
           <p className="mb-2 text-[11.5px] font-bold leading-relaxed text-leaf">

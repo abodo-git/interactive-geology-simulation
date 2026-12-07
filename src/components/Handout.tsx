@@ -72,7 +72,7 @@ export default function Handout({ onClose }: { onClose: () => void }) {
             <span>{today}</span>
           </div>
           {note && (
-            <p className="mt-2 rounded-md border border-neutral-300 bg-neutral-50 px-2.5 py-1.5 text-[11.5px] font-bold leading-relaxed text-neutral-800 [break-inside:avoid]">
+            <p className="note-teacher mt-2 rounded-md border border-neutral-300 bg-neutral-50 px-2.5 py-1.5 text-[11.5px] font-bold leading-relaxed text-neutral-800 [break-inside:avoid]">
               <span className="text-neutral-500">ملاحظة المعلم — من الأخطاء الشائعة في هذه الوحدة: </span>
               «{note.misconceptions[0].says}»
             </p>

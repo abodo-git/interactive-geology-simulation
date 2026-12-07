@@ -16,7 +16,7 @@
 // للتحقق من أن البوابة تستطيع الإخفاق: CONTRAST_NEGATIVE=1 node scripts/check-contrast.mjs
 import "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
-import { writeFileSync, readdirSync, readFileSync } from "node:fs";
+import { writeFileSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 
 const PORT_WEB = 5700 + Math.floor(Math.random() * 150);
@@ -44,14 +44,51 @@ const distPrint = () => {
   return h.digest("hex").slice(0, 16);
 };
 const BUILD_PRINT = distPrint();
-console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"}`);
+// بصمة المصدر: أي تعديل على ملفّات البناء يغيّرها. بصمة الـdist وحدها لا تكفي،
+// لأنّ بناءً قديمًا لشجرة قديمة قد يُسجَّل ويبقى مطابقًا حتى يتغيّر البناء نفسه.
+const INPUT_ROOTS = ["src", "public"];
+const INPUT_FILES = ["index.html", "package.json", "vite.config.ts", "vite.config.js",
+  "tailwind.config.js", "tailwind.config.ts", "postcss.config.js"];
+const inputsPrint = () => {
+  const files = [];
+  const walk = (dir) => { let ents; try { ents = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of ents) { const p = `${dir}/${e.name}`; if (e.isDirectory()) walk(p); else files.push(p); } };
+  for (const r of INPUT_ROOTS) walk(r);
+  for (const f of INPUT_FILES) { try { readFileSync(f); files.push(f); } catch {} }
+  const h = createHash("sha256");
+  for (const f of files.sort()) { h.update(f); h.update(readFileSync(f)); }
+  return h.digest("hex").slice(0, 16);
+};
+const INPUTS_PRINT = inputsPrint();
+const BUILD_TIME = (() => { try { return statSync("dist/index.html").mtime.toISOString(); } catch { return "no-dist"; } })();
+console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"} INPUTS ${INPUTS_PRINT} BUILT ${BUILD_TIME}`);
 // أُعيد القياس على 2026-12-07 عند bb37d3e (والـdist لا يتغيّر بعده: 726748d سكربتات فقط)،
 // على جهازين مستقلّين: 23 مسارًا نظيفة على 360x780 و1440x900، وأصغر تباين 4.69 فوق الأرضية 4.5.
 // هذا إعادة قياس لا تخفيف: الأرضيات وطرائق القياس لم تُمَسّ، والخطّ تغيّر لأنّ البناء تغيّر.
 // أُعيد القياس على 2026-12-08 عند إعلان نمط الحبّة (print aac610fd798c139e):
 // 15 مسارًا على 360x780 و4+4 على 1440x900، كلها نظيفة، والأرضية 4.5 لم تُمَسّ.
 // إعادة قياس لا تخفيف: الخطّ يتغيّر مع البناء، والأرقام أُعيد قياسها بعده.
-const BASELINE_PRINT = "aac610fd798c139e";
+//
+// 2026-12-08، سبب إعادة القياس هذه المرّة: الخطّ المسجَّل aac610fd798c139e جاء من
+// بناءٍ عمره 00:03:57 بينما الرأس أُودِع في 00:08:59، فالبناء الذي قيس عليه كان
+// أقدم من الشجرة بـ82 بايت من CSS (أداة Tailwind واحدة، .antialiased) وبقطع JS
+// مختلفة. البوابة رفضت أن تقيس (CI run 275) وهذا صوابها. أُعيد البناء من الرأس،
+// وطابق ناتجه حرفيًا أثر CI (50 ملفًا، 50 تطابقًا)، والخطّ الجديد 7c22664df7f36e1c.
+// الأرقام أدناه أُعيد قياسها على هذا البناء. الأرضيات وطرائق القياس لم تُمَسّ.
+// القاعدة التي أنتجت هذا: الخطّ يُسجَّل من بناءٍ بعد آخر تعديل على المصدر، في الإيداع نفسه.
+const BASELINE_PRINT = "7c22664df7f36e1c";
+const BASELINE_INPUTS = "7cd0a5fb6a41f5db";
+const BASELINE_BUILT = "2026-12-08T00:44:53+02:00";
+// الحارس الميكانيكي: هل تغيّر المصدر منذ أن قيس الخطّ؟ المقارنة ببصمة المصدر لا
+// بزمن الإيداع، لأنّ البناء يسبق الإيداع دائمًا في المسار السليم، فمقارنة زمن البناء
+// بزمن الإيداع كانت سترفض كلّ تسجيل صحيح. بصمة المصدر ترفض الحالة التي وقعت فعلًا:
+// خطّ سُجّل من شجرة أقدم من الشجرة التي أُودعت.
+if (INPUTS_PRINT !== BASELINE_INPUTS) {
+  console.error(`re-measure: the source changed since the print was measured - inputs ${BASELINE_INPUTS} -> ${INPUTS_PRINT}`);
+  console.error(`  recorded build ${BASELINE_BUILT} (dist ${BASELINE_PRINT}), current dist built ${BUILD_TIME} (${BUILD_PRINT})`);
+  console.error("  rebuild, re-measure, then record BASELINE_PRINT, BASELINE_INPUTS and BASELINE_BUILT together");
+  process.exit(1);
+}
 if (BUILD_PRINT !== BASELINE_PRINT) {
   console.error(`re-measure: build changed - recorded ${BASELINE_PRINT}, current ${BUILD_PRINT}`);
   console.error("the skip baselines were measured on a different build; re-measure, then record the new print");

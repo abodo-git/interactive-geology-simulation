@@ -223,6 +223,12 @@ export default function App() {
             </button>
           </>
         )}
+        {noteFor(page) && (
+          <button onClick={() => setNote(true)} title="ملاحظة المعلم: ما يخطئ فيه الطلاب في هذه الوحدة" aria-label="ملاحظة المعلم"
+            className="mt-1.5 grid size-11 cursor-pointer place-items-center rounded-xl bg-leaf/10 text-leaf transition-colors hover:bg-leaf/20">
+            <GraduationCap className="size-[18px]" />
+          </button>
+        )}
         <button onClick={() => setFocus((v) => !v)} title="وضع العرض" aria-label="وضع العرض" aria-pressed={focus}
           className="mt-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
           <Maximize2 className="size-[18px]" />
@@ -315,12 +321,6 @@ export default function App() {
       {handout && <Handout onClose={closeHandout} />}
       {sheet && <Worksheet module={sheet.page} withKey={sheet.withKey} mix={sheet.mix} onClose={closeSheet} />}
       {note && <TeachingNote page={page} onClose={() => setNote(false)} />}
-      {!focus && !note && noteFor(page) && (
-        <button onClick={() => setNote(true)} aria-label="ملاحظة المعلم" title="ملاحظة المعلم: ما يخطئ فيه الطلاب في هذه الوحدة"
-          className="fixed bottom-[128px] left-3 z-[60] inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-leaf/30 bg-[#0b0e15]/85 px-3 py-2 text-[12px] font-black text-leaf shadow-lg backdrop-blur-md transition-colors hover:bg-leaf/15 md:bottom-6">
-          <GraduationCap className="size-4" /> ملاحظة المعلم
-        </button>
-      )}
       {!focus && <AIExpert open={aiOpen} onOpenChange={setAiOpen} />}
     </div>
   );

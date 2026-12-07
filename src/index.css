@@ -36,9 +36,22 @@ body::after {
 ::selection { background: #f97316; color: #0b0d12; }
 
 /* ---------- Scrollbars ---------- */
-* { scrollbar-width: thin; scrollbar-color: #3a4152 transparent; }
+/* ممرّ الشريط محجوز لا مغطّى: التمرير صار على عنصر الصفحة نفسه، وحشو الـ12px
+   الذي كان يبعد الشريط عن البطاقة صار خارج صندوق التمرير — فمرّ الشريط على
+   الحافة الأولى للبطاقة عند 360 (قيس: الشريط 14–20px والبطاقة تبدأ عند 12px).
+   scrollbar-gutter: stable يحجز 8px دائمًا، فيبقى الشريط في ممرّه ولا يلامس
+   نصًّا ولا بطاقة، ويعود نفس الشيء على كل صفحة لا على الرئيسية وحدها. */
+/* الحجز وحده لا يكفي: الشريط هنا عائم (clientWidth يساوي العرض، أي لا مساحة
+   محجوزة له)، فـscrollbar-gutter لا يزيح شيئًا. الحشو هو ما يزيح المحتوى فعلًا:
+   8px على حافة الشريط تخرج البطاقة من تحته. قيس قبل: الشريط 12-20 والبطاقة
+   تبدأ عند 12. */
+.anim-page, .scroll-gutter { scrollbar-gutter: stable; padding-inline-end: 8px; }
+* { scrollbar-width: thin; scrollbar-color: rgba(148,163,184,.22) transparent; }
 *::-webkit-scrollbar { width: 8px; height: 8px; }
-*::-webkit-scrollbar-thumb { background: #3a4152; border-radius: 8px; }
+/* شريط رفيع شبه شفّاف داخل ممرّه: الحبر الصلب #3a4152 على خلفيتنا الداكنة
+   كان يُقرأ خطًّا رماديًّا دائمًا على حافة أول بطاقة. */
+*::-webkit-scrollbar-thumb { background: rgba(148,163,184,.22); border: 2px solid transparent; background-clip: content-box; border-radius: 8px; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,.45); background-clip: content-box; }
 *::-webkit-scrollbar-track { background: transparent; }
 
 /* نصّ ثانوي مقروء: الرمادي 500 يُرسم على 3.4–4.1 من التباين على خلفياتنا

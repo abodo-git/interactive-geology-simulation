@@ -45,7 +45,10 @@ const distPrint = () => {
 };
 const BUILD_PRINT = distPrint();
 console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"}`);
-const BASELINE_PRINT = "116ed43bf6368b58";
+// أُعيد القياس على 2026-12-07 عند bb37d3e (والـdist لا يتغيّر بعده: 726748d سكربتات فقط)،
+// على جهازين مستقلّين: 23 مسارًا نظيفة على 360x780 و1440x900، وأصغر تباين 4.69 فوق الأرضية 4.5.
+// هذا إعادة قياس لا تخفيف: الأرضيات وطرائق القياس لم تُمَسّ، والخطّ تغيّر لأنّ البناء تغيّر.
+const BASELINE_PRINT = "57d32427b025dbfd";
 if (BUILD_PRINT !== BASELINE_PRINT) {
   console.error(`re-measure: build changed - recorded ${BASELINE_PRINT}, current ${BUILD_PRINT}`);
   console.error("the skip baselines were measured on a different build; re-measure, then record the new print");

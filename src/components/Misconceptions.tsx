@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { X, GraduationCap, ArrowLeft } from "lucide-react";
+import { X, GraduationCap, ArrowLeft, Printer } from "lucide-react";
 import { teachingNotes } from "../data/teaching";
 import { CAT } from "../data/copy";
 
@@ -27,7 +27,10 @@ export default function Misconceptions({ onClose }: { onClose: () => void }) {
           <GraduationCap className="size-5 text-leaf" />
           <h2 className="font-display text-lg font-black text-white">الأخطاء الشائعة</h2>
           <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11.5px] font-bold text-slate-300">{total} خطأً · {teachingNotes.length} وحدات</span>
-          <button onClick={onClose} aria-label="إغلاق" className="ms-auto grid size-8 cursor-pointer place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
+          <button onClick={() => window.print()} className="ms-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11.5px] font-bold text-slate-300 hover:bg-white/[0.08]">
+            <Printer className="size-3.5" /> طباعة
+          </button>
+          <button onClick={onClose} aria-label="إغلاق" className="grid size-8 cursor-pointer place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
             <X className="size-4" />
           </button>
         </div>

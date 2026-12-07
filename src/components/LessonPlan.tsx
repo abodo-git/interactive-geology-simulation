@@ -66,7 +66,7 @@ function PlanList({ onClose }: { onClose: () => void }) {
   );
 }
 
-export default function LessonPlan({ page, onClose }: { page: PageId | "list"; onClose: () => void }) {
+export default function LessonPlan({ page, mis = null, onClose }: { page: PageId | "list"; mis?: number | null; onClose: () => void }) {
   const data = page === "list" ? null : planFor(page);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -77,7 +77,10 @@ export default function LessonPlan({ page, onClose }: { page: PageId | "list"; o
   if (page === "list") return <PlanList onClose={onClose} />;
   if (!data) return null;
   const { note, picks, total } = data;
-  const first = note.misconceptions[0];
+  // الخطأ الذي تُفتح عليه الخطة: المسمّى من ملخص المحاولات إن جاء، وإلا الأول.
+  // الفهرس يُقصّ إلى المدى بدل أن يُسقط الخطة: رابط قديم لا يفتح لوحة فارغة.
+  const picked = mis === null ? 0 : Math.min(Math.max(mis, 0), note.misconceptions.length - 1);
+  const first = note.misconceptions[picked] ?? note.misconceptions[0];
   return createPortal(
     <div className="fixed inset-0 z-[88] flex justify-start" dir="rtl" role="dialog" aria-modal="true" aria-label={`خطة حصة — ${title}`}>
       <button aria-label="إغلاق" onClick={onClose} className="note-backdrop absolute inset-0 cursor-pointer bg-black/60 backdrop-blur-sm" />
@@ -93,6 +96,11 @@ export default function LessonPlan({ page, onClose }: { page: PageId | "list"; o
         <p className="mb-3 text-[12px] font-medium leading-relaxed text-slate-400">
           من ملاحظة الوحدة: خطأ واحد شائع، وحركة صفّية، وسؤال تحقّق، وبطاقة خروج من أسئلة الوحدة ({total} سؤالًا في بنكها).
         </p>
+        {mis !== null && (
+          <p className="mb-2 text-[11.5px] font-bold leading-relaxed text-leaf">
+            الخطأ المختار من ملخص المحاولات: الخطأ الذي أخطأ فيه الصفّ في هذه الوحدة.
+          </p>
+        )}
 
         <section className="mb-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
           <div className="mb-1 flex items-center gap-2">

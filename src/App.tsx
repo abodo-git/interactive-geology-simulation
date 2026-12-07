@@ -65,10 +65,18 @@ function PageFallback() {
 // يُقرأ عند التحميل وعند كل تغيير في الهاش، فتعديل الرابط بيد المعلم يفتح ما يقول.
 // #/note/<وحدة> يفتح ملاحظة تلك الوحدة، و#/note يفتح قائمتها. مسار واحد لكل
 // أدوات المعلم، فلا يصل المعلم إلى أداة بطريقة تختلف عن أختها.
-function planFromHash(hash: string): PageId | "list" | null {
-  const m = hash.match(/^#\/plan(?:\/([a-z-]+))?\b/i);
+// #/plan/<وحدة>?m=<فهرس> يفتح الخطة على خطأ شائع بعينه: هذا ما يربط ورقة
+// «ما أخطأ فيه الصفّ» بالخطة التي تُدرَّس غدًا. وبلا m تبقى الخطة على خطأها
+// الأول كما تُفتح من الرئيسية، وهو المسار الأكثر استعمالًا.
+function planFromHash(hash: string): { page: PageId | "list"; mis: number | null } | null {
+  const m = hash.match(/^#\/plan(?:\/([a-z-]+))?(?:\?([^#]*))?$/i);
   if (!m) return null;
-  return m[1] && isPageId(m[1]) && planFor(m[1] as PageId) ? (m[1] as PageId) : "list";
+  const q = new URLSearchParams(m[2] || "");
+  const mi = Number(q.get("m"));
+  return {
+    page: m[1] && isPageId(m[1]) && planFor(m[1] as PageId) ? (m[1] as PageId) : "list",
+    mis: q.has("m") && Number.isInteger(mi) && mi >= 0 ? mi : null,
+  };
 }
 
 function noteFromHash(hash: string): PageId | "list" | null {
@@ -106,7 +114,7 @@ export default function App() {
   // فهرس الأخطاء الشائعة: ورقة واحدة تجمع أخطاء الوحدات السبع
   const [mis, setMis] = useState(false);
   // خطة الحصة: مسار لكل وحدة، ومسار بلا وحدة يعرض القائمة
-  const [plan, setPlan] = useState<PageId | "list" | null>(null);
+  const [plan, setPlan] = useState<{ page: PageId | "list"; mis: number | null } | null>(null);
   // ملخص المحاولات: يقرأ جولة الاختبار من sessionStorage ولا يكتب شيئًا
   const [summary, setSummary] = useState(false);
   useEffect(() => {
@@ -128,6 +136,14 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const h = window.location.hash;
+      // كل مسار يفتح لوحته وحدها: لوحة تُترك مفتوحة تحجب اللوحة التي جاء
+      // الرابط من أجلها، فينقر المعلم «خطة الحصة» في الملخص ولا يرى شيئًا.
+      setPresent(false);
+      setHandout(false);
+      setMis(false);
+      setSummary(false);
+      setPlan(null);
+      setNote(null);
       if (/^#\/present\b/i.test(h)) { setPresent(true); return; }
       if (/^#\/handout\b/i.test(h)) { setHandout(true); return; }
       if (/^#\/misconceptions\b/i.test(h)) { setMis(true); return; }
@@ -138,8 +154,6 @@ export default function App() {
       const n = noteFromHash(h);
       setNote(n ?? null);
       if (n) return;
-      setPresent(false);
-      setHandout(false);
       setSheet(sheetFromHash(h));
       const next = pageFromHash();
       if (next) setPage(next);
@@ -383,7 +397,7 @@ export default function App() {
       {note && <TeachingNote page={note} onClose={closeNote} />}
       {mis && <Misconceptions onClose={closeMis} />}
       {summary && <AttemptSummary onClose={closeSummary} />}
-      {plan && <LessonPlan page={plan} onClose={closePlan} />}
+      {plan && <LessonPlan page={plan.page} mis={plan.mis} onClose={closePlan} />}
       {!focus && <AIExpert open={aiOpen} onOpenChange={setAiOpen} />}
     </div>
   );

@@ -1,9 +1,8 @@
 import { useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { X, ClipboardList, ArrowLeft } from "lucide-react";
+import { X, ClipboardList, ArrowLeft, Printer } from "lucide-react";
 import { quiz } from "../data/content";
 import { teachingNotes } from "../data/teaching";
-import { CAT } from "../data/copy";
 
 // ملخص المحاولات: ما أخطأ فيه الطلاب في محاولة واحدة، مجموعة بالوحدة، مع الخطأ
 // الشائع الذي يشير إليه كل سؤال.
@@ -49,15 +48,12 @@ export default function AttemptSummary({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   const attempt = useMemo(readAttempt, []);
 
-  // من نصّ السؤال إلى ما يقوله الطالب خطأً، ومن الوحدة إلى صفحة ملاحظتها.
-  const saysByQ = useMemo(() => {
-    const m = new Map<string, string[]>();
-    for (const n of teachingNotes) for (const w of n.misconceptions) m.set(w.q, [...(m.get(w.q) ?? []), w.says]);
-    return m;
-  }, []);
-  const pageByLabel = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const n of teachingNotes) m.set((CAT as Record<string, string>)[n.page] ?? n.page, n.page);
+  // من نصّ السؤال إلى الخطأ المنشور الذي يكشفه: قوله، وفهرسه في ملاحظة وحدته،
+  // وصفحتها. الفهرس هو ما يُفتح عليه رابط الخطة، فيُدرَّس الخطأ الذي أخطأ فيه
+  // الصفّ لا الخطأ الأول في الوحدة.
+  const misByQ = useMemo(() => {
+    const m = new Map<string, { says: string; idx: number; page: string }>();
+    for (const n of teachingNotes) n.misconceptions.forEach((w, idx) => m.set(w.q, { says: w.says, idx, page: n.page }));
     return m;
   }, []);
 
@@ -66,18 +62,25 @@ export default function AttemptSummary({ onClose }: { onClose: () => void }) {
   const correct = total - missed.length;
 
   const modules = useMemo(() => {
-    const out: { cat: string; missed: number; total: number; says: string[] }[] = [];
+    const out: { cat: string; missed: number; total: number; says: string[]; plan: { page: string; mis: number } | null }[] = [];
     for (const r of attempt?.rows ?? []) {
       let m = out.find((x) => x.cat === r.cat);
-      if (!m) { m = { cat: r.cat, missed: 0, total: 0, says: [] }; out.push(m); }
+      if (!m) { m = { cat: r.cat, missed: 0, total: 0, says: [], plan: null }; out.push(m); }
       m.total++;
       if (r.picked !== r.correct) {
         m.missed++;
-        for (const s of saysByQ.get(r.q) ?? []) if (!m.says.includes(s)) m.says.push(s);
+        const w = misByQ.get(r.q);
+        if (w) {
+          if (!m.says.includes(w.says)) m.says.push(w.says);
+          // الرابط يحمل أصغر فهرس خطأ أخطأ فيه الصفّ، لا أول سؤال خاطئ في
+          // ترتيب الجولة: ترتيب الجولة يُخلط في كل محاولة، فالخطأ المختار كان
+          // يتغيّر بين محاولتين متطابقتين. أصغر فهرس ثابت لا يعتمد على الخلط.
+          if (!m.plan || (w.page === m.plan.page && w.idx < m.plan.mis)) m.plan = { page: w.page, mis: w.idx };
+        }
       }
     }
     return out.filter((m) => m.missed > 0);
-  }, [attempt, saysByQ]);
+  }, [attempt, misByQ]);
 
   return createPortal(
     <div className="fixed inset-0 z-[88] flex justify-start" dir="rtl" role="dialog" aria-modal="true" aria-label="ملخص المحاولات">
@@ -86,7 +89,10 @@ export default function AttemptSummary({ onClose }: { onClose: () => void }) {
         <div className="mb-2 flex items-center gap-2">
           <ClipboardList className="size-5 text-ember" />
           <h2 className="font-display text-lg font-black text-white">ملخص المحاولات</h2>
-          <button onClick={onClose} aria-label="إغلاق الملخص" className="ms-auto grid size-8 cursor-pointer place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
+          <button onClick={() => window.print()} className="ms-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11.5px] font-bold text-slate-300 hover:bg-white/[0.08]">
+            <Printer className="size-3.5" /> طباعة
+          </button>
+          <button onClick={onClose} aria-label="إغلاق الملخص" className="grid size-8 cursor-pointer place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
             <X className="size-4" />
           </button>
         </div>
@@ -109,9 +115,14 @@ export default function AttemptSummary({ onClose }: { onClose: () => void }) {
                     <div className="mb-1 flex items-center gap-2">
                       <h3 className="text-[12.5px] font-black text-white">{m.cat}</h3>
                       <span className="rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[11px] font-black text-rose-300">أخطأت في {m.missed} من {m.total}</span>
-                      {pageByLabel.get(m.cat) && (
-                        <a href={`#/note/${pageByLabel.get(m.cat)}`} className="ms-auto text-[11px] font-bold text-leaf hover:underline">ملاحظة الوحدة</a>
-                      )}
+                      <span className="ms-auto flex items-center gap-2">
+                        {m.plan && (
+                          <a href={`#/plan/${m.plan.page}?m=${m.plan.mis}`} onClick={onClose} className="text-[11px] font-bold text-wave hover:underline">خطة الحصة</a>
+                        )}
+                        {m.plan && (
+                          <a href={`#/note/${m.plan.page}`} onClick={onClose} className="text-[11px] font-bold text-leaf hover:underline">ملاحظة الوحدة</a>
+                        )}
+                      </span>
                     </div>
                     {m.says.length > 0 ? (
                       <ul className="space-y-1">

@@ -18,7 +18,7 @@ import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { quiz } from "../src/data/content.ts";
 import { teachingNotes } from "../src/data/teaching.ts";
-import { ALL } from "../src/data/copy.ts";
+import { ALL, CAT } from "../src/data/copy.ts";
 
 const PORT_WEB = 5900 + Math.floor(Math.random() * 90), PORT = 9700 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
@@ -26,6 +26,8 @@ const PAGE_W = 794, PAGE_H = 1123, MARGIN = 45;
 const USABLE = PAGE_H - MARGIN * 2;
 const PLANT = process.env.SUMMARY_PRINT_PLANT === "1";
 const PLANT_COUNT = process.env.SUMMARY_PRINT_PLANT_COUNT === "1";
+// نبات الوصل: كل رابط يحمل الفهرس صفرًا، فتفتح الخطة على الأول لا على خطأ الصفّ — يجب أن يُقرأ إخفاقًا.
+const PLANT_LINK = process.env.SUMMARY_PRINT_PLANT_LINK === "1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
 const lines = [];
@@ -66,6 +68,7 @@ for (let i = 0; i < 40; i++) {
   await sleep(300);
   await send("Emulation.setEmulatedMedia", { media: "print" });
   if (PLANT) await ev(`(() => { let st = document.getElementById('sum-plant'); if (!st) { st = document.createElement('style'); st.id = 'sum-plant'; document.head.append(st); } st.textContent = '.summary-panel section:first-of-type{padding-top:1100px !important}'; return 1; })()`);
+  if (PLANT_LINK) await ev(`(() => { for (const a of document.querySelectorAll('.summary-panel a[href*="?m="]')) a.setAttribute('href', (a.getAttribute('href') || '').replace(/\\?m=\\d+/, '?m=0')); return 1; })()`);
   if (PLANT_COUNT) await ev(`(() => { const b = document.querySelector('.summary-panel section span'); if (b) b.textContent = b.textContent.replace(/في\\s*(\\d+)/, (m, n) => 'في ' + Math.max(0, +n - 1)); return 1; })()`);
   r = await ev(`(() => {
     const a = document.querySelector('.summary-panel');
@@ -92,6 +95,7 @@ for (let i = 0; i < 40; i++) {
       chips: secs.map((s) => (s.querySelector('span')?.innerText || '').trim()),
       header: (a.querySelector('p')?.innerText || '').trim(),
       says: secs.reduce((n, s) => n + s.querySelectorAll('li').length, 0),
+      links: [...a.querySelectorAll('a')].map((x) => x.getAttribute('href') || ''),
       contentH: f && l ? Math.round(l.bottom - f.top) : 0,
       padY: f && l ? Math.round(f.top - ab.top) + Math.round(ab.bottom - l.bottom) : 0,
     };
@@ -141,6 +145,33 @@ if (!r.backdropHidden) failures.push("الستارة تُطبع");
 if (r.overX > 0) failures.push(`فيض عرضي ${r.overX}px`);
 if (r.contentH + r.padY > USABLE) failures.push(`المحتوى ${r.contentH}px + الحشو ${r.padY}px فوق ${USABLE}px متاحة على A4`);
 
+// الوصل بالخطة: كل وحدة فيها خطأ منشور يجب أن تحمل رابط خطة الحصة على فهرس
+// خطئها، وأن تكون الخطة نفسها تطبع الجملة نفسها التي طبعت هنا. الرابط وحده لا
+// يثبت أن الورقتين متصلتان؛ الجملة في الورقتين تثبت.
+const planLinks = [...new Set((r.links || []).filter((h) => h.startsWith("#/plan/")))]
+  .map((h) => ({ href: h, m: h.match(/^#\/plan\/([a-z]+)\?m=(\d+)$/) }))
+  .filter((x) => x.m);
+const fallbacks = r.chips.length - planLinks.length;
+lines.push(`روابط الخطة: ${planLinks.length} · وحدات بلا خطأ منشور (بلا رابط): ${fallbacks}`);
+if (planLinks.length === 0) failures.push("لا رابط خطة حصة في الورقة — الملخص لا يوصل بالخطة");
+for (const { href, m } of planLinks) {
+  const page = m[1], idx = Number(m[2]);
+  const note = teachingNotes.find((n) => n.page === page);
+  const want = note?.misconceptions[idx];
+  if (!want) { failures.push(`رابط ${href}: لا خطأ بهذا الفهرس في البيانات`); continue; }
+  await send("Page.navigate", { url: `${BASE}${href}` });
+  let t = null;
+  for (let i = 0; i < 30; i++) {
+    await sleep(300);
+    await send("Emulation.setEmulatedMedia", { media: "print" });
+    t = await ev(`(() => { const a = document.querySelector('.note-panel'); return a ? { mounted: true, text: a.innerText, opening: (a.querySelector('section p')?.innerText || '').trim() } : { mounted: false }; })()`);
+    if (t && t.mounted && t.opening) break;
+  }
+  if (!t || !t.mounted) { failures.push(`خطة ${href}: لم تُركَّب`); continue; }
+  if (!t.text.includes(want.says)) failures.push(`خطة ${href}: لا تطبع «${want.says.slice(0, 40)}» التي طبعها الملخص`);
+  if (t.opening !== want.q) failures.push(`خطة ${href}: سؤال الافتتاح ليس خطأ الفهرس ${idx}`);
+}
+
 const pdf = await send("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.47, marginBottom: 0.47, marginLeft: 0.47, marginRight: 0.47 });
 const buf = Buffer.from(pdf.result?.data ?? "", "base64");
 if (!buf.length) { console.error("✗ لم يُنتج الطباعة PDF"); done(1); }
@@ -150,9 +181,88 @@ const pages = (buf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).lengt
 if (pages !== 1) failures.push(`${pages} صفحات في PDF والورقة المطلوبة صفحة واحدة — المحتوى ${r.contentH}px والحشو ${r.padY}px من ${USABLE}px`);
 lines.push(`المحتوى ${r.contentH}px + الحشو ${r.padY}px = ${r.contentH + r.padY}px من ${USABLE}px · ${pages} صفحة في PDF`);
 
+// زرّ الطباعة: موجود على الشاشة، ولا يُطبع. الورقة نفسها لا تحمل زرًّا.
+await send("Page.navigate", { url: `${BASE}#/summary` });
+await sleep(1200);
+await send("Emulation.setEmulatedMedia", { media: "screen" });
+const btns = await ev(`(() => {
+  const a = document.querySelector('.summary-panel');
+  if (!a) return { mounted: false };
+  const vis = [...a.querySelectorAll('button')].filter((b) => getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().width > 0);
+  return { mounted: true, n: vis.length, labels: vis.map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim()) };
+})()`);
+if (!btns || !btns.mounted) failures.push("الملخص لم يُركَّب بعد التنقل لإعادة فحص الأزرار");
+else if (!btns.labels.some((l) => l.includes("طباعة"))) failures.push(`لا زرّ طباعة على الشاشة (${JSON.stringify(btns.labels)})`);
+
+// المحاولة الثانية: الصفّ أخطأ في الخطأ الثاني لا الأول — هنا يفترق m=0 عن m=1،
+// وهي الحالة الوحيدة التي تُظهر هل الرابط يحمل الخطأ الذي أخطأ فيه الصفّ أم الأول
+// فقط. في المحاولة الأسوأ كل سؤال خاطئ، فأول خطأ منشور في الوحدة هو أيضًا أول
+// سؤال خاطئ فيها، ولا تفرقة. هذه المحاولة تصنع الفرق.
+const firstIdx = new Set(teachingNotes.flatMap((n) => (n.misconceptions[0] ? [n.misconceptions[0].q] : [])));
+const secondSeed = {
+  v: 1, cat: ALL, idx: 0, picked: null, streak: 0, done: true,
+  items: quiz.map((q) => ({ q: q.q, o: q.opts.map((_, i) => i) })),
+  answers: quiz.map((q, i) => ({ i, p: firstIdx.has(q.q) ? q.a : (q.a + 1) % q.opts.length })),
+};
+await send("Page.navigate", { url: BASE });
+await sleep(900);
+await ev(`(() => { sessionStorage.setItem('geo_quiz_run', ${JSON.stringify(JSON.stringify(secondSeed))}); return 1; })()`);
+await send("Page.navigate", { url: `${BASE}#/summary` });
+let s2 = null;
+for (let i = 0; i < 30; i++) {
+  await sleep(300);
+  await send("Emulation.setEmulatedMedia", { media: "print" });
+  if (PLANT_LINK) await ev(`(() => { for (const a of document.querySelectorAll('.summary-panel a[href*="?m="]')) a.setAttribute('href', (a.getAttribute('href') || '').replace(/\\?m=\\d+/, '?m=0')); return 1; })()`);
+  s2 = await ev(`(() => {
+    const a = document.querySelector('.summary-panel');
+    if (!a) return { mounted: false };
+    return {
+      mounted: true,
+      chips: [...a.querySelectorAll('section')].map((s) => (s.querySelector('span')?.innerText || '').trim()),
+      links: [...a.querySelectorAll('a')].map((x) => x.getAttribute('href') || '').filter((h) => h.startsWith('#/plan/')),
+      text: a.innerText,
+    };
+  })()`);
+  if (s2 && s2.mounted && s2.links.length) break;
+}
+if (!s2 || !s2.mounted) failures.push("المحاولة الثانية: الملخص لم يُركَّب");
+else {
+  const expected = [];
+  for (const n of teachingNotes) {
+    const label = CAT[n.page] ?? n.page;
+    const rows = secondSeed.answers.filter((a) => quiz[a.i].cat === label && a.p !== quiz[a.i].a);
+    const mapped = rows.map((a) => n.misconceptions.findIndex((w) => w.q === quiz[a.i].q)).filter((x) => x >= 0);
+    if (mapped.length) expected.push({ page: n.page, label, mis: Math.min(...mapped) });
+  }
+  const got = s2.links.map((h) => { const m = h.match(/^#\/plan\/([a-z]+)\?m=(\d+)$/); return m ? { page: m[1], mis: Number(m[2]) } : null; }).filter(Boolean);
+  if (got.length !== expected.length) failures.push(`المحاولة الثانية: ${got.length} رابطًا والبيانات تعطي ${expected.length} وحدة`);
+  for (const e of expected) {
+    const g = got.find((x) => x.page === e.page);
+    if (!g) { failures.push(`المحاولة الثانية: لا رابط لخطة ${e.page}`); continue; }
+    if (g.mis !== e.mis) failures.push(`المحاولة الثانية: خطة ${e.page} على الخطأ ${g.mis} والصفّ أخطأ في ${e.mis}`);
+  }
+  const deep = expected.find((e) => e.mis >= 1);
+  if (!deep) failures.push("المحاولة الثانية: لا وحدة يقع خطؤها في فهرس ≥ 1 — لا تفرقة تُقاس");
+  else {
+    await send("Page.navigate", { url: `${BASE}#/plan/${deep.page}?m=${deep.mis}` });
+    let t2 = null;
+    for (let i = 0; i < 30; i++) {
+      await sleep(300);
+      await send("Emulation.setEmulatedMedia", { media: "print" });
+      t2 = await ev(`(() => { const a = document.querySelector('.note-panel'); return a ? { mounted: true, opening: (a.querySelector('section p')?.innerText || '').trim() } : { mounted: false }; })()`);
+      if (t2 && t2.mounted && t2.opening) break;
+    }
+    const note = teachingNotes.find((n) => n.page === deep.page);
+    if (!t2 || !t2.mounted) failures.push(`المحاولة الثانية: خطة ${deep.page} لم تُركَّب`);
+    else if (t2.opening !== note.misconceptions[deep.mis].q) failures.push(`المحاولة الثانية: خطة ${deep.page} تفتح على سؤال غير خطأ الصفّ`);
+  }
+  lines.push(`المحاولة الثانية (الصفّ أخطأ في الخطأ الثاني): ${got.length} رابطًا، و${expected.filter((e) => e.mis >= 1).length} منها على فهرس ≥ 1`);
+}
+
 console.log(lines.join("\n"));
 if (PLANT) console.log("  (نبات: أول وحدة فوق صفحة)");
 if (PLANT_COUNT) console.log("  (نبات: وحدة تعلن عددًا أقل)");
+if (PLANT_LINK) console.log("  (نبات: الرابط بلا فهرس خطأ)");
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
 console.log(`✓ ملخص المحاولات: أسوأ محاولة (${quiz.length} سؤالًا كلها خاطئة) على ورقة A4 واحدة، والحساب يجمع`);
 done(0);

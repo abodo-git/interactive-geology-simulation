@@ -27,6 +27,8 @@ const PAGE_W = 794, PAGE_H = 1123, MARGIN = 45;
 const USABLE = PAGE_H - MARGIN * 2;
 const PLANT = process.env.PLAN_PRINT_PLANT === "1";
 const PLANT_TIME = process.env.PLAN_PRINT_PLANT_TIME === "1";
+// نبات الوصل: الخطة تتجاهل الخطأ المسمّى وتفتح على الأول، فيجب أن يُقرأ إخفاقًا.
+const PLANT_MIS = process.env.PLAN_PRINT_PLANT_MIS === "1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
 const lines = [];
@@ -131,8 +133,51 @@ for (const note of teachingNotes) {
   lines.push(`${note.page}: ${r.items} أسئلة بطاقة و${r.keys} مفتاحًا · محتوى ${r.contentH}px + حشو ${r.padY}px = ${r.contentH + r.padY}px من ${USABLE} · ${pages} صفحة في PDF`);
 }
 
+// الخطة تُفتح على خطأ بعينه لا على الأول دائمًا: ?m=1 في وحدة فيها خطآن يجب أن
+// يجعل سؤال الافتتاح هو الخطأ الثاني، وأن يظهر ما يقوله الطالب فيه. هذا ما يربط
+// ورقة «ما أخطأ فيه الصفّ» بالخطة التي تُدرَّس غدًا، لا مجرّد رابط بينهما.
+const targeted = teachingNotes.filter((n) => n.misconceptions.length >= 2);
+for (const note of targeted) {
+  const want = note.misconceptions[1], other = note.misconceptions[0];
+  await send("Page.navigate", { url: `${BASE}#/plan/${note.page}?m=1` });
+  let t = null, prevT = -1;
+  for (let i = 0; i < 40; i++) {
+    await sleep(300);
+    await send("Emulation.setEmulatedMedia", { media: "print" });
+    if (PLANT_MIS) await ev(`(() => { const a = document.querySelector('.note-panel'); const p = a && a.querySelector('section p'); if (p) p.textContent = ${JSON.stringify(note.misconceptions[0].q)}; return 1; })()`);
+    t = await ev(`(() => {
+      const a = document.querySelector('.note-panel');
+      if (!a) return { mounted: false };
+      const secs = [...a.querySelectorAll('section')];
+      const k = [...a.children];
+      const ab = a.getBoundingClientRect();
+      const f = k[0]?.getBoundingClientRect(), l = k[k.length - 1]?.getBoundingClientRect();
+      return {
+        mounted: true, text: a.innerText, sections: secs.length,
+        opening: (secs[0]?.querySelector('p')?.innerText || '').trim(),
+        contentH: f && l ? Math.round(l.bottom - f.top) : 0,
+        padY: f && l ? Math.round(f.top - ab.top) + Math.round(ab.bottom - l.bottom) : 0,
+      };
+    })()`);
+    if (t && t.mounted && t.contentH === prevT) break;
+    prevT = t && t.mounted ? t.contentH : -1;
+  }
+  if (!t || !t.mounted) { failures.push(`${note.page}?m=1: الخطة لم تُركَّب`); continue; }
+  if (t.opening !== want.q) failures.push(`${note.page}?m=1: سؤال الافتتاح «${t.opening.slice(0, 40)}» ليس الخطأ الثاني «${want.q.slice(0, 40)}»`);
+  if (!t.text.includes(want.says)) failures.push(`${note.page}?m=1: ما يقوله الطالب في الخطأ الثاني لا يظهر`);
+  if (t.text.includes(other.says) && other.says !== want.says) failures.push(`${note.page}?m=1: الخطة ما زالت تعرض الخطأ الأول`);
+  if (!t.text.includes("الخطأ المختار من ملخص المحاولات")) failures.push(`${note.page}?m=1: لا شيء يقول إن الخطأ مختار`);
+  if (t.sections !== 5) failures.push(`${note.page}?m=1: ${t.sections} أقسام والخطة خمسة`);
+  const tpdf = await send("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.47, marginBottom: 0.47, marginLeft: 0.47, marginRight: 0.47 });
+  const tbuf = Buffer.from(tpdf.result?.data ?? "", "base64");
+  const tpages = (tbuf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+  if (tpages !== 1) failures.push(`${note.page}?m=1: ${tpages} صفحات في PDF والخطة صفحة واحدة`);
+  lines.push(`${note.page}?m=1: افتتاح على الخطأ الثاني · محتوى ${t.contentH}px · ${tpages} صفحة`);
+}
+
 console.log(lines.join("\n"));
 if (PLANT) console.log("  (نبات شغّال)");
+if (PLANT_MIS) console.log("  (نبات: الخطة تتجاهل الخطأ المسمّى وتفتح على الأول)");
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
 console.log(`✓ طباعة خطة الحصة: ${teachingNotes.length} وحدة، كل واحدة ورقة A4 واحدة، والورقة هي الخطة وحدها`);
 done(0);

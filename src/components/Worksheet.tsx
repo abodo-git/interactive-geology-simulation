@@ -51,7 +51,7 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
   // كلما كثرت أسئلة الوحدة ضُغطت الورقة قليلاً حتى لا تبقى صفحة شبه فارغة
   const S =
     list.length >= 8
-      ? { head: "mb-2.5 pb-2", h1: "text-[19px]", gap: "space-y-1.5", optGap: "gap-y-0.5", q: "text-[12.5px]", opt: "text-[11px] leading-snug", ans: "mt-0 text-[10px]" }
+      ? { head: "mb-2.5 pb-2", h1: "text-[19px]", gap: "space-y-1.5", optGap: "gap-y-0.5", q: "text-[12.5px]", opt: "text-[11px] leading-snug", ans: "mt-0 text-[11px]" }
       : list.length === 7
       ? { head: "mb-4 pb-3", h1: "text-[22px]", gap: "space-y-2.5", optGap: "gap-y-1", q: "text-[13px]", opt: "text-[12px] leading-relaxed", ans: "mt-0.5 text-[11px]" }
       : { head: "mb-6 pb-4", h1: "text-[26px]", gap: "space-y-5", optGap: "gap-y-1.5", q: "text-[13.5px]", opt: "text-[12.5px] leading-relaxed", ans: "mt-1.5 text-[11px]" };
@@ -59,6 +59,9 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
   // الرابط قد يتغيّر والورقة مفتوحة (/key أو تركيب مختلف): الحالة تتبع الخاصية،
   // وuseState لا يقرأ الخاصية بعد التركيب
   useEffect(() => { setKey(withKey); }, [withKey]);
+  // الرابط قد يتغيّر والورقة مفتوحة: صفحة أخرى أو «مختلطة» بدل وحدة. بلا هذا،
+  // يبقى `page` على الوحدة الأولى فتُطبع ورقة الوحدة القديمة تحت رابط جديد.
+  useEffect(() => { setPage(module); }, [module]);
   useEffect(() => { if (mix) setMixed(mix); }, [mix]);
 
   useEffect(() => {
@@ -159,7 +162,7 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
                 <p className="mt-2 text-[11.5px] font-bold text-neutral-600">
                   اقرأ السؤال ثم ضع دائرة حول الحرف الصحيح. جرّب المحاكاة في الموقع قبل الإجابة:
                 </p>
-                <p dir="ltr" className="mt-0.5 text-right text-[10px] font-black tracking-tight text-neutral-800">
+                <p dir="ltr" className="mt-0.5 text-right text-[11px] font-black tracking-tight text-neutral-800">
                   abodo-git.github.io/interactive-geology-simulation/{isMix ? `#/worksheet/mix?m=${mixed!.mods.join(",")}&n=${mixed!.per}` : `#/${page}`}
                 </p>
               </header>
@@ -172,7 +175,7 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
                       <p className={`${S.q} font-black leading-relaxed text-black`}>
                         {q.q}
                         {q.sim && q.sim.page !== page && (
-                          <span className="ms-1 whitespace-nowrap text-[9.5px] font-bold text-neutral-500">
+                          <span className="ms-1 whitespace-nowrap text-[11px] font-bold text-neutral-500">
                             (المحاكاة: {NAV.find((n) => n.id === q.sim?.page)?.label} —{" "}
                             <span dir="ltr" className="font-black text-neutral-700">{simFor(q)?.hash}</span>)
                           </span>
@@ -182,7 +185,7 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
                     <div className={`ws-cols mt-2 grid grid-cols-2 gap-x-6 ps-8 ${S.optGap}`}>
                       {opts.map((o, k) => (
                         <p key={k} className={`${S.opt} font-bold text-neutral-800`}>
-                          <span className="me-1 inline-grid size-5 place-items-center rounded-full border border-neutral-400 text-[10.5px] font-black">{LETTERS[k]}</span>
+                          <span className="me-1 inline-grid size-5 place-items-center rounded-full border border-neutral-400 text-[11px] font-black">{LETTERS[k]}</span>
                           {o}
                         </p>
                       ))}
@@ -220,7 +223,7 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
         ))}
 
         {key && (
-          <footer className="mt-8 border-t border-neutral-300 pt-3 text-[10.5px] font-bold text-neutral-500">
+          <footer className="mt-8 border-t border-neutral-300 pt-3 text-[11px] font-bold text-neutral-500">
             ورقة عمل من جيولاب — تُولَّد من بنك أسئلة الموقع نفسه، فتظل متطابقة مع الاختبار.
           </footer>
         )}

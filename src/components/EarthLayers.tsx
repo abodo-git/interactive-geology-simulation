@@ -25,6 +25,16 @@ export default function EarthLayers() {
   const [selected, setSelected] = useState<EarthLayer | null>(null);
   const selectedRef = useRef<string | null>(null);
   const [spin, setSpin] = useState(true);
+  // رابط آخر إلى طبقة أخرى والصفحة مركّبة: الاختيار يتبع الرابط
+  useEffect(() => {
+    const onHash = () => {
+      const l = earthLayers.find((x) => x.id === readParam("layer"));
+      if (l && selectedRef.current !== l.id) selectRef.current?.(l);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  const selectRef = useRef<((l: EarthLayer | null) => void) | null>(null);
   // الباطن الذي يبنيه الطالب في المختبر هو نفسه الذي تُرسم به الكرة — نموذج واحد لا نموذجان
   // حدّا اللب والنوع المصلّب: إعداد المختبر، يُستعاد من sessionStorage (النطاقات هي نطاقات المنزلقين)
   const [interior, setInterior] = useState<Interior>(() => loadTab("layers-interior", (s) => {
@@ -59,6 +69,9 @@ export default function EarthLayers() {
       });
     });
   }, []);
+
+  // الاختيار من الرابط يمرّ بالدالة نفسها التي يمرّ بها النقر، لا بنسخة ثانية
+  useEffect(() => { selectRef.current = select; }, [select]);
 
   useEffect(() => {
     if (!webgl) return;
@@ -427,7 +440,7 @@ export default function EarthLayers() {
             <Panel className="border-white/[0.12]">
               <div className="mb-2 flex items-center gap-2">
                 <span className="size-4 rounded-full shrink-0" style={{ background: selected.color, boxShadow: `0 0 14px ${selected.color}` }} />
-                <h3 className="font-display text-base font-black text-white">{selected.name}</h3>
+                <h3 data-selected-layer className="font-display text-base font-black text-white">{selected.name}</h3>
               </div>
               <div className="mb-2 flex gap-1.5 flex-wrap">
                 <Badge color={selected.color}>{selected.state}</Badge>

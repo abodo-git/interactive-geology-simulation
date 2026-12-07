@@ -28,6 +28,12 @@ export default function Present({ onClose }: { onClose: () => void }) {
   };
   const [cat, setCat] = useState<string>(catFromHash);
   const list = useMemo(() => (cat === ALL ? quiz : quiz.filter((q) => q.cat === cat)), [cat]);
+  // رابط آخر إلى تصنيف آخر والشرائح مفتوحة: التصنيف يتبع الرابط
+  useEffect(() => {
+    const onHash = () => setCat(catFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const q = list[Math.min(idx, list.length - 1)];

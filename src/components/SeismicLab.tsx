@@ -67,6 +67,18 @@ export default function SeismicLab() {
     if (window.location.hash !== target) window.history.replaceState(null, "", target);
   }, [epiIdx]);
 
+  // رابط آخر إلى بؤرة أخرى والوحدة مركّبة: الحالة تتبع الرابط. بلا هذا يبقى
+  // المختبر على البؤرة الأولى بينما الرابط يقول بؤرة ثانية.
+  useEffect(() => {
+    const onHash = () => {
+      const m = window.location.hash.match(/[?&]epi=([a-z-]+)/i);
+      const i = m ? EPICENTERS.findIndex((e) => e.id === m[1]) : -1;
+      if (i >= 0) setEpiIdx((cur) => (cur === i ? cur : i));
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
   const epi = EPICENTERS[epiIdx];
 
   const readings = useMemo(

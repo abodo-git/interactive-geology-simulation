@@ -72,6 +72,16 @@ export default function Plates() {
   const [selected, setSelected] = useState<Plate | null>(null);
   const selectedRef = useRef<Plate | null>(null);
   const [spin, setSpin] = useState(true);
+  const chooseRef = useRef<((bb: Plate | null) => void) | null>(null);
+  // رابط آخر إلى صفيحة أخرى والصفحة مركّبة: الاختيار يتبع الرابط
+  useEffect(() => {
+    const onHash = () => {
+      const pl = plates.find((x) => x.id === readParam("p"));
+      if (pl && selectedRef.current?.id !== pl.id) chooseRef.current?.(pl);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const [labels, setLabels] = useState(true);
   const [legendOpen, setLegendOpen] = useState(false);
   const labelsGroupRef = useRef<THREE.Group | null>(null);
@@ -275,6 +285,7 @@ export default function Plates() {
         writeParam("p", bb.id); // رابط إلى صفيحة؛ replaceState، انظر viewState.ts
       }
     };
+    chooseRef.current = choose;
     const onClick = (e: MouseEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
       choose(pick(e.clientX - rect.left, e.clientY - rect.top));
@@ -548,7 +559,7 @@ export default function Plates() {
             <div className="anim-fade-up" role="status" aria-live="polite">
               <Panel className="border-sky-400/20">
                 <div className="mb-1 flex items-center justify-between gap-2">
-                  <h3 className="font-display text-[15px] font-black text-white">{selected.name}</h3>
+                  <h3 data-selected-plate className="font-display text-[15px] font-black text-white">{selected.name}</h3>
                   <Badge color="#38bdf8">{selected.kind}</Badge>
                 </div>
                 <div className="mb-2 flex items-center gap-2 text-[12px] font-bold text-amber-300">

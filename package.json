@@ -18,7 +18,7 @@
     "check:overflow": "node scripts/check-overflow.mjs",
     "check:focus": "node scripts/check-focus.mjs",
     "verify:code": "npm run typecheck && npm run check:vocab && npm run check:data && npm run check:model && npm run build && npm run check:dist && npm run check:notes && npm run check:numerals && npm run check:rays && npm run check:words",
-    "verify:render": "npm run check:overflow && npm run check:lab && npm run check:stage && npm run check:labels && npm run check:text-layout && npm run check:text-layout:2 && npm run check:contrast && npm run check:contrast:wide && npm run check:contrast:wide:2 && npm run check:sim && npm run check:sim:2 && npm run check:focus && npm run check:a11y && npm run check:present && npm run check:handout && npm run check:note-print && npm run check:mis-print && npm run check:plan-print && npm run check:sum-print && npm run check:ws-print && npm run check:rail && npm run check:touch",
+    "verify:render": "npm run check:overflow && npm run check:lab && npm run check:stage && npm run check:labels && npm run check:text-layout && npm run check:text-layout:2 && npm run check:contrast && npm run check:contrast:wide && npm run check:contrast:wide:2 && npm run check:sim && npm run check:sim:2 && npm run check:focus && npm run check:a11y && npm run check:present && npm run check:handout && npm run check:note-print && npm run check:mis-print && npm run check:plan-print && npm run check:sum-print && npm run check:ws-print && npm run check:route && npm run check:rail && npm run check:touch",
     "check:a11y": "node scripts/check-a11y-viz.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "check:contrast:wide": "node scripts/check-contrast.mjs --wide --shard 1",
@@ -45,7 +45,8 @@
     "check:mis-print": "node scripts/check-misconceptions-print.mjs",
     "check:plan-print": "node scripts/check-plan-print.mjs",
     "check:sum-print": "node scripts/check-summary-print.mjs",
-    "check:ws-print": "node scripts/check-worksheet-print.mjs"
+    "check:ws-print": "node scripts/check-worksheet-print.mjs",
+    "check:route": "node scripts/check-route-state.mjs"
   },
   "dependencies": {
     "@types/three": "^0.186.0",

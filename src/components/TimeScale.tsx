@@ -141,6 +141,18 @@ export default function TimeScale() {
   const [selected, setSelected] = useState<string>(linked?.id ?? "quaternary");
   const [age, setAge] = useState(linked?.start ?? 0);
 
+  // رابط آخر إلى حقبة أخرى والصفحة مركّبة: الاختيار يتبع الرابط
+  useEffect(() => {
+    const onHash = () => {
+      const u = UNITS.find((x) => x.id === readParam("era"));
+      if (!u) return;
+      setSelected((cur) => (cur === u.id ? cur : u.id));
+      setAge(u.start);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
   const unit = UNITS.find((u) => u.id === selected) ?? UNITS[0];
 
   // عرض شريط الوحدات بالبكسل: اسم الوحدة يُرسم فقط إن اتسع له المقطع فعلًا.
@@ -295,7 +307,7 @@ export default function TimeScale() {
           <Panel live title="الوحدة المختارة" icon={Search}>
             <div className="rounded-2xl border p-3" style={{ borderColor: `${unit.color}66`, background: `${unit.color}14` }}>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-lg font-black text-white">{unit.name}</h3>
+                <h3 data-selected-unit className="font-display text-lg font-black text-white">{unit.name}</h3>
                 <Badge color={unit.color}>{unit.level === "eon" ? "دهر" : unit.level === "era" ? "حقبة" : "عصر"}</Badge>
               </div>
               <p className="mt-0.5 text-[15px] font-bold text-slate-400" dir="ltr">{unit.en}</p>

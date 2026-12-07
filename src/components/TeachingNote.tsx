@@ -107,6 +107,9 @@ export default function TeachingNote({ page, onClose }: { page: PageId | "list";
           <a href="#/quiz" onClick={onClose} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[12px] font-bold text-slate-300 hover:bg-white/[0.08]">
             <ArrowLeft className="size-3.5" /> افتح الاختبار
           </a>
+          <a href={`#/plan/${page}`} onClick={onClose} className="inline-flex items-center gap-1.5 rounded-lg border border-wave/30 bg-wave/10 px-3 py-1.5 text-[12px] font-bold text-wave hover:bg-wave/20">
+            <ArrowLeft className="size-3.5" /> خطة الحصة
+          </a>
         </div>
       </aside>
     </div>,

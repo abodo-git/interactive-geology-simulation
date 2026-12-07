@@ -1,5 +1,5 @@
 import { SECTION } from "../data/copy.ts";
-import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass, FileText, FileKey, GraduationCap, MonitorPlay } from "lucide-react";
+import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass, FileText, FileKey, GraduationCap, MonitorPlay, CalendarClock } from "lucide-react";
 import type { PageId } from "../App";
 import { questionsFor } from "../data/worksheet";
 import { quiz, earthLayers, plates, quakeMaxMw, volcanoVeiMax } from "../data/content";
@@ -107,6 +107,11 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
         <a href="#/misconceptions" className="flex items-center gap-2 rounded-xl border border-ember/25 bg-ember/[0.06] px-3 py-2.5 text-[12.5px] font-bold text-ember transition-colors hover:bg-ember/15">
           <GraduationCap className="size-4 shrink-0" />
           الأخطاء الشائعة في ورقة واحدة: واحد وعشرون خطأً في سبع وحدات، للطباعة
+          <ArrowLeft className="ms-auto size-3.5 shrink-0" />
+        </a>
+        <a href="#/plan" className="flex items-center gap-2 rounded-xl border border-wave/25 bg-wave/[0.06] px-3 py-2.5 text-[12.5px] font-bold text-wave transition-colors hover:bg-wave/15">
+          <CalendarClock className="size-4 shrink-0" />
+          خطة حصة: خمس وأربعون دقيقة لكل وحدة، من ملاحظتها، على ورقة واحدة
           <ArrowLeft className="ms-auto size-3.5 shrink-0" />
         </a>
       </div>

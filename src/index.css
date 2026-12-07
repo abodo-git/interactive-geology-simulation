@@ -375,3 +375,18 @@ canvas { display: block; }
   .note-panel.mis-panel li { padding-top: 4px !important; padding-bottom: 4px !important; }
   .note-panel.mis-panel section { break-inside: avoid; page-break-inside: avoid; }
 }
+
+/* خطة الحصة على الورق: بطاقة الخروج قائمة مرقّمة داخل بطاقة القسم، وقاعدة
+   الطباعة العامة `.note-panel li` ترسم لكل بند إطارًا فتظهر ثلاثة إطارات داخل
+   إطار. تُلغى هنا، ويُثبَّت اتجاه القائمة صريحًا فلا تنتقل الأرقام إلى الحافة
+   اليسرى. */
+@media print {
+  .note-panel.plan-panel li { border: 0 !important; }
+  .note-panel.plan-panel ol { direction: rtl !important; }
+}
+
+/* مفتاح بطاقة الخروج في الخطة قائمة بلا أرقام من المتصفح: الرقم مكتوب داخل
+   النصّ مع الجواب الصحيح، فقاعدة الطباعة العامة للـli لا تضيف إطارًا هنا. */
+@media print {
+  .note-panel.plan-panel ol:last-of-type li { border: 0 !important; }
+}

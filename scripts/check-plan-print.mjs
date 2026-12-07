@@ -1,0 +1,115 @@
+// بوّابة طباعة خطة الحصة: صفحة A4 واحدة لكل وحدة، والورقة هي الخطة وحدها.
+//
+// الخطة تركيب من نصوص موجودة ومُتحقَّق منها في ملاحظة الوحدة: سؤال الخطأ الشائع
+// بنصّه من بنك الاختبار، والحركة الصفّية، وسؤال التحقّق، وثلاثة أسئلة من بنك
+// الوحدة. البوّابة تتحقّق أن كل نصّ منها يظهر في الورقة، وأن كل وحدة صفحة واحدة.
+//
+// والحكم على عدد الصفحات من PDF نفسه: قياس panel.scrollHeight على لوحة محكومة
+// الارتفاع يساوي clientHeight دائمًا، فأعلن «صفحة واحدة» وPDF صفحتان في فهرس
+// الأخطاء قبل هذه. الورقة التي تُطبع هي المرجع.
+//
+// الإثبات: PLAN_PRINT_PLANT=1 يُطيل القسم الأول فوق صفحة، ويجب أن يُقرأ إخفاقًا.
+import { spawn, execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { teachingNotes } from "../src/data/teaching.ts";
+import { quiz } from "../src/data/content.ts";
+import { CAT } from "../src/data/copy.ts";
+
+const PORT_WEB = 5900 + Math.floor(Math.random() * 90), PORT = 9700 + Math.floor(Math.random() * 200);
+const BASE = `http://127.0.0.1:${PORT_WEB}/`;
+const PAGE_W = 794, PAGE_H = 1123, MARGIN = 45;
+const USABLE = PAGE_H - MARGIN * 2;
+const PLANT = process.env.PLAN_PRINT_PLANT === "1";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const failures = [];
+const lines = [];
+
+const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
+const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
+if (!chrome) { console.error("✗ لا كروم"); process.exit(1); }
+const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-planprint-${process.pid}`, "about:blank"], { stdio: "ignore" });
+const done = (c) => { try { server.kill("SIGKILL"); proc.kill("SIGKILL"); } catch { /* انتهى */ } process.exit(c); };
+let page = null;
+for (let i = 0; i < 240 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === "page"); } catch { /* يبدأ */ } if (!page) await sleep(250); }
+if (!page) { console.error("✗ لم يفتح المتصفح"); done(1); }
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+let id = 0; const pend = new Map();
+ws.onmessage = (m) => { const o = JSON.parse(m.data); if (o.id && pend.has(o.id)) { pend.get(o.id)(o); pend.delete(o.id); } };
+const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result?.result?.value;
+await send("Page.enable"); await send("Runtime.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: PAGE_W, height: PAGE_H, deviceScaleFactor: 1, mobile: false });
+
+for (const note of teachingNotes) {
+  await send("Page.navigate", { url: `${BASE}#/plan/${note.page}` });
+  let r = null, prev = -1;
+  for (let i = 0; i < 40; i++) {
+    await sleep(300);
+    await send("Emulation.setEmulatedMedia", { media: "print" });
+    if (PLANT) await ev(`(() => { let st = document.getElementById('plan-plant'); if (!st) { st = document.createElement('style'); st.id = 'plan-plant'; document.head.append(st); } st.textContent = '.note-panel section:first-of-type{padding-top:1100px !important}'; return 1; })()`);
+    r = await ev(`(() => {
+      const a = document.querySelector('.note-panel');
+      if (!a) return { mounted: false };
+      const cs = getComputedStyle(a);
+      const main = document.querySelector('main');
+      const bd = document.querySelector('.note-backdrop');
+      const live = [...a.querySelectorAll('a,button')].filter((x) => getComputedStyle(x).display !== 'none').length;
+      const k = [...a.children];
+      const ab = a.getBoundingClientRect();
+      const f = k[0]?.getBoundingClientRect(), l = k[k.length - 1]?.getBoundingClientRect();
+      return {
+        mounted: true, pos: cs.position, bg: cs.backgroundColor,
+        overX: a.scrollWidth - a.clientWidth,
+        mainHidden: main ? getComputedStyle(main).display === 'none' : false,
+        backdropHidden: bd ? getComputedStyle(bd).display === 'none' : false,
+        live, text: a.innerText, sections: a.querySelectorAll('section').length,
+        items: a.querySelectorAll('ol')[0]?.querySelectorAll('li').length ?? 0,
+        keys: a.querySelectorAll('ol')[1]?.querySelectorAll('li').length ?? 0,
+        contentH: f && l ? Math.round(l.bottom - f.top) : 0,
+        padY: f && l ? Math.round(f.top - ab.top) + Math.round(ab.bottom - l.bottom) : 0,
+      };
+    })()`);
+    if (r && r.mounted && r.contentH === prev) break;
+    prev = r && r.mounted ? r.contentH : -1;
+  }
+  if (!r || !r.mounted) { failures.push(`${note.page}: الخطة لم تُركَّب من #/plan/${note.page}`); continue; }
+
+  // النصوص كلها من البيانات: الحركة، وسؤال التحقّق، وسؤال الخطأ الشائع، وأسئلة البطاقة.
+  const bank = quiz.filter((q) => q.cat === CAT[note.page]);
+  const picks = bank.length <= 3 ? bank : [bank[0], bank[Math.floor(bank.length / 2)], bank[bank.length - 1]];
+  const needed = [
+    ["الحركة", note.move],
+    ["سؤال التحقّق", note.check],
+    ["سؤال الخطأ الشائع", note.misconceptions[0].q],
+    ["قول الطالب", note.misconceptions[0].says],
+    ...picks.map((q, i) => [`سؤال البطاقة ${i + 1}`, q.q]),
+    ...picks.map((q, i) => [`جواب المفتاح ${i + 1}`, q.opts[q.a]]),
+    ...picks.map((q, i) => [`شرح المفتاح ${i + 1}`, q.why]),
+  ];
+  for (const [what, text] of needed) if (!r.text.includes(text)) failures.push(`${note.page}: ${what} لا يظهر في الورقة — «${String(text).slice(0, 40)}»`);
+  if (r.items !== picks.length) failures.push(`${note.page}: ${r.items} سؤالًا في البطاقة والبيانات تعطي ${picks.length}`);
+  if (r.sections !== 5) failures.push(`${note.page}: ${r.sections} أقسام والخطة خمسة (أربع فترات ومفتاح البطاقة)`);
+  if (r.keys !== picks.length) failures.push(`${note.page}: ${r.keys} مفتاحًا والبطاقة ${picks.length} أسئلة`);
+  if (r.pos !== "static") failures.push(`${note.page}: اللوحة ما زالت ${r.pos} في الطباعة`);
+  if (!/^rgb\(255, 255, 255\)$/.test(r.bg)) failures.push(`${note.page}: خلفية اللوحة ${r.bg} لا بيضاء`);
+  if (!r.mainHidden) failures.push(`${note.page}: الصفحة تحت الخطة تُطبع معها`);
+  if (!r.backdropHidden) failures.push(`${note.page}: الستارة تُطبع`);
+  if (r.live > 0) failures.push(`${note.page}: ${r.live} زرًّا أو رابطًا يُطبع في الورقة`);
+  if (r.overX > 0) failures.push(`${note.page}: فيض عرضي ${r.overX}px`);
+  if (r.contentH + r.padY > USABLE) failures.push(`${note.page}: المحتوى ${r.contentH}px + الحشو ${r.padY}px فوق ${USABLE}px متاحة على A4`);
+
+  const pdf = await send("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.47, marginBottom: 0.47, marginLeft: 0.47, marginRight: 0.47 });
+  const buf = Buffer.from(pdf.result?.data ?? "", "base64");
+  if (!buf.length) { failures.push(`${note.page}: لم يُنتج الطباعة PDF`); continue; }
+  writeFileSync(`/tmp/plan-${note.page}-${process.pid}.pdf`, buf);
+  const pages = (buf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+  if (pages !== 1) failures.push(`${note.page}: ${pages} صفحات في PDF والورقة المطلوبة صفحة واحدة — المحتوى ${r.contentH}px والحشو ${r.padY}px من ${USABLE}px`);
+  lines.push(`${note.page}: ${r.items} أسئلة بطاقة و${r.keys} مفتاحًا · محتوى ${r.contentH}px + حشو ${r.padY}px = ${r.contentH + r.padY}px من ${USABLE} · ${pages} صفحة في PDF`);
+}
+
+console.log(lines.join("\n"));
+if (PLANT) console.log("  (نبات شغّال)");
+if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
+console.log(`✓ طباعة خطة الحصة: ${teachingNotes.length} وحدة، كل واحدة ورقة A4 واحدة، والورقة هي الخطة وحدها`);
+done(0);

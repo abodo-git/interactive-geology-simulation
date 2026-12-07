@@ -3,7 +3,7 @@
 // مؤشر تركيز. Chrome لا يفعّل :focus-visible على تركيز برمجي، فقاست الأداة
 // حالة لا يدخلها مستخدم لوحة مفاتيح. هذه الأداة تضغط Tab فعليًا وتقرأ النمط
 // المحسوب قبل التركيز وبعده، وتفشل إذا لم يتغيّر شيء.
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
@@ -138,7 +138,7 @@ for (const route of ROUTES) {
 }
 writeFileSync("/tmp/focus-table.json", JSON.stringify(results, null, 1));
 ws.close();
-proc.kill("SIGKILL");
+closeTree(proc);
 stopServer();
 if (failures) { console.error(`\n✗ ${failures} من ${ROUTES.length} معامل فيها عنصر بلا مؤشر تركيز أو لا يُبلغ بالـTab`); process.exit(1); }
 console.log(`\n✓ ${ROUTES.length} معامل: كل عنصر قابل للتركيز يُبلغ بالـTab وله مؤشر`);

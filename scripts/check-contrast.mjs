@@ -14,7 +14,7 @@
 //
 // الاستخدام: node scripts/check-contrast.mjs [route ...]
 // للتحقق من أن البوابة تستطيع الإخفاق: CONTRAST_NEGATIVE=1 node scripts/check-contrast.mjs
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -300,14 +300,14 @@ const ROUTES = pick.length ? pick : (WIDE ? (SHARD ? WIDE_SHARDS[SHARD - 1] : WI
 if (SHARD) console.log(`SHARD ${SHARD}/${WIDE_SHARDS.length} — ${ROUTES.join(", ")}`);
 
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
-process.on("exit", () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } });
+process.on("exit", () => { try { closeTree(server); } catch { /* انتهى */ } });
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.error(`\n✗ قُتل الفحص بـ${sig} قبل أن يكمل — لا يُعدّ ناجحًا`); process.exit(1); });
 for (let i = 0; i < 200; i++) { try { const r = await fetch(BASE); if (r.ok) break; } catch { /* لم يجهز */ } await sleep(300); }
 
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 if (!chrome) { console.error("✗ لا Chrome لقياس التباين"); process.exit(1); }
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-contrast-${process.pid}`, "about:blank"], { stdio: "ignore" });
-process.on("exit", () => { try { proc.kill("SIGKILL"); } catch { /* انتهى */ } });
+process.on("exit", () => { try { closeTree(proc); } catch { /* انتهى */ } });
 let page = null;
 for (let i = 0; i < 200 && !page; i++) {
   try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === "page"); } catch { /* */ }

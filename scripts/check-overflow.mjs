@@ -6,7 +6,7 @@
 // التنقل السفلي كان أعرض من الشاشة بعنصر سابع مقطوع، ثم بعد أن أبلغت البوابة
 // نفسها خضراء على 360x640 حيث كانت لوحة التحكم تُقصّ رأسيًا فتصير رقائقها
 // غير قابلة للوصول. البوابة التي تقيس محورًا واحدًا تشهد لمحور واحد.
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 // منفذ عشوائي: خادم معاينة قديم عالق على المنفذ نفسه كان يخدم بناءً سابقًا
@@ -148,7 +148,7 @@ for (const [W, H] of SIZES) {
   }
 }
 ws.close();
-proc.kill("SIGKILL");
+closeTree(proc);
 stop();
 if (failures) { console.error(`\n✗ ${failures} حالة فاشلة من ${checks}`); process.exit(1); }
 console.log(`\n✓ ${checks} حالة سليمة: ${ROUTES.length} مسارًا × ${SIZES.length} مقاسين، المحوران معًا`);

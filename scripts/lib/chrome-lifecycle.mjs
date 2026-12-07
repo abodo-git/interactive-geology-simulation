@@ -51,23 +51,73 @@ const scan = () => {
   return { live, zombies };
 };
 
-export const killStrays = () => {
+const sleepSync = (ms) => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch { /* لا وقت */ } };
+
+// SIGKILL على العملية الأمّ هو مصدر الجثث: أبناء Chrome يُعادون إلى PID 1 الذي لا
+// يجمعهم هنا (runch-agent)، فيموتون ولا يسأل عنهم أحد. SIGTERM يمشي من الأعلى إلى
+// الأسفل: Chrome يغلق أبناءه ويجمعهم ثم يخرج، فلا يبقى يتيم. الصبر قصير، ثم
+// SIGKILL لمن بقي، فالتنظيف لا يتعلّق أبدًا.
+const terminate = (pids) => {
+  if (!pids.length) return 0;
   let killed = 0;
-  for (const { pid } of scan().live) {
-    try { process.kill(pid, "SIGKILL"); killed += 1; } catch { /* مات قبلنا */ }
+  for (const pid of pids) { try { process.kill(pid, "SIGTERM"); killed += 1; } catch { /* مات قبلنا */ } }
+  const deadline = Date.now() + 2500;
+  while (Date.now() < deadline) {
+    const alive = pids.filter((pid) => { try { process.kill(pid, 0); return true; } catch { return false; } });
+    if (!alive.length) break;
+    sleepSync(100);
   }
+  for (const pid of pids) { try { process.kill(pid, "SIGKILL"); } catch { /* خرج بسلام */ } }
   return killed;
 };
 
-// ما شغّلناه نحن: علامته أنه يحمل pid هذا التشغيل
-const killMine = () => {
-  let killed = 0;
-  for (const { pid, cmd } of scan().live) {
-    if (!cmd.includes(MINE)) continue;
-    try { process.kill(pid, "SIGKILL"); killed += 1; } catch { /* مات */ }
+// قتل الشجرة من الأوراق إلى الجذر. SIGKILL على الجذر وحده هو ما يُنتج الجثث:
+// أبناء Chrome يُعادون إلى PID 1 الذي لا يجمعهم، فيموتون ولا يسأل عنهم أحد.
+// يُقتل الأبناء أولًا فيبقى الأب حيًّا ليجمعهم، ثم يُغلق الأب ويُنتظر خروجه.
+export const closeTree = (child) => {
+  if (!child || !child.pid) return 0;
+  const root = child.pid;
+  const tree = () => {
+    const kids = new Map();
+    for (const d of readdirSync("/proc")) {
+      if (!/^\d+$/.test(d)) continue;
+      try {
+        const stat = readFileSync(`/proc/${d}/stat`, "utf8");
+        const ppid = Number(stat.split(") ")[1].split(" ")[1]);
+        if (!kids.has(ppid)) kids.set(ppid, []);
+        kids.get(ppid).push(Number(d));
+      } catch { /* خرج */ }
+    }
+    const out = [];
+    const walk = (pid, depth) => { for (const c of kids.get(pid) || []) { out.push({ pid: c, depth }); walk(c, depth + 1); } };
+    walk(root, 1);
+    return out.sort((a, b) => b.depth - a.depth);
+  };
+  let n = 0;
+  // طبقةً طبقة: تُقتل الأوراق وحدها ويُترك أبوها حيًّا ليجمعها، ثم الطبقة التي فوقها.
+  // قتل الطبقات كلها معًا يعيد الأيتام إلى PID 1 الذي لا يجمعهم، وهو أصل الجثث.
+  const levels = [...new Set(tree().map((x) => x.depth))].sort((a, b) => b - a);
+  for (const depth of levels) {
+    const layer = tree().filter((x) => x.depth === depth).map((x) => x.pid);
+    for (const pid of layer) { try { process.kill(pid, "SIGTERM"); n += 1; } catch { /* مات */ } }
+    sleepSync(250);
+    for (const pid of layer) { try { process.kill(pid, "SIGKILL"); } catch { /* خرج */ } }
+    sleepSync(200);
   }
-  return killed;
+  try { process.kill(root, "SIGTERM"); n += 1; } catch { /* مات */ }
+  const deadline = Date.now() + 2000;
+  while (Date.now() < deadline) {
+    try { process.kill(root, 0); } catch { break; }
+    sleepSync(100);
+  }
+  try { process.kill(root, "SIGKILL"); } catch { /* خرج بسلام */ }
+  return n;
 };
+
+export const killStrays = () => terminate(scan().live.map((l) => l.pid));
+
+// ما شغّلناه نحن: علامته أنه يحمل pid هذا التشغيل
+const killMine = () => terminate(scan().live.filter((l) => l.cmd.includes(MINE)).map((l) => l.pid));
 
 const preflight = () => {
   const reaped = killStrays();

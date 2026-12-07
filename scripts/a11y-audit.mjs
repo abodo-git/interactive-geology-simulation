@@ -2,7 +2,7 @@
 // وقراءة نتيجته بلا فأرة وبلا شاشة؟ تُقاس الأشياء لا تُوصف:
 // ترتيب التركيز، اسم كل عنصر، هل يظهر موضع التركيز، هل يستجيب المنزلق للأسهم،
 // وهل للقماش بديل نصي وهل للقراءة منطقة حيّة.
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
@@ -126,4 +126,4 @@ for (const lab of LABS) {
     `live ${c.live.length}`, `slider ${slider ? (slider.changed ? "أسهم ✓" : "أسهم ✗") : "—"}`);
 }
 writeFileSync(`${OUT}/a11y-floor.json`, JSON.stringify(results, null, 1));
-ws.close(); proc.kill("SIGKILL");
+ws.close(); closeTree(proc);

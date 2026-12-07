@@ -29,7 +29,7 @@
 // خلف السطح قرب الحدّ. تُقاس تغطية حدّ الحبّة البرتقالي على الصورة الواحدة
 // بالموقع لا باللون (scripts/label-ink.py)، ومعه شاهدان في كل تشغيل: حبّة سليمة تُقرأ كاملة وحبّة
 // محجوبة تُقرأ مقصوصة. أداة لا ترى القصّ لا تشهد على سلامة شيء.
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
@@ -97,13 +97,13 @@ const measureInk = async (d, tag, w, h, prev) => {
 };
 
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PW), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
-process.on("exit", () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } });
+process.on("exit", () => { try { closeTree(server); } catch { /* انتهى */ } });
 for (let i = 0; i < 80; i++) { try { const r = await fetch(BASE); if (r.ok) break; } catch { /* يبدأ */ } await sleep(250); }
 
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 if (!chrome) { console.error("✗ لا كروم"); process.exit(1); }
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-labels-${process.pid}`, "about:blank"], { stdio: "ignore" });
-process.on("exit", () => { try { proc.kill("SIGKILL"); } catch { /* انتهى */ } });
+process.on("exit", () => { try { closeTree(proc); } catch { /* انتهى */ } });
 
 let page = null;
 for (let i = 0; i < 240 && !page; i++) {

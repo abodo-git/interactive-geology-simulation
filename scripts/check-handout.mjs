@@ -5,7 +5,7 @@
 // عرضًا. تُقاس في وسائط الطباعة نفسها (setEmulatedMedia=print) عند 794x1123، وهو
 // A4 عند 96dpi.
 // الإثبات: HANDOUT_PLANT=1 يُطيل البطاقة الأولى فوق صفحة كاملة، ويجب أن يُقرأ إخفاقًا.
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { glossary } from "../src/data/content.ts";
 import { ALL } from "../src/data/copy.ts";
@@ -22,7 +22,7 @@ const norm = (s) => (s || "").replace(/[\u200b-\u200f\u202a-\u202e]/g, "").repla
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-handout-${process.pid}`, "about:blank"], { stdio: "ignore" });
-const done = (c) => { try { server.kill("SIGKILL"); proc.kill("SIGKILL"); } catch {} process.exit(c); };
+const done = (c) => { try { closeTree(server); closeTree(proc); } catch {} process.exit(c); };
 let page = null;
 for (let i = 0; i < 240 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === "page"); } catch {} if (!page) await sleep(250); }
 const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));

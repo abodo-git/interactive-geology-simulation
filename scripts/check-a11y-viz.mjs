@@ -1,7 +1,7 @@
 // حدّ قارئ الشاشة للرسم: هل للمشهد اسم ووصف، وهل القماش التقني مخفي،
 // وهل للنتيجة منطقة حيّة يعلنها القارئ عند تغيّرها؟
 // يُقاس من شجرة الوصول الحقيقية (Accessibility.getFullAXTree) لا من السمات في المصدر.
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const PORT_WEB = 4300 + Math.floor(Math.random() * 400);
@@ -97,7 +97,7 @@ for (const route of ROUTES) {
   if (status.length === 0) console.error("   لا منطقة حيّة للنتيجة");
 }
 ws.close();
-proc.kill("SIGKILL");
+closeTree(proc);
 if (failures) { console.error(`\n✗ ${failures} من ${ROUTES.length} معامل ناقص الاسم أو الوصف أو المنطقة الحيّة`); process.exit(1); }
 console.log(`\n✓ ${ROUTES.length} معامل: لكل مشهد اسم ووصف، ولا قماش مكشوف، ولكل نتيجة منطقة حيّة (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
 // الخروج الصريح: عملية Chrome المعلّقة تُبقي حلقة الأحداث حيّة، فيُقتل الفحص بعد طباعة نجاحه

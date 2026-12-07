@@ -10,7 +10,7 @@
 // إخراج الملف إن تغيّر شيء. مُخرِج يعدّل موضوعه يُخفق بصوت عالٍ.
 //
 // الاستخدام: node scripts/shot-page.mjs W H OUT ROUTE [SELECTOR]
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
@@ -25,13 +25,13 @@ const PORT_WEB = 5100 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
 const PORT = 9500 + Math.floor(Math.random() * 200);
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
-process.on("exit", () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } });
+process.on("exit", () => { try { closeTree(server); } catch { /* انتهى */ } });
 for (let i = 0; i < 60; i++) { try { const r = await fetch(BASE); if (r.ok) break; } catch { /* لم يجهز */ } await sleep(300); }
 
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 if (!chrome) { console.error("✗ لا Chrome"); process.exit(1); }
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", `--window-size=${W},${H}`, `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-shot-${process.pid}`, "about:blank"], { stdio: "ignore" });
-process.on("exit", () => { try { proc.kill("SIGKILL"); } catch { /* انتهى */ } });
+process.on("exit", () => { try { closeTree(proc); } catch { /* انتهى */ } });
 let page = null;
 for (let i = 0; i < 60 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === "page"); } catch { /* */ } if (!page) await sleep(250); }
 if (!page) { console.error("✗ لم يفتح Chrome منفذ التصحيح"); process.exit(1); }

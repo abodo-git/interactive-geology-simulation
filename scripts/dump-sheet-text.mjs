@@ -5,7 +5,7 @@
 //
 // ولماذا: كلمتان صحيحتان في موضع خطأ («خالق» بدل «فالق»، «الأمن» بدل «الآمن»)
 // لا تمسكهما قائمة كلمات ولا لقطة صغيرة. الجملة تُقرأ، فتُمسك.
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const hash = process.argv[2];
@@ -19,7 +19,7 @@ const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PO
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 if (!chrome) { console.error("✗ لا كروم"); process.exit(1); }
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-dump-${process.pid}`, "about:blank"], { stdio: "ignore" });
-const done = (c) => { try { server.kill("SIGKILL"); proc.kill("SIGKILL"); } catch { /* انتهى */ } process.exit(c); };
+const done = (c) => { try { closeTree(server); closeTree(proc); } catch { /* انتهى */ } process.exit(c); };
 let page = null;
 for (let i = 0; i < 200 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === "page"); } catch { /* يبدأ */ } if (!page) await sleep(250); }
 if (!page) { console.error("✗ لم يفتح المتصفح"); done(1); }

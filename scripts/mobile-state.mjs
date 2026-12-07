@@ -1,5 +1,5 @@
 // إكمال تدقيق الهاتف: هل تبقى حالة المحاكاة بعد الدوران والعودة، وهل يُقصّ شيء في شريط التنقل.
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const BASE = process.argv[2] || "http://127.0.0.1:4178/";
@@ -79,4 +79,4 @@ for (const lab of LABS) {
   console.log(lab, out.at(-1).stateSurvives, out.at(-1).canvas, JSON.stringify(out.at(-1).navClipped));
 }
 console.log(JSON.stringify(out, null, 1));
-ws.close(); proc.kill("SIGKILL");
+ws.close(); closeTree(proc);

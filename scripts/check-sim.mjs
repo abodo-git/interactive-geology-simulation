@@ -17,7 +17,7 @@
 // النباتات: SIM_VEI_PLANT=1 يزحزح التوقّع درجة، و SIM_PGA_SLOPE_PLANT=1 يعيد
 // الميل إلى 0.55 (الانحدار المسجَّل في تعليق الشيفرة: كان يثبّت كل ما فوق Mw7
 // عند السقف فيموت المنزلق). كلاهما يجب أن يُخفق ويسمّي الموضع.
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const PORT_WEB = 5900 + Math.floor(Math.random() * 120);
@@ -60,14 +60,14 @@ const expectPGA = (mw, depthKm) => {
 };
 
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
-process.on("exit", () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } });
+process.on("exit", () => { try { closeTree(server); } catch { /* انتهى */ } });
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.error(`\n✗ قُتل الفحص بـ${sig} قبل أن يكمل — لا يُعدّ ناجحًا`); process.exit(1); });
 for (let i = 0; i < 200; i++) { try { const r = await fetch(BASE); if (r.ok) break; } catch { /* لم يجهز */ } await sleep(300); }
 
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 if (!chrome) { console.error("✗ لا Chrome لقياس المحاكيات"); process.exit(1); }
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-sim-${process.pid}`, "about:blank"], { stdio: "ignore" });
-process.on("exit", () => { try { proc.kill("SIGKILL"); } catch { /* انتهى */ } });
+process.on("exit", () => { try { closeTree(proc); } catch { /* انتهى */ } });
 let page = null;
 for (let i = 0; i < 200 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === "page"); } catch { /* */ } if (!page) await sleep(250); }
 if (!page) { console.error("✗ لم يفتح Chrome منفذ التصحيح"); process.exit(1); }

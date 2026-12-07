@@ -1,0 +1,11 @@
+import { closeTree } from "./scripts/lib/chrome-lifecycle.mjs";
+import { spawn, execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+const chrome = ["google-chrome","google-chrome-stable","chromium"].find(b=>{try{execFileSync("which",[b],{stdio:"ignore"});return true;}catch{return false;}});
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const zc=()=>readdirSync("/proc").filter(d=>/^\d+$/.test(d)).filter(d=>{try{const st=readFileSync(`/proc/${d}/stat`,"utf8").split(") ")[1][0];const c=readFileSync(`/proc/${d}/comm`,"utf8").trim();return st==="Z"&&c.startsWith("chrome");}catch{return false;}}).length;
+const dump=(label)=>{const rows=[];for(const d of readdirSync("/proc")){if(!/^\d+$/.test(d))continue;try{const stat=readFileSync(`/proc/${d}/stat`,"utf8");const rest=stat.split(") ")[1].split(" ");const st=rest[0],ppid=rest[1];const c=readFileSync(`/proc/${d}/comm`,"utf8").trim();if(c.startsWith("chrome"))rows.push(`${d} ppid=${ppid} ${st} ${c}`);}catch{}}console.log(label, "zombies="+zc(), "total chrome="+rows.length);console.log(rows.slice(0,8).join("\n"));};
+const proc=spawn(chrome,["--headless=new","--no-sandbox","--disable-gpu","--remote-debugging-port=9455","--user-data-dir=/tmp/cdp-tree-"+process.pid,"about:blank"],{stdio:"ignore"});
+console.log("spawned", proc.pid);
+await sleep(3000); dump("BEFORE");
+closeTree(proc); await sleep(600); dump("AFTER");

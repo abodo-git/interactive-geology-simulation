@@ -1,7 +1,7 @@
 // حراسة الجملة التي يقرأها الطالب في مختبر الطبقات:
 // الأرقام في الجملة المنقوشة في الصفحة تُقرأ من الـDOM وتُقارن بإعادة حساب من بيانات الحلقة نفسها
 // (data-stations على الـSVG)، لا من المتغيّر الذي بنى الجملة — وإلا افترقت الجملة عن الشكل بصمت.
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const PORT_WEB = 4700 + Math.floor(Math.random() * 300);
@@ -9,7 +9,7 @@ const BASE = `http://127.0.0.1:${PORT_WEB}/`;
 const PORT = 9341 + Math.floor(Math.random() * 300); // منفذ ثابت كان يصل بمتصفّح ميّت من تشغيل سابق
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
-const stop = () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } };
+const stop = () => { try { closeTree(server); } catch { /* انتهى */ } };
 process.on("exit", stop);
 const failures = [];
 const fail = (m) => { failures.push(m); };
@@ -24,7 +24,7 @@ for (let i = 0; i < 200; i++) {
 }
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`,
   `--user-data-dir=/tmp/cdp-verdict-${process.pid}`, "about:blank"], { stdio: "ignore" });
-process.on("exit", () => { try { proc.kill("SIGKILL"); } catch { /* انتهى */ } });
+process.on("exit", () => { try { closeTree(proc); } catch { /* انتهى */ } });
 
 let page = null;
 for (let i = 0; i < 40 && !page; i++) {

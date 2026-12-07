@@ -5,7 +5,7 @@
 // المبدأ: dispatchTouchEvent من CDP، ثم قراءة ما يراه المستخدم (نصّ PGA، فرق
 // بكسلات في القماش) قبل رفع الإصبع. القيمة المضبوطة برمجيًّا تُثبت أن الحالة
 // تغيّرت، ولا تُثبت أن الإصبع هو ما غيّرها.
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
@@ -21,12 +21,12 @@ const lines = [];
 const fail = (m) => failures.push(m);
 
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
-process.on("exit", () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } });
+process.on("exit", () => { try { closeTree(server); } catch { /* انتهى */ } });
 
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 if (!chrome) { console.error("✗ لا كروم"); process.exit(1); }
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-touch-${process.pid}`, "about:blank"], { stdio: "ignore" });
-process.on("exit", () => { try { proc.kill("SIGKILL"); } catch { /* انتهى */ } });
+process.on("exit", () => { try { closeTree(proc); } catch { /* انتهى */ } });
 
 let page = null;
 for (let i = 0; i < 240 && !page; i++) {

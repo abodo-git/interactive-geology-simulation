@@ -12,7 +12,7 @@
 // كان الملف يتوقّف عند أول إخفاق، فبقي نصفه — ومنه فحص المرور — كودًا ميتًا
 // لم يُشاهده أحد. بوابة تُخفق عند أول سطر تقول «السطر الأول أخفق» ولا تقول
 // شيئًا عن وجود بقية الملف.
-import "./lib/chrome-lifecycle.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 
 const PORT_WEB = 5300 + Math.floor(Math.random() * 200);
@@ -20,7 +20,7 @@ const BASE = `http://127.0.0.1:${PORT_WEB}/`;
 const PORT = 9900 + Math.floor(Math.random() * 90);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
-const stop = () => { try { server.kill("SIGKILL"); } catch { /* انتهى */ } };
+const stop = () => { try { closeTree(server); } catch { /* انتهى */ } };
 process.on("exit", stop);
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.error(`\n✗ قُتل الفحص بـ${sig} قبل أن يكمل — لا يُعدّ ناجحًا`); process.exit(1); });
 
@@ -37,7 +37,7 @@ for (let i = 0; i < 200; i++) {
   await sleep(300);
 }
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-stage-${process.pid}`, "about:blank"], { stdio: "ignore" });
-process.on("exit", () => { try { proc.kill("SIGKILL"); } catch { /* انتهى */ } });
+process.on("exit", () => { try { closeTree(proc); } catch { /* انتهى */ } });
 let page = null;
 for (let i = 0; i < 200 && !page; i++) {
   try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === "page"); } catch { /* */ }

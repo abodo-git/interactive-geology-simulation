@@ -389,4 +389,22 @@ canvas { display: block; }
    النصّ مع الجواب الصحيح، فقاعدة الطباعة العامة للـli لا تضيف إطارًا هنا. */
 @media print {
   .note-panel.plan-panel ol:last-of-type li { border: 0 !important; }
+
+  /* ملخص المحاولات: الورقة وحداتٌ وأعداد، لا أسئلة. التفصيل سؤالًا سؤالًا
+     يبقى على الشاشة (الشاشة بلا حدّ صفحات)، فلا يُطبع. */
+  .summary-panel .summary-detail { display: none !important; }
+  .note-panel.summary-panel section { break-inside: avoid; page-break-inside: avoid; }
+  .note-panel.summary-panel li { border: 0 !important; padding-top: 2px !important; padding-bottom: 2px !important; }
+  /* أسوأ محاولة: تسع وحدات و21 سطر «يقول الطالب». البطاقات على الورق صفوف
+     متلاصقة بلا إطارات ولا حشو، لأن الحشو هنا يأكل سطورًا لا تُطبع. */
+  .summary-panel .summary-mods { display: block !important; }
+  .summary-panel .summary-mods > section {
+    margin: 0 !important; padding: 2px 0 !important; border: 0 !important; border-radius: 0 !important;
+    background: #fff !important; box-shadow: none !important;
+  }
+  .summary-panel .summary-mods > section + section { margin-top: 4px !important; }
+  .summary-panel .summary-mods h3 { font-size: 11px !important; }
+  .summary-panel .summary-mods span { font-size: 10px !important; }
+  .summary-panel .summary-mods li { font-size: 10.5px !important; line-height: 1.3 !important; }
+  .summary-panel .summary-mods p { font-size: 10px !important; line-height: 1.3 !important; }
 }

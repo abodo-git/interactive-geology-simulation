@@ -44,7 +44,7 @@ const distPrint = () => {
 };
 const BUILD_PRINT = distPrint();
 console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"}`);
-const BASELINE_PRINT = "d65f278ea0d3ec33";
+const BASELINE_PRINT = "a4e2d019d8b59c19";
 if (BUILD_PRINT !== BASELINE_PRINT) {
   console.error(`re-measure: build changed - recorded ${BASELINE_PRINT}, current ${BUILD_PRINT}`);
   console.error("the skip baselines were measured on a different build; re-measure, then record the new print");
@@ -218,7 +218,11 @@ const CLIP_BASELINE = {
   "home@360x780": 4, "home@search@360x780": 3,
   "layers@360x780": 4, "volcano@360x780": 3, "quake@360x780": 4, "plates@360x780": 0,
   "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18,
-  "quiz@360x780": 2, "quiz@answered@360x780": 3, "quiz@review@360x780": 5, "glossary@360x780": 3,
+  // 2026-12-07: quiz@review 5 ← 6. صفحة النتيجة صار فيها مدخل «ملخص المحاولات»
+  // (صفّ أزرار ثالث)، فارتفع صفّها 40 بكسل عند 360 ونزل سطر مراجعة واحد تحت
+  // الطيّة. المقيس: ما تحت الطيّة داخل حاوية تمرير الصفحة، يُمرَّر إليه ويُقرأ؛
+  // والتباين أعلاه نظيف، ولا فيض عرضي. هذا قياس أُعيد لا حدّ أُنزل.
+  "quiz@360x780": 2, "quiz@answered@360x780": 3, "quiz@review@360x780": 6, "glossary@360x780": 3,
   "history@360x780": 4, "safety@360x780": 3,
   // 2026-12-07: القصّ في شريط الأقسام صار صفرًا. كان الشريط يفيض (868 بكسل
   // متاحة والمحتوى يطلب 1010) فتُقصّ أسماء «الكوارث» و«السلامة» في كل مسار على

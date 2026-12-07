@@ -1,6 +1,6 @@
 import { ALL } from "../data/copy.ts";
 import { useEffect, useMemo, useState } from "react";
-import { BrainCircuit, CheckCircle2, XCircle, RotateCcw, Trophy, Lightbulb, Shuffle, ListChecks } from "lucide-react";
+import { BrainCircuit, CheckCircle2, XCircle, RotateCcw, Trophy, Lightbulb, Shuffle, ListChecks, ClipboardList } from "lucide-react";
 import { quiz, type Question } from "../data/content";
 import { simFor } from "../data/worksheet";
 import { NAV } from "../nav";
@@ -207,6 +207,7 @@ export default function Quiz() {
             <div className="flex flex-wrap justify-center gap-2">
               <button className="btn btn-primary" onClick={() => start(cat)}><RotateCcw className="size-4" /> إعادة الاختبار</button>
               <button className="btn btn-ghost" onClick={() => start(ALL)}><ListChecks className="size-4" /> كل الأسئلة ({quiz.length})</button>
+              <a className="btn btn-ghost" href="#/summary"><ClipboardList className="size-4" /> ملخص المحاولات</a>
             </div>
           </div>
 

@@ -18,6 +18,7 @@ import Handout from "./components/Handout";
 import TeachingNote, { noteFor } from "./components/TeachingNote";
 import Misconceptions from "./components/Misconceptions";
 import LessonPlan, { planFor } from "./components/LessonPlan";
+import AttemptSummary from "./components/AttemptSummary";
 import { questionsFor } from "./data/worksheet";
 import AIExpert from "./components/AIExpert";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -106,6 +107,8 @@ export default function App() {
   const [mis, setMis] = useState(false);
   // خطة الحصة: مسار لكل وحدة، ومسار بلا وحدة يعرض القائمة
   const [plan, setPlan] = useState<PageId | "list" | null>(null);
+  // ملخص المحاولات: يقرأ جولة الاختبار من sessionStorage ولا يكتب شيئًا
+  const [summary, setSummary] = useState(false);
   useEffect(() => {
     // روابط مباشرة: #/worksheet/quake (ورقة الطالب) و#/worksheet/quake/key (مع المفتاح)
     setSheet(sheetFromHash(window.location.hash));
@@ -113,6 +116,7 @@ export default function App() {
     if (/^#\/present\b/i.test(window.location.hash)) setPresent(true);
     if (/^#\/handout\b/i.test(window.location.hash)) setHandout(true);
     if (/^#\/misconceptions\b/i.test(window.location.hash)) setMis(true);
+    if (/^#\/summary\b/i.test(window.location.hash)) setSummary(true);
     const pl = planFromHash(window.location.hash);
     if (pl) setPlan(pl);
     // ملاحظة المعلم: مسار مستقل (#/note أو #/note/<وحدة>) مثل الورقة والعرض
@@ -127,6 +131,7 @@ export default function App() {
       if (/^#\/present\b/i.test(h)) { setPresent(true); return; }
       if (/^#\/handout\b/i.test(h)) { setHandout(true); return; }
       if (/^#\/misconceptions\b/i.test(h)) { setMis(true); return; }
+      if (/^#\/summary\b/i.test(h)) { setSummary(true); return; }
       const pl = planFromHash(h);
       setPlan(pl);
       if (pl) return;
@@ -190,6 +195,11 @@ export default function App() {
   const closePlan = () => {
     setPlan(null);
     if (/^#\/plan\b/i.test(window.location.hash)) window.history.replaceState(null, "", `#/${page}`);
+  };
+
+  const closeSummary = () => {
+    setSummary(false);
+    if (/^#\/summary\b/i.test(window.location.hash)) window.history.replaceState(null, "", `#/${page}`);
   };
 
   const closeMis = () => {
@@ -372,6 +382,7 @@ export default function App() {
       {sheet && <Worksheet module={sheet.page} withKey={sheet.withKey} mix={sheet.mix} onClose={closeSheet} />}
       {note && <TeachingNote page={note} onClose={closeNote} />}
       {mis && <Misconceptions onClose={closeMis} />}
+      {summary && <AttemptSummary onClose={closeSummary} />}
       {plan && <LessonPlan page={plan} onClose={closePlan} />}
       {!focus && <AIExpert open={aiOpen} onOpenChange={setAiOpen} />}
     </div>

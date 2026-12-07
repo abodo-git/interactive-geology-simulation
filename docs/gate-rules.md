@@ -525,6 +525,10 @@ Measurement notes, so this can be repeated:
   did not move.
 - The build print changed with the pill, so the contrast baseline was re-measured on `9e8d30127a161db4`: 15 routes clean
   at 360x780 and 4+4 at 1440x900, floor unchanged at 4.5.
+- Uncertainty: the same construction re-measured 3.59 and then 3.20 at 0 degrees on two runs, so these pose figures
+  carry roughly ±0.4 and should be quoted with that spread beside them, never on their own. The worst pose (180) did
+  not move between the two runs, which is the number the decision rests on; the 0 degree figure is the one that moves.
+  A contrast number has a shelf life and an error bar, and both belong in the record with it.
 
 ## check 5 — links and outputs (2026-12-07)
 

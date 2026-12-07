@@ -53,27 +53,34 @@ for (const s of [...quakeSafety, ...volcanoSafety]) scan(`سلامة: ${s.title}
 const byClaim = new Map();
 for (const r of rows) {
   const key = r.claim;
-  if (!byClaim.has(key)) byClaim.set(key, { ...r, count: 1 });
-  else byClaim.get(key).count += 1;
+  if (!byClaim.has(key)) byClaim.set(key, { ...r, count: 1, places: [r.where] });
+  else {
+    const e = byClaim.get(key);
+    e.count += 1;
+    if (!e.places.includes(r.where)) e.places.push(r.where);
+  }
 }
 const list = [...byClaim.values()].sort((a, b) => a.claim.localeCompare(b.claim, "ar"));
 
 const rk = (r) => `${r.claim} ‖ ${r.where}`;
 const reviewed = list.filter((r) => reviews[rk(r)]);
 const wrong = reviewed.filter((r) => reviews[rk(r)].status === "خطأ");
+const opts = reviewed.filter((r) => ["مشتّت", "خيار"].includes(reviews[rk(r)].status));
 const cell = (v) => String(v ?? "").replace(/\|/g, "،").replace(/\s+/g, " ").trim();
 
 console.log(`# الادّعاءات الرقمية في المحتوى\n`);
 console.log(`مُستخرجة آليًا من src/data/content.ts. العدد: ${list.length} ادّعاءً مختلفًا من ${rows.length} موضعًا.\n`);
-console.log(`رُوجع منها ${reviewed.length}، منها ${wrong.length} خطأ. والباقي ${list.length - reviewed.length} بلا مراجعة.\n`);
-console.log(`الحالة: ☐ لم يُراجَع · ✓ صحيح · ✗ خطأ (يُصلح في المصدر).`);
+console.log(`رُوجع منها ${reviewed.length}، منها ${wrong.length} خطأ و${opts.length} خيار داخل سؤال. والباقي ${list.length - reviewed.length} بلا مراجعة.\n`);
+console.log(`الحالة: ☐ لم يُراجَع · ✓ صحيح · ✗ خطأ (يُصلح في المصدر) · ○ خيار مشتّت في سؤال (خاطئ بالقصد) · ◇ سنة أو قيمة حقيقية داخل قائمة خيارات.`);
 console.log(`المراجعات في docs/claims-reviews.json مفتاحها «الادّعاء ‖ الموضع»، ويُعاد توليد هذا الجدول بعدها.`);
 console.log(`عمود «السياق» مقتطف من أول موضع ظهر فيه الادّعاء، ليُقرأ الرقم في جملته لا وحده.`);
 console.log(`والادّعاء المتكرّر يُراجَع مرة واحدة، والموضع المذكور أوله و«مرّات» تقول كم مرّة.\n`);
-console.log(`| # | الادّعاء | السياق | الموضع | مرّات | المصدر | الحالة |`);
-console.log(`|---|---|---|---|---|---|---|`);
+console.log(`| # | الادّعاء | السياق | الموضع | مواضع أخرى | مرّات | المصدر | الحالة |`);
+console.log(`|---|---|---|---|---|---|---|---|`);
 list.forEach((r, i) => {
   const rev = reviews[rk(r)] ?? {};
-  const status = rev.status === "صحيح" ? "✓" : rev.status === "خطأ" ? "✗" : "☐";
-  console.log(`| ${i + 1} | ${cell(r.claim)} | ${cell(r.text)} | ${cell(r.where)} | ${r.count} | ${cell(rev.source)} | ${status} |`);
+  const status = rev.status === "صحيح" ? "✓" : rev.status === "خطأ" ? "✗" : rev.status === "مشتّت" ? "○" : rev.status === "خيار" ? "◇" : "☐";
+  const others = r.places.filter((w) => w !== r.where);
+  const other = others.length === 0 ? "—" : others.slice(0, 3).join("، ") + (others.length > 3 ? "…" : "");
+  console.log(`| ${i + 1} | ${cell(r.claim)} | ${cell(r.text)} | ${cell(r.where)} | ${cell(other)} | ${r.count} | ${cell(rev.source)} | ${status} |`);
 });

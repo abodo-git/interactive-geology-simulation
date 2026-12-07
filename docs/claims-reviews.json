@@ -611,6 +611,11 @@
   "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
   "status": "صحيح"
  },
+ "8 درجات ‖ مصطلح: مقياس العزم الزلزالي Mw": {
+  "note": "كل درجة 10^1.5 في الطاقة، فدرجتان نحو 1000 ضعف",
+  "source": "https://en.wikipedia.org/wiki/Moment_magnitude_scale",
+  "status": "صحيح"
+ },
  "8 كم ‖ مصطلح: موهو (فاصل موهوروفيسيتش)": {
   "note": "الموهو نحو 8 كم تحت المحيطات و35 تحت القارات",
   "source": "https://en.wikipedia.org/wiki/Mohorovi%C4%8Di%C4%87_discontinuity",
@@ -698,6 +703,16 @@
  "Mw 9.5 ‖ كارثة: زلزال تشيلي العظيم": {
   "note": "أقوى زلزال مسجل",
   "source": "https://www.ngdc.noaa.gov/hazard/data/publications/1960_0522.pdf",
+  "status": "صحيح"
+ },
+ "VEI 3 ‖ كارثة: ثوران نيفادو ديل رويز": {
+  "note": "الصفحة تصنّف ثوران 1985",
+  "source": "https://en.wikipedia.org/wiki/Volcanic_explosivity_index",
+  "status": "صحيح"
+ },
+ "VEI 4 ‖ كارثة: ثوران مونت بيليه": {
+  "note": "الصفحة تصنّف ثوران 1902",
+  "source": "https://en.wikipedia.org/wiki/Volcanic_explosivity_index",
   "status": "صحيح"
  },
  "VEI 5 ‖ كارثة: ثوران فيزوف": {

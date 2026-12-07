@@ -122,6 +122,11 @@
   "source": "https://en.wikipedia.org/wiki/Mount_Tambora",
   "status": "صحيح"
  },
+ "29,000 ‖ كارثة: ثوران مونت بيليه": {
+  "note": "نحو 29 ألفًا، وأفتك ثوران في القرن العشرين",
+  "source": "https://en.wikipedia.org/wiki/1902_eruption_of_Mount_Pel%C3%A9e",
+  "status": "صحيح"
+ },
  "2900 كم ‖ سؤال: أي هذه الطبقات هي الأكثر سماكة؟": {
   "note": "الوشاح نحو 2900 كم",
   "source": "https://pubs.usgs.gov/gip/dynamic/inside.html",
@@ -248,6 +253,11 @@
  "Mw 7.0 ‖ كارثة: زلزال هايتي": {
   "note": "قوة 7.0 Mw",
   "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
+  "status": "صحيح"
+ },
+ "Mw 7.9 ‖ كارثة: زلزال سان فرانسيسكو": {
+  "note": "قوة 7.9",
+  "source": "https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake",
   "status": "صحيح"
  },
  "Mw 9.1 ‖ كارثة: زلزال توهوكو": {

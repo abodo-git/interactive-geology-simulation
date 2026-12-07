@@ -44,7 +44,7 @@ const distPrint = () => {
 };
 const BUILD_PRINT = distPrint();
 console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"}`);
-const BASELINE_PRINT = "58bd94e1febbd891";
+const BASELINE_PRINT = "7032488a324f21bb";
 if (BUILD_PRINT !== BASELINE_PRINT) {
   console.error(`re-measure: build changed - recorded ${BASELINE_PRINT}, current ${BUILD_PRINT}`);
   console.error("the skip baselines were measured on a different build; re-measure, then record the new print");
@@ -216,8 +216,14 @@ const CLIP_BASELINE = {
   "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18,
   "quiz@360x780": 2, "quiz@answered@360x780": 3, "quiz@review@360x780": 5, "glossary@360x780": 3,
   "history@360x780": 4, "safety@360x780": 3,
-  "home@1440x900": 0, "home@search@1440x900": 0, "layers@1440x900": 2, "volcano@1440x900": 1, "quake@1440x900": 4,
-  "plates@1440x900": 1, "waves@1440x900": 2, "rock@1440x900": 2,
+  // 2026-12-07: القصّ في شريط الأقسام صار صفرًا. كان الشريط يفيض (868 بكسل
+  // متاحة والمحتوى يطلب 1010) فتُقصّ أسماء «الكوارث» و«السلامة» في كل مسار على
+  // 1440. صار يطلب 936 بعد أن صارت أزرار الأدوات 40 بكسل بهوامش 4 وفاصل الأقسام 4.
+  // ما بقي مقصوصًا في هذه الأعداد نصّ محتوى تحت الطيّة داخل حاوية تمرير الصفحة:
+  // يُمرَّر إليه ويُقرأ، ولا يُقاس تباينه لأنه لا يُرسم عند اللقطة. أعداد الشريط
+  // نفسها لم تبقَ في سطر أساس: البوّابة ترفض أي نصّ مقصوص داخل شريط الأقسام.
+  "home@1440x900": 0, "home@search@1440x900": 0, "layers@1440x900": 1, "volcano@1440x900": 0, "quake@1440x900": 3,
+  "plates@1440x900": 0, "waves@1440x900": 1, "rock@1440x900": 1,
 };
 if (CLIP_BASELINE.__seed !== CLIP_SEED) {
   console.error(`re-measure: seed changed - lines were measured with ${CLIP_BASELINE.__seed}, gate now uses ${CLIP_SEED}`);

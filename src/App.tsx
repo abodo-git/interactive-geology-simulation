@@ -212,14 +212,14 @@ export default function App() {
           تغيّر عرض الخليّة. */}
       {/* شريط التنقل — سطح المكتب */}
       <nav aria-label="أقسام جيولاب" className={`fixed right-0 top-0 bottom-0 z-50 w-[76px] flex-col items-center border-l border-white/[0.07] bg-[#0a0c11]/90 py-4 backdrop-blur-xl ${focus ? "hidden" : "hidden md:flex"}`}>
-        <div className="mb-5 grid size-11 place-items-center rounded-2xl bg-magma/15" style={{ boxShadow: "inset 0 0 0 1px rgba(249,115,22,.45), 0 0 24px rgba(249,115,22,.2)" }}>
+        <div className="mb-3 grid size-11 place-items-center rounded-2xl bg-magma/15" style={{ boxShadow: "inset 0 0 0 1px rgba(249,115,22,.45), 0 0 24px rgba(249,115,22,.2)" }}>
           <Mountain className="size-5 text-magma" />
         </div>
         <button onClick={() => setSearch(true)} title="بحث شامل (Ctrl+K)" aria-label="بحث شامل"
-          className="mb-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
+          className="mb-2 grid size-10 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
           <Search className="size-[18px]" />
         </button>
-        <div className="flex flex-1 flex-col items-center gap-1.5 overflow-y-auto w-full px-2 py-1">
+        <div className="flex flex-1 flex-col items-center gap-1 overflow-y-auto w-full px-2 py-1">
           {NAV.map((n) => {
             const on = page === n.id;
             return (
@@ -235,31 +235,31 @@ export default function App() {
         {questionsFor(page).length > 0 && (
           <>
             <button onClick={() => setSheet({ page, withKey: false })} title="ورقة عمل للطلاب (بدون مفتاح)" aria-label="ورقة عمل للطلاب"
-              className="mt-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
+              className="mt-1 grid size-10 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
               <FileText className="size-[18px]" />
             </button>
             <button onClick={() => setSheet({ page, withKey: true })} title="ورقة عمل مع مفتاح الإجابة (للمعلم): الورقة والمفتاح في ملف واحد" aria-label="ورقة عمل مع المفتاح"
-              className="mt-1.5 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
+              className="mt-1 grid size-10 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
               <FileKey className="size-[18px]" />
             </button>
           </>
         )}
         {noteFor(page) && (
           <button onClick={() => setNote(page)} title="ملاحظة المعلم: ما يخطئ فيه الطلاب في هذه الوحدة" aria-label="ملاحظة المعلم"
-            className="mt-1.5 grid size-11 cursor-pointer place-items-center rounded-xl bg-leaf/10 text-leaf transition-colors hover:bg-leaf/20">
+            className="mt-1 grid size-10 cursor-pointer place-items-center rounded-xl bg-leaf/10 text-leaf transition-colors hover:bg-leaf/20">
             <GraduationCap className="size-[18px]" />
           </button>
         )}
         <button onClick={() => setFocus((v) => !v)} title="وضع العرض" aria-label="وضع العرض" aria-pressed={focus}
-          className="mt-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
+          className="mt-1 grid size-10 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
           <Maximize2 className="size-[18px]" />
         </button>
         <button onClick={() => window.print()} title="طباعة الصفحة" aria-label="طباعة الصفحة"
-          className="mt-1.5 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
+          className="mt-1 grid size-10 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
           <Printer className="size-[18px]" />
         </button>
         <button onClick={toggleMute} title={muted ? "تشغيل الصوت" : "كتم الصوت"} aria-label={muted ? "تشغيل الصوت" : "كتم الصوت"} aria-pressed={!muted}
-          className="mt-2 grid size-11 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
+          className="mt-1 grid size-10 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
           {muted ? <VolumeX className="size-[18px]" /> : <Volume2 className="size-[18px] text-ember" />}
         </button>
       </nav>

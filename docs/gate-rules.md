@@ -560,3 +560,23 @@ Two things the frame caught that no count would have:
 
 - The printed footer under the header carried `#/mix`, because the header prints `#/{page}` and the page is the literal string `mix`. On paper that is a dead link; it now prints the full mix URL. A frame of the sheet is what showed it.
 - `/key` on the mix did nothing at first. The sheet's state came from `useState(withKey)`, which reads the prop once; a hash change re-rendered the component with a new prop and React reused the state. Both `withKey` and `mix` now follow their props in effects, and the hash is parsed by one `sheetFromHash` used on mount and on every hash change, so editing the URL by hand opens what the URL says.
+
+## قتلُ تشغيلٍ يترك عملياته خلفه — فحص القدرة قبل كل قياس
+
+مساء ٧ ديسمبر: بوّابة text-layout التي كانت تنتهي في 72.8 ثانية صارت تتجاوز
+118 ثانية، وشريحة من مسارين أيضًا. لم تكن البوّابة أبطأ: كان الصندوق مشبعًا.
+`pgrep -c chrome` أعاد 3771 عملية كروم ميتة-معلّقة (defunct) خلّفها كل تشغيل
+قتلته نهاية المهلة، و`nproc` يساوي 1، ومتوسط الحمل 4.
+
+الدرس: كل تشغيل يقتله السقف يترك متصفّحاته حيّة. لا تُقرأ البطء كإشارة إلى
+البوّابة قبل أن تُقرأ كإشارة إلى القدرة:
+
+    pgrep -c chrome; pgrep -fc 'vite preview'; cat /proc/loadavg; nproc
+
+إن كان الحمل فوق عدد الأنوية، نظّف أولًا (`pkill -9 -f google-chrome`،
+`pkill -9 -f 'vite preview'`) ثم أعد القياس. الأرقام بعد التنظيف تُقارن
+بالأرقام المسجَّلة هنا؛ الأرقام قبل التنظيف لا تُسجَّل.
+
+وإن لم يتّسع القياس في مهلة واحدة، قسّم على المدخلات لا على الحكم:
+`ROUTES=` و`SIZES=` في check-text-layout تقسم الشبكة، ويُشترط أن يساوي
+الاتحاد القائمة كلها مرة واحدة — وإلا صار التقسيم إسقاطًا صامتًا لمسار.

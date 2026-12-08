@@ -361,20 +361,31 @@ for (const [w, h] of WIDE) {
 
   // الرفرفة: تسمية ترمش عند حدّ المنطقة أسوأ من تسمية مقطوعة. دورة كاملة على
   // 15 درجة، ويُعدّ لكل تسمية كم مرة تغيّر ظهورها. أكثر من تبديلين = الهامش صغير.
+  // الرفرفة تُقاس على ما لم يتغيّر: تسمية اختفت لأنها خرجت من الإطار، أو ولّت عن
+  // الكاميرا، أو دخلت مستطيل لوحة واجهة — ذلك دوران الكرة لا رفرفة. كان العدّ
+  // يخلط الاثنين، فحكم على «الصفيحة الأوراسية» بأنها ترمش ٤ مرات عند 1280×800
+  // وهي تغادر الإطار مرتين في الدورة وتعود. العدّ الآن لما رفرف وكل شيء عنه ثابت.
   const toggles = new Map();
+  const explained = new Map();
   let prevVis = null;
   for (let deg = 0; deg < 360; deg += 15) {
     await ev(`window.__plateSetPose(${deg})`);
     await sleep(90);
-    const vis = JSON.parse(await ev(`JSON.stringify(window.__plateLabels().map((l) => [l.name, !!l.visible]))`));
-    const cur = new Map(vis);
-    if (prevVis) for (const [n, v] of cur) if (prevVis.has(n) && prevVis.get(n) !== v) toggles.set(n, (toggles.get(n) || 0) + 1);
+    const vis = JSON.parse(await ev(`JSON.stringify(window.__plateLabels().map((l) => [l.name, !!l.visible, !!l.inside, !!l.facing, !!l.zone]))`));
+    const cur = new Map(vis.map((r) => [r[0], r]));
+    if (prevVis) for (const [n, r] of cur) {
+      const q = prevVis.get(n);
+      if (!q || q[1] === r[1]) continue;
+      if (q[2] === r[2] && q[3] === r[3] && q[4] === r[4]) toggles.set(n, (toggles.get(n) || 0) + 1);
+      else explained.set(n, (explained.get(n) || 0) + 1);
+    }
     prevVis = cur;
   }
+  const explMax = Math.max(0, ...explained.values());
   const maxTog = Math.max(0, ...toggles.values());
   const worstTog = [...toggles.entries()].sort((a, b) => b[1] - a[1])[0];
-  lines.push(`   ${w}×${h}: رفرفة على دورة كاملة (24 زاوية): أقصى تبديل لتسمية ${maxTog}${worstTog ? ` («${worstTog[0]}»)` : ""} · الهامش 12px · الحدّ تبديلان`);
-  if (maxTog > 2) fail(`${w}×${h}: تسمية ترمش ${maxTog} مرات في دورة — الهامش 12px صغير`);
+  lines.push(`   ${w}×${h}: رفرفة على دورة كاملة (24 زاوية): أقصى تبديل غير مفسَّر ${maxTog}${worstTog ? ` («${worstTog[0]}»)` : ""} · تبديلات مفسَّرة بالدوران ${explMax} · الحدّ تبديلان`);
+  if (maxTog > 2) fail(`${w}×${h}: تسمية ترمش ${maxTog} مرات في دورة وكل شيء عنها ثابت — الهامش صغير`);
 }
 
 // ── الشاشات الضيّقة: لا تسميات، واللمس يسمّي الصفيحة ──────────────────────

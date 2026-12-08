@@ -334,7 +334,10 @@ export default function Plates() {
       const facing = world.clone().normalize().dot(camera.position.clone().sub(world)) > 0;
       return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), inside, facing };
     };
-    const labelBoxes = () => labelSprites.map(({ name, sprite }) => ({ name, ...labelBox(sprite), pill: sprite.userData.pill, visible: sprite.visible }));
+    // zone: هل التسمية داخل مستطيل لوحة واجهة هذه اللحظة؟ تُصدَّر كي تفرّق البوّابة
+    // بين تسمية اختفت لأنها خرجت من الإطار أو ولّت عن الكاميرا، وتسمية رفرفت
+    // بينما كل شيء عنها ثابت. الثانية عيب، والأولى دوران.
+    const labelBoxes = () => labelSprites.map(({ name, sprite }) => ({ name, ...labelBox(sprite), pill: sprite.userData.pill, visible: sprite.visible, zone: hideState.get(name) === true }));
     (window as unknown as { __plateLabels?: () => unknown }).__plateLabels = labelBoxes;
     // مراسي الصفيحة بالبكسل ونصف قطر الهدف: تقرأهما البوّابة لتلمس موضع
     // الصفيحة الحقيقي بدل تخمينه، ولتتحقّق أن الهدف ≥ 44 بكسل.
@@ -432,7 +435,12 @@ export default function Plates() {
         hideState.set(name, hit);
         return hit;
       };
-      const cand = boxes.filter(({ name, b }) => b.inside && b.facing && !blocked(name, b)).sort((x, y) => y.b.w * y.b.h - x.b.w * x.b.h);
+      // الأسبقية لِما كان ظاهرًا في الإطار السابق قبل المساحة: الترتيب بالمساحة
+      // وحدها كان يقلب الفائز بين تسميتين متقاربتين مع كل درجة دوران، فترمش
+      // التسمية عند حدّ التلامس. الظهور السابق مفتاح ثانٍ لا يُنقض إلّا إذا خرج
+      // صاحبه من الترشيح (وجه بعيد أو خارج الحدود أو داخل لوحة).
+      const cand = boxes.filter(({ name, b }) => b.inside && b.facing && !blocked(name, b))
+        .sort((x, y) => (Number(y.sprite.visible) - Number(x.sprite.visible)) || (y.b.w * y.b.h - x.b.w * x.b.h));
       const kept: { x: number; y: number; w: number; h: number }[] = [];
       for (const c of boxes) c.sprite.visible = false;
       for (const c of cand) {

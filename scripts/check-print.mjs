@@ -77,8 +77,15 @@ const LAYOUT_SCAN = `(() => {
   return JSON.stringify({ W, n: boxes.length, overlaps: overlaps.slice(0, 20), clipped: clipped.slice(0, 12) });
 })()`;
 
-// أرضية امتلاء الورقة: ورقة ينتهي نصّها فوق هذا الحدّ عيبُ تقسيم لا توفير.
-const PAGE_TAIL_MIN = 0.33;
+// امتلاء الورقة. القاعدة ليست «الورقة قصيرة» بل «الورقة مُهدَرة»، وهما
+// يفترقان في الطرفين: آخر ورقة قد تنتهي مبكّرًا وتكون مستندًا، وأول ورقة
+// تنتهي عند 11% تكون صفحة عنوان لم يطلبها أحد.
+//   ورقة بلا نصّ إطلاقًا: عيب دائمًا، بلا استثناء (الموجات: 0%).
+//   الورقة الأولى: تحت 20% عيب.
+//   أي ورقة أخرى، بما فيها الأخيرة: تحت 10% عيب (سطر وحيد = يتيم).
+// الزلازل عند 15% تمرّ: ورقتان بذيل حقيقي مستندٌ لا عيب. النوع لا يُمَسّ.
+const PAGE_FIRST_MIN = 0.20;
+const PAGE_OTHER_MIN = 0.10;
 
 const ONLY = (process.env.PRINT_ONLY || "").split(",").map((x) => x.trim()).filter(Boolean);
 const MINE = ONLY.length ? ROUTES.filter((r) => ONLY.includes(r.route)) : ROUTES;
@@ -163,21 +170,22 @@ try {
         fills.push(ys.length ? Math.max(...ys) / Number(h) : 0);
       }
     }
-    const tails = fills.map((f, i) => [i + 1, f]).filter(([, f]) => f < PAGE_TAIL_MIN);
     const bad = [];
     if (lines < r.minLines) bad.push(`نص ${lines} سطراً < ${r.minLines}`);
     if (r.minPages && pages < r.minPages) bad.push(`${pages} صفحة < ${r.minPages}`);
-    // يقيس ويطبع ولا يحكم بعد: هل الورقة الأخيرة القصيرة عيبٌ دائمًا؟ الزلازل
-    // صارت ورقتين وهي المطلوب، وذيلها 15% — والقاعدة «الثلث الأعلى» تعُدّها
-    // عيبًا. الحكم ينتظر قرارًا في الحدّ وفي استثناء الورقة الأخيرة.
-    if (tails.length) tailNotes.push(`${r.route}: ` + tails.map(([p, f]) => `ص${p} ${(f * 100).toFixed(0)}%`).join(" · "));
+    for (const [p, f] of fills.map((f, i) => [i + 1, f])) {
+      if (f <= 0.001) bad.push(`الصفحة ${p} بلا نصّ — ورقة كاملة لا تحمل كلمة`);
+      else if (p === 1 && f < PAGE_FIRST_MIN) bad.push(`الصفحة الأولى تنتهي عند ${(f * 100).toFixed(0)}% (< ${Math.round(PAGE_FIRST_MIN * 100)}%) — صفحة عنوان لم يطلبها أحد`);
+      else if (p > 1 && f < PAGE_OTHER_MIN) bad.push(`الصفحة ${p} تنتهي عند ${(f * 100).toFixed(0)}% (< ${Math.round(PAGE_OTHER_MIN * 100)}%) — سطر وحيد على ورقة`);
+    }
+    tailNotes.push(`${r.route}: ` + fills.map((f, i) => `ص${i + 1} ${(f * 100).toFixed(0)}%`).join(" · "));
     rows.push(`${r.route.padEnd(8)} ${String(lines).padStart(4)} سطراً  ${String(pages).padStart(2)} صفحة  ${bad.length ? "✗ " + bad.join("، ") : "✓"}`);
     if (PLANT && bad.some((b) => b.startsWith("نص"))) plantHits.push(r.route);
     if (bad.length) { failed++; textFailed++; }
     await wait(1200); // فاصل بين نسخ Chrome: التشغيل المتلاحق كان يعلّق أحياناً
   }
   console.log(rows.join("\n"));
-  if (tailNotes.length) console.log(`· تقسيم الصفحات (قياس لا حكم): ${tailNotes.join(" · ")}`);
+  if (tailNotes.length) console.log(`· تقسيم الصفحات: ${tailNotes.join(" · ")}`);
 
   // ── لقطة الصفائح على الورق ────────────────────────────────────────────
   // وجود <img> أو سلسلة base64 لا يثبت صورة: Chrome في CI قد يرسم برمجيًا

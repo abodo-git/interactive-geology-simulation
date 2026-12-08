@@ -16,9 +16,17 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
+
 const PATH = "docs/claims.md";
 const generated = execFileSync(process.execPath, ["scripts/extract-claims.mjs"], { encoding: "utf8" });
 const committed = readFileSync(PATH, "utf8");
+// مراجعات لادّعاءات لم تبقَ في الجدول: ليست خطأً (تاريخ المراجعة يبقى)، لكن عددها
+// يُطبع لأن تراكمه الصامت هو العَرَض نفسه — أثر مشتقّ لا يعيد أحد اشتقاقه.
+const reviews = JSON.parse(readFileSync("docs/claims-reviews.json", "utf8"));
+const positions = new Set(
+  committed.split("\n").filter((l) => l.startsWith("| ") && !l.startsWith("| #")).map((l) => l.split("|")[4]?.trim())
+);
+const orphans = Object.keys(reviews).filter((k) => !positions.has(k.split(" ‖ ").slice(-1)[0]));
 const plant = process.argv.includes("--plant");
 const expected = plant ? generated.replace("## ", "## مغيّر بالغرس ") : generated;
 
@@ -44,5 +52,6 @@ if (plant) {
 }
 console.log(
   `✓ جدول الادّعاءات مطابق للمولَّد: ${claims} ادّعاءً، ${ok} صحيح، ${other} خيار داخل سؤال أو غير ادّعاء، ${unreviewed} بلا مراجعة. ` +
+    `ومراجعات لادّعاءات لم تبقَ في الجدول: ${orphans.length}. ` +
     `هذا إثبات تطابق لا إثبات صحة: البوّابة لا تقرأ مصدرًا ولا تحكم على رقم.`
 );

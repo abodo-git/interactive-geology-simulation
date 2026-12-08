@@ -118,8 +118,10 @@ const scan = (route, cls, s) => {
     hits.push(`${route} [${cls}]: ترميز أسّي «${m[0]}» في «…${s.slice(Math.max(0, at - 40), at + m[0].length + 40).replace(/\s+/g, " ")}…»`);
   }
   // أرقام هندية مرسومة: التطبيق يكتب الأرقام غربية في كل مكان، وcheck:numerals
-  // يفحص الملفات لا ما يُنسَّق وقت العرض. تاريخ الورقة المطبوعة كان يُكتب
-  // «٨ ديسمبر ٢٠٢٦» بجانب «14 سؤالاً» في الورقة نفسها، ولا بوابة ملفات ترى ذلك.
+  // يفحص الملفات لا ما يُنسَّق وقت العرض. تاريخ الورقة المطبوعة كان يُكتب بأرقام
+  // هندية بجانب «14 سؤالاً» في الورقة نفسها، ولا بوابة ملفات ترى ذلك.
+  // (النطاق هنا مكتوب بشرطة مائلة، لا بالمحارف نفسها، وإلا أوقفت check:numerals
+  // هذا الملف — وهو ما حدث فعلًا في 01b7175.)
   for (const m of s.matchAll(/[\u0660-\u0669\u06F0-\u06F9]+/g)) {
     const at = m.index;
     hits.push(`${route} [${cls}]: رقم هندي «${m[0]}» في «…${s.slice(Math.max(0, at - 40), at + m[0].length + 40).replace(/\s+/g, " ")}…»`);
@@ -140,7 +142,7 @@ for (const route of routes) {
     await evaluate(`(() => {
       const main = document.querySelector('main') || document.body;
       const p = document.createElement('p');
-      p.textContent = 'التاريخ: ٨ ديسمبر ٢٠٢٦';
+      p.textContent = 'التاريخ: ' + String.fromCharCode(0x668) + ' ديسمبر ' + [0x662, 0x660, 0x662, 0x666].map((c) => String.fromCharCode(c)).join('');
       main.append(p);
       return true;
     })()`);
@@ -218,7 +220,7 @@ if (PLANT) {
   // لأنّ غرسًا واحدًا لا يُثبت أنّ القاعدة الثانية تعمل.
   if (PLANT === "indic") {
     const indicHits = hits.filter((h) => h.includes("رقم هندي"));
-    if (!indicHits.length) fatal("غرس الأرقام الهندية لم يُكشف — حُقن «٨ ديسمبر ٢٠٢٦» والفحص مرّ أخضر");
+    if (!indicHits.length) fatal("غرس الأرقام الهندية لم يُكشف — حُقن تاريخ بأرقام هندية والفحص مرّ أخضر");
     console.log(`✓ الغرس كُشف: ${indicHits.length} إصابة لرقم هندي مرسوم`);
     process.exit(0);
   }

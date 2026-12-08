@@ -11,7 +11,7 @@ on:
       plant:
         description: "غرس متعمّد في بوّابة الطباعة. الأحمر هو النتيجة المتوقّعة. اتركه none للتشغيل العادي."
         type: choice
-        options: [none, print-hide-stage, print-uniform, print-frozen]
+        options: [none, print-hide-stage, print-uniform, print-frozen, stage-inflate]
         default: none
 
 permissions:
@@ -86,16 +86,22 @@ jobs:
       - name: Pixel gate dependency
         run: python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
 
-      # تشغيل غرس: يُمرَّر العيب المتعمّد إلى بوّابة الطباعة، والباقي كما هو.
+      # بوّابة الطباعة تقيس على PDF حقيقي، فتحتاج poppler-utils (pdftotext، pdfinfo).
+      # أول تشغيل وصل إليها أخفق بـ«أحتاج pdftotext» — البوّابة لم تكن معطوبة، بل
+      # لم تُبلَغ قبل اليوم. توفير الاعتماد في المهمّة ليس التفافًا: المهمّة كانت ناقصة.
+      - name: Print gate dependency
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+
+      # تشغيل غرس: يُمرَّر العيب المتعمّد إلى بوّابة الطباعة أو بوّابة المشهد، والباقي كما هو.
       # الشرط الذي يحمي: الافتراضي none، فدفعة عادية لا تُشغّل غرسًا أبدًا.
       - name: Plant run notice
         if: ${{ inputs.plant && inputs.plant != 'none' }}
         run: |
-          echo "::warning title=PLANT RUN::This run injects a deliberate defect (${{ inputs.plant }}) into the print gate's subject. A RED gates job is the expected result and does NOT mean main is broken."
+          echo "::warning title=PLANT RUN::This run injects a deliberate defect (${{ inputs.plant }}) into the print gate's or the stage gate's subject. A RED gates job is the expected result and does NOT mean main is broken."
           {
             echo "## ⚠️ Plant run: \`${{ inputs.plant }}\`"
             echo ""
-            echo "This is not a normal run. It injects a deliberate defect into the print gate's subject."
+            echo "This is not a normal run. It injects a deliberate defect into the print or stage gate's subject."
             echo ""
             echo "- **Red gates job = the plant fired = the expected result.** It does not mean main is broken."
             echo "- **Green gates job = the plant did not fire.** The gate never saw the defect, so the gate is not proven for it."
@@ -105,6 +111,8 @@ jobs:
         env:
           PRINT_PLANT: ${{ inputs.plant == 'print-hide-stage' && '1' || inputs.plant == 'print-uniform' && 'uniform' || inputs.plant == 'print-frozen' && 'frozen' || '' }}
           PRINT_PLANT_CI: ${{ inputs.plant && inputs.plant != 'none' && '1' || '' }}
+          STAGE_PLANT: ${{ inputs.plant == 'stage-inflate' && 'stage-inflate' || '' }}
+          STAGE_PLANT_CI: ${{ inputs.plant && inputs.plant != 'none' && '1' || '' }}
         run: npm run verify:render
 
       - name: Plant run result

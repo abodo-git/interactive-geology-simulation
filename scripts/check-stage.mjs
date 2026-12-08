@@ -18,6 +18,14 @@ const stop = () => { try { closeTree(server); } catch { /* انتهى */ } };
 process.on("exit", stop);
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.error(`\n✗ قُتل الفحص بـ${sig} قبل أن يكمل — لا يُعدّ ناجحًا`); process.exit(1); });
 
+// الغرس: عيب متعمّد في المشهد نفسه، لإثبات أن البوّابة تراه وتسمّيه.
+// stage-inflate يُسمِّن شريط الوشاح العلوي المرسوم (لا بياناته)، فتصير السماكة
+// المرسومة لا تطابق البيانات في شريط ثانٍ غير القشرة. المطلوب من البوّابة أن
+// تسمّي الشريط بعينه، لا أن تعدّ الأشرطة.
+const PLANT = process.env.STAGE_PLANT || "";
+const PLANT_CI = process.env.STAGE_PLANT_CI === "1";
+if (PLANT && PLANT !== "stage-inflate") { console.error(`✗ غرس مجهول: ${PLANT}`); process.exit(1); }
+
 const failures = [];
 const checks = [];
 const fail = (m) => failures.push(m);
@@ -56,6 +64,22 @@ for (let i = 0; i < 100; i++) {
 }
 if (!ready) fatal("المسبار لم يظهر خلال 30 ثانية");
 await sleep(1200);
+
+if (PLANT === "stage-inflate") {
+  const applied = await evaluate(`(() => {
+    const first = document.querySelector('[data-band-id="upper-mantle"] circle');
+    if (!first) return 0;
+    const base = Number(first.getAttribute('r'));
+    const f = () => {
+      const c = document.querySelector('[data-band-id="upper-mantle"] circle');
+      if (c) c.setAttribute('r', String(base * 0.82));
+    };
+    f();
+    setInterval(f, 120);   // يُعاد بعد كل رسم من React، فلا يزول العيب في منتصف القياس
+    return 1;
+  })()`);
+  if (!applied) fatal("الغرس لم يجد شريط الوشاح العلوي ليكبّره");
+}
 
 // ── 1) المقطع: خمسة أشرطة، هندسة من الجدول، والقشرة وحدها مكبَّرة ──────────
 const TRUE_KM = { "inner-core": [0, 1220], "outer-core": [1220, 3480], "lower-mantle": [3480, 5711], "upper-mantle": [5711, 6336], crust: [6336, 6371] };
@@ -495,6 +519,21 @@ else {
   }
   const r1 = bar.rows[0];
   if (r1) ok(`الصفّ الأوّل ${r1.cols} خليّة و${r1.targets.length} هدفًا · أضيق هدف ${Math.min(...r1.targets.map((x) => x.w))}×${Math.min(...r1.targets.map((x) => x.h))}`);
+}
+
+// ── الغرس: هل رأت البوّابة العيب وسمّته؟ ───────────────────────────────────
+// لا يُقبل «أخفق شيء ما»: المطلوب إخفاق يسمّي الشريط الذي مُسّ، فبوّابة تُخفق
+// لسبب آخر لا تُثبت أنها ترى هذا العيب.
+if (PLANT) {
+  const named = failures.filter((f) => f.includes("upper-mantle") && f.includes("سماكة"));
+  if (!named.length) {
+    console.error(`✗ غرس «${PLANT}» لم يُشعل الإخفاق المطلوب: لا إخفاق يسمّي «upper-mantle» وسماكته المرسومة.`);
+    process.exitCode = 1;
+  } else if (PLANT_CI) {
+    console.log(`⚠ غرس «${PLANT}» اشتعل كما هو متوقّع (${failures.length} إخفاق، منها «${named[0]}»). هذا أحمر مقصود، لا انحدار على main.`);
+  } else {
+    console.log(`✓ الغرس «${PLANT}» كُشف: «${named[0]}»`);
+  }
 }
 
 // ── الخلاصة: كل ما فُحص، وكل ما أخفق ───────────────────────────────────────

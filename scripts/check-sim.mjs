@@ -179,13 +179,13 @@ if (!failures.length) pass(`البركان: ${veiRuns} موضعًا (سيليك�
 // ── 2) الزلزال: PGA مقابل النموذج ─────────────────────────────────────────
 if (ONLY !== "volcano") {
 await send("Page.navigate", { url: BASE + "#/quake" });
-const rq = await waitFor("شرائط الزلزال: مقياس ريختر (العزم) وعمق البؤرة (كم)", slidersReady(["مقياس ريختر (العزم)", "عمق البؤرة (كم)"]));
+const rq = await waitFor("شرائط الزلزال: مقياس العزم (Mw) وعمق البؤرة (كم)", slidersReady(["مقياس العزم (Mw)", "عمق البؤرة (كم)"]));
 if (!rq.ok) fail(`quake: الشرائط لم تُركَّب خلال ${rq.ms}ms — الشرط الذي انتهت مهلته: ${rq.what}`);
 else if (READY_PLANT) fail(`quake: الإثبات السالب — تأخيرُ تركيب الشرائط لم يُفشل الجهوزية`);
 else pass(`quake: الشرائط جاهزة بعد ${rq.ms}ms`);
 const depth = 15;
 for (const mw of [5.2, 7.2, 9.5]) {
-  const a = await setRange("مقياس ريختر (العزم)", mw);
+  const a = await setRange("مقياس العزم (Mw)", mw);
   const b = await setRange("عمق البؤرة (كم)", depth);
   if (a !== "ok" || b !== "ok") { fail(`quake: شريط مفقود (${a}/${b}) عند ${mw}`); continue; }
   await sleep(140);
@@ -202,10 +202,10 @@ for (const mw of [5.2, 7.2, 9.5]) {
 // المرسومة تساوي السقف بالضبط، وعند الدرجة التي تحته أقلّ منه قطعًا.
 {
   const CEIL = process.env.SIM_CEILING_PLANT === "1" ? 3.0 : 2.5;
-  await setRange("مقياس ريختر (العزم)", 9.5);
+  await setRange("مقياس العزم (Mw)", 9.5);
   await sleep(140);
   const top = num(await readAfter("PGA المتوقع"));
-  await setRange("مقياس ريختر (العزم)", 9.4);
+  await setRange("مقياس العزم (Mw)", 9.4);
   await sleep(140);
   const next = num(await readAfter("PGA المتوقع"));
   if (Math.abs(top - CEIL) > 0.0006) fail(`quake: عند Mw 9.5 الـPGA المرسوم ${top.toFixed(3)} والسقف المتوقّع ${CEIL.toFixed(3)} — إمّا السقف تغيّر أو لم يعد يُطبَّق`);
@@ -233,7 +233,7 @@ for (const [threshold] of MMI.slice(0, 8)) {
   }
   if (above === undefined) { lines.push(`   الحدّ ${threshold} g: لا درجة فوقه داخل مدى المنزلق`); continue; }
   const read = async (mw) => {
-    await setRange("مقياس ريختر (العزم)", mw);
+    await setRange("مقياس العزم (Mw)", mw);
     await sleep(140);
     return { mw, pgaText: await readAfter("PGA المتوقع"), label: await readAfter("الشدة المتوقعة على السطح") };
   };

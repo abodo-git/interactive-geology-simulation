@@ -37,6 +37,46 @@ const ROUTES = [
 
 // مُرشِّح تطوير: PRINT_ONLY=plates يطبع بعض المسارات. سطر النجاح يذكر
 // المطبوع من الكلّ، فلا يقرأ تشغيلٌ مُرشَّح كتشغيلٍ كامل.
+// استثناءات التصادم: تصادمٌ مشروع على الورق (شارة فوق صورة، عنوان فوق علامة)
+// لا يجوز أن يُسكِت الفحص. كل استثناء يحمل سببًا مكتوبًا، والفحص يرفض أن يبدأ
+// باستثناء بلا سبب — إضافة سطر تكلف جملة، وهذا هو الغرض.
+// الشكل: { a: نصّ أو محدّد الصندوق الأول، b: الثاني، why: لماذا يجوز }
+const OVERLAP_ALLOW = [
+  // (فارغة الآن: قِيس على المسارات السبعة عند 794px فلا تراكب مشروع واحد.)
+];
+
+// استثناء بلا سبب مكتوب يُرفض قبل أي قياس: القائمة التي تُوسَّع بلا كلفة تُوسَّع
+// حتى لا تعني شيئًا.
+{
+  const bad = OVERLAP_ALLOW.filter((e) => !e.a || !e.b || !e.why || e.why.trim().split(/\s+/).length < 5);
+  if (bad.length) { console.error("✗ استثناء تصادم ناقص: كل استثناء يحتاج طرفيه وجملة تشرح لماذا يجوز"); process.exit(1); }
+}
+
+// 2) القياس نفسه: 794px لأن هذا ما يُطبع. عند 1440 يستجيب `lg:` و`xl:` فيُقاس
+// تخطيط لا يُطبع أبدًا — أكثر عيوب الطباعة في هذه الجلسة جاءت من هذا الغلط.
+const LAYOUT_SCAN = `(() => {
+  const own = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ").replace(/\\s+/g, " ").trim();
+  const sel = (el) => { const p = []; let e = el; while (e && e.nodeType === 1 && p.length < 3) { let s = e.tagName.toLowerCase(); const c = typeof e.className === "string" ? e.className.trim() : ""; if (c) s += "." + c.split(/\\s+/).slice(0, 2).join("."); p.unshift(s); e = e.parentElement; } return p.join(">"); };
+  const vis = (el) => { const s = getComputedStyle(el); if (s.display === "none" || s.visibility === "hidden") return false; const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4; };
+  const boxes = [...document.querySelectorAll("body *")].filter((el) => vis(el) && !el.classList.contains("sr-only") && !el.closest(".sr-only") && !el.closest(".no-print") && own(el)).map((el) => ({ el, t: own(el).slice(0, 44), s: sel(el), r: el.getBoundingClientRect() }));
+  const hit = (a, b) => a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2;
+  const overlaps = [], clipped = []; const W = document.documentElement.clientWidth;
+  for (let i = 0; i < boxes.length; i++) {
+    const A = boxes[i];
+    for (let j = i + 1; j < boxes.length; j++) {
+      const B = boxes[j];
+      if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
+      if (!hit(A.r, B.r)) continue;
+      const ow = Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left);
+      const oh = Math.min(A.r.bottom, B.r.bottom) - Math.max(A.r.top, B.r.top);
+      const small = Math.min(A.r.width * A.r.height, B.r.width * B.r.height);
+      if (small > 0 && (ow * oh) / small > 0.25) overlaps.push({ t1: A.t, s1: A.s, t2: B.t, s2: B.s, pct: Math.round((ow * oh) / small * 100) });
+    }
+    if (A.r.right > W + 1 || A.r.left < -1) clipped.push({ t: A.t, s: A.s, left: Math.round(A.r.left), right: Math.round(A.r.right), W });
+  }
+  return JSON.stringify({ W, n: boxes.length, overlaps: overlaps.slice(0, 20), clipped: clipped.slice(0, 12) });
+})()`;
+
 const ONLY = (process.env.PRINT_ONLY || "").split(",").map((x) => x.trim()).filter(Boolean);
 const MINE = ONLY.length ? ROUTES.filter((r) => ONLY.includes(r.route)) : ROUTES;
 
@@ -69,6 +109,7 @@ const PLANT_CI = process.env.PRINT_PLANT_CI === "1";
 const PLANT_HTML = {
   "1": "<style>@media print{.lab-stage{display:none!important}}</style>",
   uniform: "<script>(function(){var o=HTMLCanvasElement.prototype.toDataURL;HTMLCanvasElement.prototype.toDataURL=function(){var c=document.createElement('canvas');c.width=this.width||8;c.height=this.height||8;var g=c.getContext('2d');g.fillStyle='#0a0a0a';g.fillRect(0,0,c.width,c.height);return o.call(c);};})();</script>",
+  overlap: "<style>@media print{.lab-stage > .print-flow{position:absolute!important;bottom:0!important;left:0!important;width:292px!important}}</style>",
   frozen: "<script>(function(){var o=HTMLCanvasElement.prototype.toDataURL,first=null;HTMLCanvasElement.prototype.toDataURL=function(){if(!first)first=o.call(this);return first;};})();</script>",
 };
 const INDEX = join(DIST, "index.html");
@@ -173,6 +214,7 @@ try {
     const f = readdirSync(d).filter((n) => n.endsWith(".png"));
     return f.length ? decodePng(readFileSync(join(d, f[0]))) : null;
   };
+  const layout = {};
   const captureShots = async () => {
     const cport = 9700 + Math.floor(Math.random() * 200);
     const cproc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${cport}`,
@@ -197,6 +239,17 @@ try {
         if (!r.result?.data) throw new Error("لم يُرجع المتصفح PDF");
         writeFileSync(file, Buffer.from(r.result.data, "base64"));
       };
+      // مسح التخطيط أولًا: وسائط الطباعة عند عرض الورقة (794px).
+      await send("Emulation.setEmulatedMedia", { media: "print" });
+      await send("Emulation.setDeviceMetricsOverride", { width: 794, height: 1123, deviceScaleFactor: 1, mobile: false });
+      for (const r of MINE) {
+        await send("Page.navigate", { url: `${ORIGIN}/#/${r.route}` }); await wait(2600);
+        const d = JSON.parse(await (async () => (await send("Runtime.evaluate", { expression: LAYOUT_SCAN, returnByValue: true })).result?.result?.value)());
+        layout[r.route] = d;
+      }
+      await send("Emulation.setEmulatedMedia", { media: "" });
+      await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+      await send("Page.navigate", { url: `${ORIGIN}/#/plates` }); await wait(3000);
       await shot(join(tmpdir(), "print-capture-a.pdf"));
       const clicked = (await send("Runtime.evaluate", {
         expression: `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes('الأسماء')); if (!b) return false; b.click(); return true; })()`,
@@ -228,6 +281,19 @@ try {
   } catch (e) {
     capFails.push(`تعذّر فحص لقطة الصفائح: ${e.message}`);
   }
+
+  // التصادم والتجاوز على الورق. الرسالة تُسمّي الصندوقين لا تعدّهما: «تراكب في
+  // 3 مسارات» لا يقول أيّ نصّ على أيّ نصّ، ومن يصلحه يبدأ من الصفر.
+  const allowed = (o) => OVERLAP_ALLOW.some((e) => (e.a && (o.t1.includes(e.a) || o.s1.includes(e.a)) && e.b && (o.t2.includes(e.b) || o.s2.includes(e.b))) || (e.a && (o.t2.includes(e.a) || o.s2.includes(e.a)) && e.b && (o.t1.includes(e.b) || o.s1.includes(e.b))));
+  let layoutBoxes = 0;
+  for (const [route, d] of Object.entries(layout)) {
+    layoutBoxes += d.n;
+    for (const o of d.overlaps) {
+      if (allowed(o)) continue;
+      capFails.push(`${route}: «${o.t1}» (${o.s1}) يتراكب مع «${o.t2}» (${o.s2}) — ${o.pct}% من الأصغر`);
+    }
+    for (const c of d.clipped) capFails.push(`${route}: «${c.t}» (${c.s}) يخرج عن عرض الورقة ${c.left}..${c.right} من ${c.W}`);
+  }
   for (const f of capFails) console.error("✗ " + f);
   if (capFails.length) failed++;
 
@@ -245,16 +311,18 @@ try {
     // لا يثبت أن البوّابة ترى العيب الذي غُرس.
     const capBland = capFails.some((f) => f.includes("باهتة") || f.includes("مستوى سطوع"));
     const capFrozen = capFails.some((f) => f.includes("لا تتبع الحالة"));
-    const proven = PLANT === "1" ? plantHits.length > 0 : PLANT === "uniform" ? capBland : capFrozen;
+    const named = capFails.filter((f) => f.includes("يتراكب مع «"));
+    const proven = PLANT === "1" ? plantHits.length > 0 : PLANT === "uniform" ? capBland : PLANT === "overlap" ? named.length > 0 : capFrozen;
     if (!proven) { console.error(`✗ الغرس «${PLANT}» لم يُكشف`); process.exitCode = 1; }
     else if (PLANT === "1") console.log(`✓ الغرس كُشف: ${plantHits.length} من ${ROUTES.length} (${plantHits.join("، ")}) سقطت بنصّ قصير بعد إخفاء .lab-stage؛ وما عداها لم يُسقطه هذا الغرس`);
     else if (PLANT === "uniform") console.log("✓ الغرس كُشف: لقطة بلون واحد أسقطت قياس التباين — وجود <img> أو سلسلة base64 لا يكفي، والباقي مرّ");
+    else if (PLANT === "overlap") console.log(`✓ الغرس كُشف: ${named.length} تصادمًا سُمّي فيه الصندوقان — مثال: ${named[0]}`);
     else console.log("✓ الغرس كُشف: تجميد أول لقطة أسقط فرق تغيير الحالة — اللقطة لا تتبع الحالة المعروضة، والباقي مرّ");
     restore();
     process.exit(process.exitCode || 0);
   }
   if (failed) { console.error(`✗ إخفاق في الطباعة: ${textFailed} من ${ROUTES.length} معامل بنصّ ناقص، و${capFails.length} إخفاق لقطة`); process.exitCode = 1; }
-  else console.log(`✓ الطباعة سليمة: ${MINE.length} من ${ROUTES.length} معامل بجسم حقيقي · ${capNotes.join("")} · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة لا يُسقط إلا ${PRINT_PLANT_REACH.join("، ")} — البقية تطبع جسمها خارج .lab-stage، فلم يُشهَد أن هذه البوّابة تُسقطها على عيب حقيقي`);
+  else console.log(`✓ الطباعة سليمة: ${MINE.length} من ${ROUTES.length} معامل بجسم حقيقي · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يعيد صندوقًا إلى absolute — عائلة عيب الزلازل؛ تصادم من سبب آخر لم يُشهَد أحمر · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة لا يُسقط إلا ${PRINT_PLANT_REACH.join("، ")} — البقية تطبع جسمها خارج .lab-stage، فلم يُشهَد أن هذه البوّابة تُسقطها على عيب حقيقي`);
 } finally {
   preview.kill("SIGTERM");
 }

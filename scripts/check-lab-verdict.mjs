@@ -122,7 +122,7 @@ for (const c of CASES) {
         const v = document.querySelector('[data-testid="lab-verdict"]');
         if (!v || v.dataset.planted === '1') return;
         v.dataset.planted = '1';
-        v.textContent = v.textContent.replace(/[0-9٠-٩]+/g, '');
+        v.textContent = v.textContent.replace(/[0-9\u0660-\u0669]+/g, '');
       };
       new MutationObserver(fix).observe(document.body, { childList: true, characterData: true, subtree: true });
       fix();

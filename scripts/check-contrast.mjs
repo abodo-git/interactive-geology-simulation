@@ -81,9 +81,13 @@ console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"} INPUTS ${INPUTS_PRINT} BUIL
 // وطابق ناتجه حرفيًا أثر CI (50 ملفًا، 50 تطابقًا)، والخطّ الجديد 7c22664df7f36e1c.
 // الأرقام أدناه أُعيد قياسها على هذا البناء. الأرضيات وطرائق القياس لم تُمَسّ.
 // القاعدة التي أنتجت هذا: الخطّ يُسجَّل من بناءٍ بعد آخر تعديل على المصدر، في الإيداع نفسه.
-const BASELINE_PRINT = "df6a0b1fde729f73";
-const BASELINE_INPUTS = "7c1e92d6a568a46d";
-const BASELINE_BUILT = "2026-12-08T15:24:26.994Z";
+// 2026-12-08 (ب): أُعيد القياس بعد قراءة بطاقة الجولة: صار للمسار حالة home@tour
+// تُقاس داخل [role="dialog"] وحدها، وكشف القياس أوّل مرّة أنّ عدّاد المحطة 10px
+// (تحت الحدّ المطلق 11) فرُفع إلى 11. الأرضيات وطرائق القياس لم تُمَسّ؛ الخطّ
+// تغيّر لأنّ المصدر تغيّر، وهو ما يُسجَّل في الإيداع نفسه.
+const BASELINE_PRINT = "b58e1ce6c6de5bdd";
+const BASELINE_INPUTS = "876237221adb9ed4";
+const BASELINE_BUILT = "2026-12-08T15:33:42.878Z";
 // الحارس الميكانيكي: هل تغيّر المصدر منذ أن قيس الخطّ؟ المقارنة ببصمة المصدر لا
 // بزمن الإيداع، لأنّ البناء يسبق الإيداع دائمًا في المسار السليم، فمقارنة زمن البناء
 // بزمن الإيداع كانت سترفض كلّ تسجيل صحيح. بصمة المصدر ترفض الحالة التي وقعت فعلًا:
@@ -101,7 +105,7 @@ if (BUILD_PRINT !== BASELINE_PRINT) {
 }
 const DSF = 2;
 
-const ALL = ["home", "home@search", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
+const ALL = ["home", "home@search", "home@tour", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
 // الحالات داخل الصفحة تُفتح بالنقر لا بالمسار. صفحة الاختبار أكثر صفحة نصًّا
 // وأقلّها هامشًا، وحالتاها قيسَتا مرة بسكربت عابر ثم رُفع حبر الشريط ولم يُعَد
 // قياسهما — فدخلتا البوّابة كي لا تعودا خارجها.
@@ -109,6 +113,25 @@ const STATES = {
   answered: async () => {
     const r = await evaluate(`(() => { const b = document.querySelector('button.text-right[aria-label]'); if (!b) return 'no-option'; b.click(); return 'clicked'; })()`);
     return r === "clicked" ? null : "لم يُوجد زر إجابة في صفحة الاختبار";
+  },
+  // بطاقة الجولة: أوّل ما يلقاه الزائر بعد الرئيسية، وكانت تُرسم ولا تُقاس.
+  // تُقاس داخل [role="dialog"] وحدها كالنافذة، لأنّها تغطّي نصًّا تحتها فكان
+  // كلّ نصّ تحتها سيُعدّ «مغطّى». المفتاح في STATE_ROOT أدناه.
+  tour: async () => {
+    const r = await evaluate(`(() => {
+      const b = [...document.querySelectorAll('button')].filter((x) => x.getBoundingClientRect().width > 0 && (x.textContent || '').includes('جولة سريعة'))[0];
+      if (!b) return 'no-button';
+      b.click();
+      return 'clicked';
+    })()`);
+    if (r !== "clicked") return "لم يُوجد زر «جولة سريعة في المنصة» في الرئيسية";
+    await sleep(700);
+    const open = await evaluate(`!!document.querySelector('[role="dialog"]')`);
+    if (!open) return "بطاقة الجولة لم تُفتح بالنقرة";
+    if (process.env.CONTRAST_TOUR_PLANT === "1") {
+      await evaluate(`(() => { const d = document.querySelector('[role="dialog"]'); const n = document.createElement('div'); n.textContent = 'حجم داخل الجولة'; n.style.cssText = 'font-size:9px;line-height:16px;color:#fff;background:#000;padding:2px 6px'; d.append(n); return 1; })()`);
+    }
+    return null;
   },
   // نافذة البحث: تُفتح بنقرة حقيقية على الزر الظاهر، وتُقاس وحدها. الستارة
   // الشفافة تحتها تجعل صفحة كاملة «مغطّاة» لو قيست معها، فيُقصّ الجمع على
@@ -265,6 +288,8 @@ const CLIP_SEED = "20261206";
 const CLIP_BASELINE = {
   __seed: "20261206",
   "home@360x780": 4, "home@search@360x780": 3,
+  // 2026-12-08 (ب): بطاقة الجولة دخلت البوّابة. المقيس داخل البطاقة: صفر مقصوص.
+  "home@tour@360x780": 0,
   "layers@360x780": 4, "volcano@360x780": 3, "quake@360x780": 4, "plates@360x780": 0,
   "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18,
   // 2026-12-07: quiz@review 5 ← 6. صفحة النتيجة صار فيها مدخل «ملخص المحاولات»
@@ -373,7 +398,7 @@ if (process.env.CONTRAST_NEGATIVE === "1") {
   });
 }
 
-const STATE_ROOT = { search: '[role="dialog"]' };
+const STATE_ROOT = { search: '[role="dialog"]', tour: '[role="dialog"]' };
 const collectFor = (rootSel) => `(() => {
   const ROOT = ${rootSel ? `document.querySelector(${JSON.stringify(rootSel)})` : "document.body"};
   if (!ROOT) return JSON.stringify({ items: [], skip: { clipped: 0, railClipped: 0, railTexts: [], covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [] }, rootMissing: true });

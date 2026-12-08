@@ -8,10 +8,10 @@ interface Step { page: PageId; title: string; text: string }
 
 const STEPS: Step[] = [
   { page: "home", title: "مرحباً في جيولاب", text: "محاكي علوم الأرض: كل وحدة هنا نموذج حقيقي تتحكم فيه بنفسك — لا فيديو ولا صور ثابتة. الجولة تأخذك في ست محطات، دقيقة واحدة." },
-  { page: "layers", title: SECTION.layers, text: "كرة مقطّعة تكشف القشرة والوشاح والنواة. اسحب مؤشر التفكيك لترى الطبقات تنفصل، وراقب الحرارة والكثافة عند كل عمق." },
+  { page: "layers", title: SECTION.layers, text: "كرة مقطّعة تكشف القشرة والوشاح والنواة. اسحب مؤشر التفكيك لترى الطبقات تنفصل، وراقب الحرارة والضغط عند كل عمق." },
   { page: "quake", title: SECTION.quakeSim, text: "اختر نوع الفالق وقوة الزلزال ثم أطلقها: المباني تتشقق وتسقط بحسب القوة، والسيزموجراف يرسم الموجات لحظياً." },
   { page: "volcano", title: "مختبر البراكين", text: "نسبة السيليكا وضغط الغاز يحددان كل شيء: حمم سائلة تتدفق بهدوء، أو انفجار يقذف الرماد والقنابل البركانية." },
-  { page: "waves", title: "مختبر الموجات", text: "ثلاث محطات رصد تعطيك فارق الزمن بين موجتي P وS. ارسم الدوائر بنفسك حتى تتقاطع — هكذا تحدد الشبكات موقع البؤرة." },
+  { page: "waves", title: "مختبر الموجات", text: "ثلاث محطات رصد تعطيك فارق الزمن بين موجتي P وS. ارسم الدوائر بنفسك حتى تتقاطع — هكذا تحدد الشبكات موقع المركز السطحي." },
   { page: "quiz", title: "اختبر نفسك", text: "أسئلة مع شرح فوري لكل إجابة. وأنت في أي صفحة، زر المستشار الجيولوجي في الأسفل يجيب عن أسئلتك." },
 ];
 
@@ -22,6 +22,14 @@ export default function Tour({ go, onClose }: { go: (p: PageId) => void; onClose
   useEffect(() => {
     go(step.page);
   }, [i, step.page, go]);
+
+  // Escape يُنهي الجولة: البطاقة تغطي الصفحة، ومن فتحها بلوحة المفاتيح يجب أن
+  // يخرج منها بالمفتاح نفسه الذي يخرجه من كل شيء آخر. كان الإغلاق بالزرّ وحده.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); onClose(); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   const next = () => {
     if (i === STEPS.length - 1) { blip(880); onClose(); return; }
@@ -39,7 +47,7 @@ export default function Tour({ go, onClose }: { go: (p: PageId) => void; onClose
               <Compass className="size-4 text-sky-300" />
             </span>
             <div>
-              <p className="text-[10px] font-black text-sky-300">المحطة {i + 1} من {STEPS.length}</p>
+              <p className="text-[11px] font-black text-sky-300">المحطة {i + 1} من {STEPS.length}</p>
               <h3 className="font-display text-[15px] font-black text-white leading-tight">{step.title}</h3>
             </div>
           </div>
@@ -48,7 +56,7 @@ export default function Tour({ go, onClose }: { go: (p: PageId) => void; onClose
           </button>
         </div>
 
-        <p className="mt-2.5 text-[12.5px] leading-[1.95] text-slate-300">{step.text}</p>
+        <p className="mt-2.5 text-[13.5px] leading-[1.95] text-slate-300">{step.text}</p>
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <div className="flex gap-1">

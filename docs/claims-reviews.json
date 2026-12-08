@@ -1,866 +1,876 @@
 {
- "1,000 ‖ كارثة: زلزال تشيلي العظيم": {
-  "note": "الحد الأدنى للمدى المنشور",
-  "source": "https://en.wikipedia.org/wiki/1960_Valdivia_earthquake",
-  "status": "صحيح"
- },
- "1.1 سم ‖ صفيحة: صفيحة أمريكا الجنوبية": {
-  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
-  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
-  "status": "صحيح"
- },
- "1.1 سم ‖ صفيحة: صفيحة الكاريبي": {
-  "note": "10–11 ملم/سنة؛ كان «2 سم»",
-  "source": "https://en.wikipedia.org/wiki/Caribbean_Plate",
-  "status": "صحيح"
- },
- "1.4 سم ‖ صفيحة: الصفيحة الأوراسية": {
-  "note": "الأوراسية 7–14 ملم/سنة، وكانت «2 سم»",
-  "source": "https://en.wikipedia.org/wiki/Eurasian_Plate",
-  "status": "صحيح"
- },
- "1.5 سم ‖ مصطلح: الحدود المتباعدة": {
-  "note": "محسوبة من الجدول 1 في النموذج نفسه: السرعة النسبية بين العربية والنوبية على 15°–20° شمالاً في البحر الأحمر 1.3–1.7 سم/سنة، فـ«نحو 1.5» في وسطها.",
-  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
-  "status": "صحيح"
- },
- "1.96 مليار ‖ سؤال: ما أطول الدهور في تاريخ الأرض؟": {
-  "note": "2,500–538.8 = نحو 1.96 مليار، وهو أطول الدهور",
-  "source": "https://en.wikipedia.org/wiki/Proterozoic",
-  "status": "صحيح"
- },
- "10 أضعاف ‖ سؤال: زلزال بقوة 8 درجات يحرر طاقة تفوق زلزال": {
-  "note": "الجواب نحو 1000 ضعف (درجتان × 31.6)",
-  "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
-  "status": "مشتّت"
- },
- "10 أضعاف ‖ سؤال: زلزال بقوة 8 درجات يحرر طاقة تفوق زلزال ": {
-  "note": "الجواب نحو 1000 ضعف (درجتان × 31.6)",
-  "source": "حساب داخلي: 10^(1.5×ΔMw)",
-  "status": "مشتّت"
- },
- "10 سم ‖ صفيحة: صفيحة المحيط الهادئ": {
-  "note": "المنشور 56–102 ملم/سنة = 5.6–10.2 سم؛ فـ8–10 داخل المدى",
-  "source": "https://en.wikipedia.org/wiki/Pacific_Plate",
-  "status": "صحيح"
- },
- "10 كم ‖ مصطلح: البؤرة (الهيبوسنتر)": {
-  "note": "عمق 10 كم في ويكيبيديا",
-  "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
-  "status": "صحيح"
- },
- "10 كم³ ‖ كارثة: ثوران بيناتوبو": {
-  "note": "3.7–5.3 كم³ صهارة = 8.4–10.4 كم³ راسب",
-  "source": "https://pubs.usgs.gov/pinatubo/section1.html",
-  "status": "صحيح"
- },
- "10,994 متر ‖ مصطلح: الخندق المحيطي": {
-  "source": "https://www.ncei.noaa.gov/news/planet-postcard-mariana-trench",
-  "status": "صحيح"
- },
- "100 ألف ‖ كارثة: ثوران فيزوف": {
-  "note": "100,000 ضعف حرارة هيروشيما",
-  "source": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
-  "status": "صحيح"
- },
- "100 كم ‖ مصطلح: الغلاف الصخري": {
-  "note": "USGS: 80 كم على الأقل؛ والنطاق الشائع 70–100",
-  "source": "https://pubs.usgs.gov/gip/dynamic/inside.html",
-  "status": "صحيح"
- },
- "100 كم/س ‖ مصطلح: التدفق الحارق": {
-  "note": "أسرع من 100 كم/س",
-  "source": "https://education.nationalgeographic.org/resource/hazards-pyroclastic-flows/",
-  "status": "صحيح"
- },
- "100 مليون ‖ سؤال: أقدم صخور معروفة على الأرض (أكاستا في كن": {
-  "note": "الجواب 4.03 مليار (أكاستا)",
-  "source": "",
-  "status": "مشتّت"
- },
- "1000 ضعف ‖ سؤال: زلزال بقوة 8 درجات يحرر طاقة تفوق زلزال": {
-  "note": "درجتان = 31.6² ≈ 1000",
-  "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
-  "status": "صحيح"
- },
- "1000 ضعف ‖ سؤال: زلزال بقوة 8 درجات يحرر طاقة تفوق زلزال ": {
-  "note": "درجتان = 31.6² ≈ 1000",
-  "source": "حساب داخلي: 10^(1.5×ΔMw)",
-  "status": "صحيح"
- },
- "1000 كم ‖ كارثة: زلزال تشيلي العظيم": {
-  "note": "فالق نحو 1000 كم",
-  "source": "https://www.ngdc.noaa.gov/hazard/data/publications/1960_0522.pdf",
-  "status": "صحيح"
- },
- "104° ‖ مصطلح: المنطقة الظلية الزلزالية": {
-  "note": "USGS: من 104 إلى 140 درجة",
-  "source": "https://www.usgs.gov/media/videos/shadow-zone",
-  "status": "صحيح"
- },
- "105,000 ‖ كارثة: زلزال كانتو الكبير": {
-  "note": "أكثر من 105 آلاف",
-  "source": "https://en.wikipedia.org/wiki/1923_Great_Kant%C5%8D_earthquake",
-  "status": "صحيح"
- },
- "11 كم ‖ مصطلح: الخندق المحيطي": {
-  "note": "10,994 م؛ صيغت «نحو 11 كم» لا «أعمق من 11»",
-  "source": "https://www.ncei.noaa.gov/news/planet-postcard-mariana-trench",
-  "status": "صحيح"
- },
- "12% ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
-  "note": "541 من 4600 = 11.8%",
-  "source": "",
-  "status": "صحيح"
- },
- "1220 كم ‖ طبقة: النواة الداخلية": {
-  "note": "نصف القطر المقبول 1,221 كم",
-  "source": "https://en.wikipedia.org/wiki/Earth%27s_inner_core",
-  "status": "صحيح"
- },
- "13 كم ‖ كارثة: زلزال هايتي": {
-  "note": "عمق 13 كم",
-  "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
-  "status": "صحيح"
- },
- "140° ‖ مصطلح: المنطقة الظلية الزلزالية": {
-  "source": "https://www.usgs.gov/media/videos/shadow-zone",
-  "status": "صحيح"
- },
- "15 ثانية ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
-  "note": "الجواب 25 ثانية",
-  "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
-  "status": "مشتّت"
- },
- "15 كم ‖ كارثة: زلزال بام": {
-  "note": "ويكيبيديا 15 كم؛ وكان «8 كم»",
-  "source": "https://en.wikipedia.org/wiki/2003_Bam_earthquake",
-  "status": "صحيح"
- },
- "150 كم³ ‖ كارثة: ثوران تامبورا": {
-  "note": "أكثر من 150 كم³ تفرا",
-  "source": "https://volcano.si.edu/volcano.cfm?vn=264040",
-  "status": "صحيح"
- },
- "1500 كم ‖ كارثة: زلزال سومطرة وتسونامي المحيط الهندي": {
-  "note": "كسر الفالق نحو 1,500 كم",
-  "source": "https://en.wikipedia.org/wiki/2004_Indian_Ocean_earthquake_and_tsunami",
-  "status": "صحيح"
- },
- "16,000 ‖ كارثة: ثوران فيزوف": {
-  "note": "نحو 16 ألف قتيل",
-  "source": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
-  "status": "صحيح"
- },
- "160 ألف ‖ كارثة: زلزالا تركيا وسوريا": {
-  "note": "أكثر من 160 ألف مبنى فيها 520 ألف شقة",
-  "source": "https://www.reuters.com/world/middle-east/turkey-issues-earthquake-rebuilding-rules-after-millions-left-homeless-2023-02-24/",
-  "status": "صحيح"
- },
- "17 ألف ‖ كارثة: زلزال تشيلي العظيم": {
-  "note": "عبر المحيط إلى اليابان والفلبين",
-  "source": "https://www.ngdc.noaa.gov/hazard/data/publications/1960_0522.pdf",
-  "status": "صحيح"
- },
- "17 سم ‖ كارثة: زلزال توهوكو": {
-  "note": "كان 10 سم فصُحّح: ناسا/JPL تقول 17 سم",
-  "source": "https://www.nationalgeographic.com/science/article/110316-japan-earthquake-shortened-days-earth-axis-spin-nasa-science",
-  "status": "صحيح"
- },
- "17 كم ‖ كارثة: زلزال بوج 2001": {
-  "note": "عمق 17 كم، وكان 16",
-  "source": "https://en.wikipedia.org/wiki/2001_Gujarat_earthquake",
-  "status": "صحيح"
- },
- "1707 ‖ مصطلح: البركان الخامد": {
-  "note": "آخر ثوران 1707–1708",
-  "source": "https://en.wikipedia.org/wiki/Mount_Fuji",
-  "status": "صحيح"
- },
- "1755 ‖ سؤال: أي زلزال أدى إلى كارثة محطة فوكوشيما الن": {
-  "note": "سنة لشبونة، وهي جواب سؤالها",
-  "source": "",
-  "status": "خيار"
- },
- "18 كم ‖ كارثة: زلزالا تركيا وسوريا": {
-  "note": "ويكيبيديا 10 كم وUSGS 17.9؛ فنُشر المدى",
-  "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
-  "status": "صحيح"
- },
- "1815 ‖ مصطلح: مؤشر الانفجار البركاني VEI": {
-  "note": "تامبورا أبريل 1815",
-  "source": "https://volcano.si.edu/volcano.cfm?vn=264040",
-  "status": "صحيح"
- },
- "1816 ‖ كارثة: ثوران تامبورا": {
-  "note": "السنة بلا صيف",
-  "source": "https://en.wikipedia.org/wiki/1815_eruption_of_Mount_Tambora",
-  "status": "صحيح"
- },
- "1883 ‖ سؤال: أي كارثة يُنسب إليها عادةً نشأة علم الزل": {
-  "note": "سنة كراكاتوا، وهي خيار في سؤال نشأة علم الزلازل (الجواب لشبونة)",
-  "source": "",
-  "status": "خيار"
- },
- "19,759 ‖ كارثة: زلزال توهوكو": {
-  "note": "الوفيات الرسمية 19,759",
-  "source": "https://en.wikipedia.org/wiki/2011_T%C5%8Dhoku_earthquake_and_tsunami",
-  "status": "صحيح"
- },
- "1902 ‖ مصطلح: التدفق الحارق": {
-  "source": "https://en.wikipedia.org/wiki/1902_eruption_of_Mount_Pel%C3%A9e",
-  "status": "صحيح"
- },
- "1906 ‖ مصطلح: الانزلاق المرن": {
-  "note": "زلزال 1906 الذي درسه ريد",
-  "source": "https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake",
-  "status": "صحيح"
- },
- "1909 ‖ مصطلح: موهو (فاصل موهوروفيسيتش)": {
-  "note": "حُدّد 1909",
-  "source": "https://en.wikipedia.org/wiki/Mohorovi%C4%8Di%C4%87_discontinuity",
-  "status": "صحيح"
- },
- "1910 ‖ مصطلح: الانزلاق المرن": {
-  "note": "ورقة ريد 1910 بعد زلزال 1906",
-  "source": "https://en.wikipedia.org/wiki/Elastic-rebound_theory",
-  "status": "صحيح"
- },
- "1912 ‖ مصطلح: الانجراف القاري": {
-  "note": "فيغنر 1912، والكتاب 1915",
-  "source": "https://en.wikipedia.org/wiki/Continental_drift",
-  "status": "صحيح"
- },
- "1960 ‖ سؤال: أي زلزال يُعد الأقوى في التاريخ المسجل؟": {
-  "note": "تشيلي 1960 أقوى زلزال مسجل",
-  "source": "",
-  "status": "صحيح"
- },
- "1964 ‖ كارثة: زلزال ألاسكا العظيم": {
-  "note": "27 مارس 1964",
-  "source": "https://www.usgs.gov/centers/alaska-science-center/science/1964-great-alaska-earthquake-and-tsunami",
-  "status": "صحيح"
- },
- "1976 ‖ سؤال: أي زلزال أدى إلى كارثة محطة فوكوشيما الن": {
-  "note": "سنة تانغشان",
-  "source": "",
-  "status": "خيار"
- },
- "1981 ‖ كارثة: زلزال كوبي": {
-  "note": "الحكومة اليابانية: الضرر أكبر بكثير في مباني ما قبل تعديل معيار 1981",
-  "source": "https://www.bousai.go.jp/kyoiku/kyokun/hanshin_awaji/data/detail/1-1-3.html",
-  "status": "صحيح"
- },
- "1985 ‖ مصطلح: اللهار": {
-  "note": "ثوران 13 نوفمبر 1985",
-  "source": "https://en.wikipedia.org/wiki/Nevado_del_Ruiz",
-  "status": "صحيح"
- },
- "1995 ‖ مصطلح: القبة البركانية": {
-  "note": "البركان بدأ الثوران 18 يوليو 1995",
-  "source": "https://www.mvo.ms/a-condensed-summary-of-the-soufriere-hills-eruption-for-students/",
-  "status": "صحيح"
- },
- "1997 ‖ مصطلح: القبة البركانية": {
-  "note": "انهيار 25 يونيو 1997 قتل 19",
-  "source": "https://www.mvo.ms/a-condensed-summary-of-the-soufriere-hills-eruption-for-students/",
-  "status": "صحيح"
- },
- "2 سم ‖ مصطلح: القياس الجيوديسي بالأقمار": {
-  "note": "الصفيحة العربية 15–20 ملم/سنة؛ «نحو 2 سم» في أعلى المدى",
-  "source": "https://en.wikipedia.org/wiki/Arabian_Plate",
-  "status": "صحيح"
- },
- "2 ملم ‖ مصطلح: الرماد البركاني": {
-  "note": "الجسيمات أصغر من 2 ملم",
-  "source": "https://en.wikipedia.org/wiki/Volcanic_ash",
-  "status": "صحيح"
- },
- "2.3 سم ‖ صفيحة: الصفيحة الأوراسية": {
-  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
-  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
-  "status": "صحيح"
- },
- "2.3 مليار ‖ كارثة: زلزال ألاسكا العظيم": {
-  "note": "قيمة الخسائر بدولارات لاحقة",
-  "source": "https://en.wikipedia.org/wiki/1964_Alaska_earthquake",
-  "status": "صحيح"
- },
- "2.4 متر ‖ كارثة: زلزال توهوكو": {
-  "note": "هونشو 2.4 م",
-  "source": "https://www.nationalgeographic.com/science/article/110316-japan-earthquake-shortened-days-earth-axis-spin-nasa-science",
-  "status": "صحيح"
- },
- "2.4 مليار ‖ سؤال: في أي دهر بدأ الأكسجين يتراكم في الغلاف": {
-  "note": "2.45–2.2 مليار",
-  "source": "https://en.wikipedia.org/wiki/Great_Oxidation_Event",
-  "status": "صحيح"
- },
- "2.4 مليار ‖ سؤال: في أي دهر بدأ الأكسجين يتراكم في الغلاف ": {
-  "note": "USGS/Wikipedia: 2.45–2.2 مليار",
-  "source": "https://en.wikipedia.org/wiki/Great_Oxidation_Event",
-  "status": "صحيح"
- },
- "2.5 سم ‖ صفيحة: صفيحة أمريكا الشمالية": {
-  "note": "15–25 ملم/سنة",
-  "source": "https://en.wikipedia.org/wiki/North_American_Plate",
-  "status": "صحيح"
- },
- "2.6 مليون ‖ سؤال: أي هذه الوحدات أحدث زمنياً؟": {
-  "note": "قاعدة البليستوسين 2.58 Ma",
-  "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
-  "status": "صحيح"
- },
- "20 ثانية ‖ كارثة: زلزال كوبي": {
-  "note": "مدة الاهتزاز نحو 20 ثانية",
-  "source": "https://en.wikipedia.org/wiki/Great_Hanshin_earthquake",
-  "status": "صحيح"
- },
- "20,000 ‖ كارثة: زلزال بوج 2001": {
-  "note": "التقديرات 13,800–20,000",
-  "source": "https://en.wikipedia.org/wiki/2001_Gujarat_earthquake",
-  "status": "صحيح"
- },
- "200 ألف ‖ كارثة: ثوران بيناتوبو": {
-  "note": "USGS: نحو 200 ألفًا أُخلوا من السهول",
-  "source": "https://pubs.usgs.gov/fs/1997/fs113-97/",
-  "status": "صحيح"
- },
- "2001 ‖ كارثة: زلزال بوج 2001": {
-  "note": "26 يناير 2001",
-  "source": "https://en.wikipedia.org/wiki/2001_Gujarat_earthquake",
-  "status": "صحيح"
- },
- "2004 ‖ مصطلح: التسونامي": {
-  "note": "14 دولة",
-  "source": "https://en.wikipedia.org/wiki/2004_Indian_Ocean_earthquake_and_tsunami",
-  "status": "صحيح"
- },
- "2010 ‖ مصطلح: الموجات السطحية": {
-  "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
-  "status": "صحيح"
- },
- "2011 ‖ مصطلح: الزلزال": {
-  "source": "https://www.nationalgeographic.com/science/article/110316-japan-earthquake-shortened-days-earth-axis-spin-nasa-science",
-  "status": "صحيح"
- },
- "2013 ‖ كارثة: زلزال ألاسكا العظيم": {
-  "note": "سنة الدولار المرجعي للخسائر",
-  "source": "https://en.wikipedia.org/wiki/1964_Alaska_earthquake",
-  "status": "صحيح"
- },
- "2023 ‖ مصطلح: البؤرة (الهيبوسنتر)": {
-  "note": "صُحّح في المصطلح أيضًا: 10 كم في ويكيبيديا و18 في غيرها",
-  "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
-  "status": "صحيح"
- },
- "210 ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
-  "note": "مسافة السؤال نفسها",
-  "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
-  "status": "صحيح"
- },
- "2230 كم ‖ طبقة: الوشاح السفلي": {
-  "note": "660–2,890 كم = 2,230 كم",
-  "source": "https://en.wikipedia.org/wiki/Lower_mantle",
-  "status": "صحيح"
- },
- "2260 كم ‖ طبقة: النواة الخارجية": {
-  "note": "سماكة 2,260 كم",
-  "source": "https://en.wikipedia.org/wiki/Earth%27s_outer_core",
-  "status": "صحيح"
- },
- "227,000 ‖ كارثة: زلزال سومطرة وتسونامي المحيط الهندي": {
-  "note": "227,898 في 14 دولة",
-  "source": "https://en.wikipedia.org/wiki/2004_Indian_Ocean_earthquake_and_tsunami",
-  "status": "صحيح"
- },
- "23 ثانية ‖ كارثة: زلزال تانغشان": {
-  "note": "«lasted for 23 seconds and leveled 90 percent»",
-  "source": "https://www.iccsafe.org/building-safety-journal/bsj-dives/the-great-tangshan-earthquake-one-of-the-worst-earthquakes-in-modern-history-destroys-chinese-city/",
-  "status": "صحيح"
- },
- "23,000 ‖ كارثة: ثوران نيفادو ديل رويز": {
-  "note": "نحو 23 ألفًا في أرميرو",
-  "source": "https://en.wikipedia.org/wiki/Armero_tragedy",
-  "status": "صحيح"
- },
- "24 كم ‖ كارثة: ثوران سانت هيلينز": {
-  "note": "عمود 24 كم",
-  "source": "https://www.usgs.gov/volcanoes/mount-st.-helens",
-  "status": "صحيح"
- },
- "242,000 ‖ كارثة: زلزال تانغشان": {
-  "note": "الرسمي 242,469",
-  "source": "https://en.wikipedia.org/wiki/1976_Tangshan_earthquake",
-  "status": "صحيح"
- },
- "25 ثانية ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
-  "note": "60−35=25",
-  "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
-  "status": "صحيح"
- },
- "250 ‖ سؤال: قبل كم مليون سنة انقرضت الديناصورات غير": {
-  "note": "الجواب 66 مليون سنة",
-  "source": "",
-  "status": "مشتّت"
- },
- "250 ‖ سؤال: قبل كم مليون سنة انقرضت الديناصورات غير ": {
-  "note": "الجواب 66 مليون سنة",
-  "source": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_boundary",
-  "status": "مشتّت"
- },
- "26,000 ‖ كارثة: زلزال بام": {
-  "note": "26,271",
-  "source": "https://en.wikipedia.org/wiki/2003_Bam_earthquake",
-  "status": "صحيح"
- },
- "2850م ‖ كارثة: ثوران تامبورا": {
-  "source": "https://en.wikipedia.org/wiki/Mount_Tambora",
-  "status": "صحيح"
- },
- "29,000 ‖ كارثة: ثوران مونت بيليه": {
-  "note": "نحو 29 ألفًا، وأفتك ثوران في القرن العشرين",
-  "source": "https://en.wikipedia.org/wiki/1902_eruption_of_Mount_Pel%C3%A9e",
-  "status": "صحيح"
- },
- "2900 كم ‖ سؤال: أي هذه الطبقات هي الأكثر سماكة؟": {
-  "note": "الوشاح نحو 2900 كم",
-  "source": "https://pubs.usgs.gov/gip/dynamic/inside.html",
-  "status": "صحيح"
- },
- "3 ثوانٍ ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
-  "note": "الجواب 25 ثانية",
-  "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
-  "status": "مشتّت"
- },
- "3 سم ‖ صفيحة: صفيحة أمريكا الجنوبية": {
-  "note": "27–34 ملم/سنة",
-  "source": "https://en.wikipedia.org/wiki/South_American_Plate",
-  "status": "صحيح"
- },
- "3,000 ‖ كارثة: زلزال سان فرانسيسكو": {
-  "note": "الوفيات نحو 3,000",
-  "source": "https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake",
-  "status": "صحيح"
- },
- "3.1 سم ‖ صفيحة: الصفيحة الأفريقية": {
-  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
-  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
-  "status": "صحيح"
- },
- "3.6 مليون ‖ سؤال: لماذا تبقى النواة الداخلية صلبة رغم حرار": {
-  "note": "الضغط في المركز نحو 3.6 مليون ضغط جوي",
-  "source": "https://en.wikipedia.org/wiki/Earth%27s_inner_core",
-  "status": "صحيح"
- },
- "30 كم ‖ مصطلح: الكالديرا": {
-  "note": "توبا 100 كم طولًا و30 كم عرضًا؛ كان «بعرض 100 كم»",
-  "source": "https://en.wikipedia.org/wiki/Lake_Toba",
-  "status": "صحيح"
- },
- "300 ‖ كارثة: ثوران إيافيالايوكل": {
-  "note": "أكثر من 300 مطار",
-  "source": "https://volcanoes.usgs.gov/volcanic_ash/ash_clouds_air_routes_eyjafjallajokull.html",
-  "status": "صحيح"
- },
- "311 مليون ‖ كارثة: زلزال ألاسكا العظيم": {
-  "note": "311 مليون دولار بدولارات 1964",
-  "source": "https://www.usgs.gov/centers/alaska-science-center/science/1964-great-alaska-earthquake-and-tsunami",
-  "status": "صحيح"
- },
- "316 ألف ‖ كارثة: زلزال هايتي": {
-  "note": "نُشر المدى 100–316 بدل رقم واحد",
-  "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
-  "status": "صحيح"
- },
- "33 كم ‖ كارثة: ثوران فيزوف": {
-  "note": "عمود 33 كم",
-  "source": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
-  "status": "صحيح"
- },
- "35 ثانية ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
-  "note": "210÷6=35",
-  "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
-  "status": "صحيح"
- },
- "35 كم ‖ مصطلح: موهو (فاصل موهوروفيسيتش)": {
-  "source": "https://en.wikipedia.org/wiki/Mohorovi%C4%8Di%C4%87_discontinuity",
-  "status": "صحيح"
- },
- "350 كم ‖ كارثة: زلزال مكسيكو سيتي": {
-  "note": "البؤرة قبالة الساحل على نحو 350 كم",
-  "source": "https://en.wikipedia.org/wiki/1985_Mexico_City_earthquake",
-  "status": "صحيح"
- },
- "36,000 ‖ كارثة: ثوران كراكاتوا": {
-  "note": "36,417",
-  "source": "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa",
-  "status": "صحيح"
- },
- "4 كم ‖ مصطلح: البركان الدرعي": {
-  "note": "4,170 م فوق سطح البحر",
-  "source": "https://en.wikipedia.org/wiki/Mauna_Loa",
-  "status": "صحيح"
- },
- "4,800 كم ‖ كارثة: ثوران كراكاتوا": {
-  "note": "سُمع في رودريغيز 4,800 كم",
-  "source": "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa",
-  "status": "صحيح"
- },
- "4.03 مليار ‖ سؤال: أقدم صخور معروفة على الأرض (أكاستا في كن": {
-  "note": "زركون 4.03 Ga",
-  "source": "https://en.wikipedia.org/wiki/Acasta_Gneiss_Complex",
-  "status": "صحيح"
- },
- "4.54 مليار ‖ سؤال: ما العمر التقريبي للأرض كما تقيسه النظائ": {
-  "note": "4.54 ± 0.05 مليار",
-  "source": "https://en.wikipedia.org/wiki/Earth",
-  "status": "صحيح"
- },
- "4.6 مليار ‖ مصطلح: المقياس الزمني الجيولوجي": {
-  "note": "التقويم يقسم 4.6 مليار سنة",
-  "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
-  "status": "صحيح"
- },
- "4.6 مليون ‖ سؤال: ما العمر التقريبي للأرض كما تقيسه النظائ": {
-  "note": "عمر الأرض 4.54–4.6 مليار",
-  "source": "",
-  "status": "مشتّت"
- },
- "4.8 سم ‖ صفيحة: الصفيحة العربية": {
-  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
-  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
-  "status": "صحيح"
- },
- "400 متر ‖ كارثة: ثوران سانت هيلينز": {
-  "note": "أُزيل نحو 400 م من القمة",
-  "source": "https://www.usgs.gov/volcanoes/mount-st.-helens",
-  "status": "صحيح"
- },
- "4300م ‖ كارثة: ثوران تامبورا": {
-  "source": "https://en.wikipedia.org/wiki/Mount_Tambora",
-  "status": "صحيح"
- },
- "452 ‖ مصطلح: حلقة النار": {
-  "note": "452 بركانًا",
-  "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
-  "status": "صحيح"
- },
- "46 مليار ‖ سؤال: ما العمر التقريبي للأرض كما تقيسه النظائ": {
-  "note": "عمر الأرض 4.54–4.6 مليار",
-  "source": "",
-  "status": "مشتّت"
- },
- "46 مليون ‖ سؤال: ما العمر التقريبي للأرض كما تقيسه النظائ": {
-  "note": "عمر الأرض 4.54–4.6 مليار",
-  "source": "",
-  "status": "مشتّت"
- },
- "4600 مليون ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
-  "note": "التقويم يستخدم 4.6 مليار",
-  "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
-  "status": "صحيح"
- },
- "480 كم ‖ كارثة: زلزال سان فرانسيسكو": {
-  "note": "USGS: طول الكسر 480 كم",
-  "source": "https://earthquake.usgs.gov/education/shakingsimulations/1906/features.php",
-  "status": "صحيح"
- },
- "5 ملم ‖ صفيحة: الصفيحة الأوراسية": {
-  "note": "الهيمالايا ترتفع نحو 5 ملم/سنة",
-  "source": "https://en.wikipedia.org/wiki/Himalayas",
-  "status": "صحيح"
- },
- "5.3 سم ‖ صفيحة: صفيحة الفلبين البحرية": {
-  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
-  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
-  "status": "صحيح"
- },
- "5.3 سم ‖ صفيحة: صفيحة نازكا": {
-  "note": "40–53 ملم/سنة؛ كان «7 سم»",
-  "source": "https://en.wikipedia.org/wiki/Nazca_Plate",
-  "status": "صحيح"
- },
- "50 ألف ‖ مصطلح: التأريخ بالكربون-14": {
-  "note": "حدّ قابل للقياس نحو 50 ألف سنة",
-  "source": "https://en.wikipedia.org/wiki/Radiocarbon_dating",
-  "status": "صحيح"
- },
- "50 مليون ‖ سؤال: أقدم صخور معروفة على الأرض (أكاستا في كن": {
-  "note": "الجواب 4.03 مليار (أكاستا)",
-  "source": "",
-  "status": "مشتّت"
- },
- "50% ‖ مصطلح: السيليكا SiO₂": {
-  "note": "سيليكا البازلت 45–52%، فـ50% داخل المدى؛ والريولايت نحو 70% لم يُتحقّق بعد",
-  "source": "https://en.wikipedia.org/wiki/Basalt",
-  "status": "صحيح"
- },
- "500 سنة ‖ كارثة: ثوران بيناتوبو": {
-  "note": "سكون نحو 500 سنة قبل 1991",
-  "source": "https://en.wikipedia.org/wiki/1991_eruption_of_Mount_Pinatubo",
-  "status": "صحيح"
- },
- "500 مليون ‖ سؤال: أقدم صخور معروفة على الأرض (أكاستا في كن": {
-  "note": "الجواب 4.03 مليار (أكاستا)",
-  "source": "",
-  "status": "مشتّت"
- },
- "500 ‖ سؤال: قبل كم مليون سنة انقرضت الديناصورات غير": {
-  "note": "الجواب 66 مليون سنة",
-  "source": "",
-  "status": "مشتّت"
- },
- "500 ‖ سؤال: قبل كم مليون سنة انقرضت الديناصورات غير ": {
-  "note": "الجواب 66 مليون سنة",
-  "source": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_boundary",
-  "status": "مشتّت"
- },
- "541 مليون ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
-  "note": "قاعدة الكمبري 541 Ma هي قيمة اللجنة الدولية حتى تعديل 2022 (538.8)؛ والنسبة المرسومة 12% لا تتغيّر. يُعاد النظر عند تحديث التقويم الزمني في التطبيق أو عندما يعتمد الكتاب المدرسي قيمة 2022.",
-  "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
-  "status": "صحيح"
- },
- "56% ‖ طبقة: الوشاح السفلي": {
-  "note": "كان «49% من الكتلة» بلا مصدر؛ صار «56% من الحجم» وهو المقيس المنشور",
-  "source": "https://en.wikipedia.org/wiki/Lower_mantle",
-  "status": "صحيح"
- },
- "59,000 ‖ كارثة: زلزالا تركيا وسوريا": {
-  "note": "59,488–62,013",
-  "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
-  "status": "صحيح"
- },
- "6 سم ‖ صفيحة: صفيحة الفلبين البحرية": {
-  "note": "48–84 ملم/سنة",
-  "source": "https://en.wikipedia.org/wiki/Philippine_Sea_Plate",
-  "status": "صحيح"
- },
- "6 كم/ث ‖ مصطلح: الموجات الأولية P": {
-  "note": "نحو 6 كم/ث في القشرة",
-  "source": "https://en.wikipedia.org/wiki/P_wave",
-  "status": "صحيح"
- },
- "6,000 ‖ كارثة: زلزال تشيلي العظيم": {
-  "note": "المصادر تعطي 1,000–6,000؛ نُشر المدى بدل رقم واحد (كان 1,655)",
-  "source": "https://en.wikipedia.org/wiki/1960_Valdivia_earthquake",
-  "status": "صحيح"
- },
- "6,400 ‖ كارثة: زلزال كوبي": {
-  "note": "6,434 في المصادر",
-  "source": "https://en.wikipedia.org/wiki/Great_Hanshin_earthquake",
-  "status": "صحيح"
- },
- "6.3 سم ‖ صفيحة: الصفيحة الهندية الأسترالية": {
-  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
-  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
-  "status": "صحيح"
- },
- "6.5 سم ‖ صفيحة: صفيحة المحيط الهادئ": {
-  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
-  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
-  "status": "صحيح"
- },
- "60 ألف ‖ كارثة: زلزال لشبونة": {
-  "note": "نُشر المدى 40–60 ألفًا",
-  "source": "https://en.wikipedia.org/wiki/1755_Lisbon_earthquake",
-  "status": "صحيح"
- },
- "60 ثانية ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
-  "note": "60 ثانية زمن S لا الفارق",
-  "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
-  "status": "مشتّت"
- },
- "60 كم/س ‖ كارثة: ثوران نيفادو ديل رويز": {
-  "note": "اللهار بسرعة 60 كم/س",
-  "source": "https://en.wikipedia.org/wiki/Armero_tragedy",
-  "status": "صحيح"
- },
- "60% ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
-  "note": "الجواب نحو 12%",
-  "source": "",
-  "status": "مشتّت"
- },
- "600 كم/س ‖ كارثة: ثوران مونت بيليه": {
-  "note": "التدفقات تبلغ 600–700 كم/س",
-  "source": "https://en.wikipedia.org/wiki/Pyroclastic_flow",
-  "status": "صحيح"
- },
- "600 كم² ‖ كارثة: ثوران سانت هيلينز": {
-  "note": "600 كم² غابات",
-  "source": "https://www.mshslc.org/return-to-life/facts-and-research/faqs-on-return-to-life/how-were-forests-around-mount-st-helens-influenced-by-the-eruption/",
-  "status": "صحيح"
- },
- "625 كم ‖ طبقة: الوشاح العلوي": {
-  "note": "من الموهو إلى انقطاع 660 كم",
-  "source": "https://en.wikipedia.org/wiki/Lower_mantle",
-  "status": "صحيح"
- },
- "6371 كم ‖ سؤال: أي هذه الطبقات هي الأكثر سماكة؟": {
-  "note": "نصف قطر الأرض 6,371 كم",
-  "source": "https://en.wikipedia.org/wiki/Earth",
-  "status": "صحيح"
- },
- "65 ألف ‖ مصطلح: الظهر المحيطي": {
-  "note": "منظومة الظهور المحيطية نحو 65 ألف كم",
-  "source": "https://oceanexplorer.noaa.gov/ocean-fact/mid-ocean-ridge/",
-  "status": "صحيح"
- },
- "66 مليون ‖ مصطلح: الانقراض الجماعي": {
-  "note": "66.043 ± 0.01 مليون",
-  "source": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_boundary",
-  "status": "صحيح"
- },
- "7 سم ‖ صفيحة: صفيحة نازكا": {
-  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
-  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
-  "status": "صحيح"
- },
- "7.5 سم ‖ صفيحة: صفيحة كوكوس": {
-  "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
-  "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
-  "status": "صحيح"
- },
- "70 كم ‖ سؤال: أي هذه الطبقات هي الأكثر سماكة؟": {
-  "note": "سماكة القشرة 5–70 كم",
-  "source": "https://en.wikipedia.org/wiki/Earth",
-  "status": "صحيح"
- },
- "70% ‖ مصطلح: السيليكا SiO₂": {
-  "note": "الريولايت 69–73% سيليكا",
-  "source": "https://en.wikipedia.org/wiki/Rhyolite",
-  "status": "صحيح"
- },
- "700 ‖ مصطلح: التدفق الحارق": {
-  "note": "200–700°م",
-  "source": "https://education.nationalgeographic.org/resource/hazards-pyroclastic-flows/",
-  "status": "صحيح"
- },
- "71,000 ‖ كارثة: ثوران تامبورا": {
-  "note": "نحو 60 ألفًا من المجاعة في سميثسونيان؛ والتقديرات تبلغ 100 ألف",
-  "source": "https://volcano.si.edu/volcano.cfm?vn=264040",
-  "status": "صحيح"
- },
- "75% ‖ صفيحة: صفيحة المحيط الهادئ": {
-  "note": "75% من البراكين النشطة",
-  "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
-  "status": "صحيح"
- },
- "8 درجات ‖ مصطلح: مقياس العزم الزلزالي Mw": {
-  "note": "كل درجة 10^1.5 في الطاقة، فدرجتان نحو 1000 ضعف",
-  "source": "https://en.wikipedia.org/wiki/Moment_magnitude_scale",
-  "status": "صحيح"
- },
- "8 كم ‖ مصطلح: موهو (فاصل موهوروفيسيتش)": {
-  "note": "الموهو نحو 8 كم تحت المحيطات و35 تحت القارات",
-  "source": "https://en.wikipedia.org/wiki/Mohorovi%C4%8Di%C4%87_discontinuity",
-  "status": "صحيح"
- },
- "800 كم/س ‖ مصطلح: التسونامي": {
-  "note": "نحو 500 ميل/س = 805 كم/س في المياه العميقة",
-  "source": "https://en.wikipedia.org/wiki/Tsunami",
-  "status": "صحيح"
- },
- "85 كم ‖ مصطلح: الكالديرا": {
-  "note": "كان «بعرض 70 كم»؛ ويلوستون نحو 45×85 كم",
-  "source": "https://en.wikipedia.org/wiki/Yellowstone_Caldera",
-  "status": "صحيح"
- },
- "850 ‖ كارثة: ثوران بيناتوبو": {
-  "note": "847",
-  "source": "https://en.wikipedia.org/wiki/1991_eruption_of_Mount_Pinatubo",
-  "status": "صحيح"
- },
- "86,000 ‖ كارثة: زلزال كشمير": {
-  "note": "73,350 + 1,360 + متفرقون",
-  "source": "https://en.wikipedia.org/wiki/2005_Kashmir_earthquake",
-  "status": "صحيح"
- },
- "9 درجات ‖ سؤال: ما العامل الأكبر في عدد ضحايا زلزال هايت": {
-  "note": "هايتي 7.0، والعامل الأكبر جودة البناء",
-  "source": "",
-  "status": "مشتّت"
- },
- "9.1 درجة ‖ مصطلح: الزلزال": {
-  "note": "Mw 9.1",
-  "source": "https://earthquake.usgs.gov/earthquakes/eventpage/official20110311054624120_30",
-  "status": "صحيح"
- },
- "90% ‖ مصطلح: حلقة النار": {
-  "note": "نحو 90% من الزلازل",
-  "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
-  "status": "صحيح"
- },
- "M 7.7 ‖ كارثة: زلزال بوج 2001": {
-  "note": "USGS 7.7؛ وبعض الأوراق 7.6",
-  "source": "https://en.wikipedia.org/wiki/2001_Gujarat_earthquake",
-  "status": "صحيح"
- },
- "M 9.2 ‖ كارثة: زلزال ألاسكا العظيم": {
-  "source": "https://www.usgs.gov/centers/alaska-science-center/science/1964-great-alaska-earthquake-and-tsunami",
-  "status": "صحيح"
- },
- "Mw 6.6 ‖ كارثة: زلزال بام": {
-  "source": "https://en.wikipedia.org/wiki/2003_Bam_earthquake",
-  "status": "صحيح"
- },
- "Mw 6.9 ‖ كارثة: زلزال كوبي": {
-  "source": "https://en.wikipedia.org/wiki/Great_Hanshin_earthquake",
-  "status": "صحيح"
- },
- "Mw 7.0 ‖ كارثة: زلزال هايتي": {
-  "note": "قوة 7.0 Mw",
-  "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
-  "status": "صحيح"
- },
- "Mw 7.6 ‖ كارثة: زلزال تانغشان": {
-  "source": "https://en.wikipedia.org/wiki/1976_Tangshan_earthquake",
-  "status": "صحيح"
- },
- "Mw 7.8 ‖ كارثة: زلزالا تركيا وسوريا": {
-  "note": "7.8 ثم 7.5",
-  "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
-  "status": "صحيح"
- },
- "Mw 7.9 ‖ كارثة: زلزال سان فرانسيسكو": {
-  "note": "قوة 7.9",
-  "source": "https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake",
-  "status": "صحيح"
- },
- "Mw 8.0 ‖ كارثة: زلزال مكسيكو سيتي": {
-  "source": "https://en.wikipedia.org/wiki/1985_Mexico_City_earthquake",
-  "status": "صحيح"
- },
- "Mw 9.1 ‖ كارثة: زلزال توهوكو": {
-  "source": "https://earthquake.usgs.gov/earthquakes/eventpage/official20110311054624120_30",
-  "status": "صحيح"
- },
- "Mw 9.5 ‖ كارثة: زلزال تشيلي العظيم": {
-  "note": "أقوى زلزال مسجل",
-  "source": "https://www.ngdc.noaa.gov/hazard/data/publications/1960_0522.pdf",
-  "status": "صحيح"
- },
- "VEI 3 ‖ كارثة: ثوران نيفادو ديل رويز": {
-  "note": "الصفحة تصنّف ثوران 1985",
-  "source": "https://en.wikipedia.org/wiki/Volcanic_explosivity_index",
-  "status": "صحيح"
- },
- "VEI 4 ‖ كارثة: ثوران مونت بيليه": {
-  "note": "الصفحة تصنّف ثوران 1902",
-  "source": "https://en.wikipedia.org/wiki/Volcanic_explosivity_index",
-  "status": "صحيح"
- },
- "VEI 5 ‖ كارثة: ثوران فيزوف": {
-  "source": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
-  "status": "صحيح"
- },
- "VEI 6 ‖ كارثة: ثوران كراكاتوا": {
-  "source": "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa",
-  "status": "صحيح"
- },
- "VEI 7 ‖ كارثة: ثوران تامبورا": {
-  "note": "أكبر ثوران مسجل",
-  "source": "https://volcano.si.edu/volcano.cfm?vn=264040",
-  "status": "صحيح"
- }
+  "1,000 ‖ كارثة: زلزال تشيلي العظيم": {
+    "note": "الحد الأدنى للمدى المنشور",
+    "source": "https://en.wikipedia.org/wiki/1960_Valdivia_earthquake",
+    "status": "صحيح"
+  },
+  "1.1 سم ‖ صفيحة: صفيحة أمريكا الجنوبية": {
+    "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+    "status": "صحيح"
+  },
+  "1.1 سم ‖ صفيحة: صفيحة الكاريبي": {
+    "note": "10–11 ملم/سنة؛ كان «2 سم»",
+    "source": "https://en.wikipedia.org/wiki/Caribbean_Plate",
+    "status": "صحيح"
+  },
+  "1.4 سم ‖ صفيحة: الصفيحة الأوراسية": {
+    "note": "الأوراسية 7–14 ملم/سنة، وكانت «2 سم»",
+    "source": "https://en.wikipedia.org/wiki/Eurasian_Plate",
+    "status": "صحيح"
+  },
+  "1.5 سم ‖ مصطلح: الحدود المتباعدة": {
+    "note": "محسوبة من الجدول 1 في النموذج نفسه: السرعة النسبية بين العربية والنوبية على 15°–20° شمالاً في البحر الأحمر 1.3–1.7 سم/سنة، فـ«نحو 1.5» في وسطها.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+    "status": "صحيح"
+  },
+  "1.96 مليار ‖ سؤال: ما أطول الدهور في تاريخ الأرض؟": {
+    "note": "2,500–538.8 = نحو 1.96 مليار، وهو أطول الدهور",
+    "source": "https://en.wikipedia.org/wiki/Proterozoic",
+    "status": "صحيح"
+  },
+  "10 أضعاف ‖ سؤال: زلزال بقوة 8 درجات يحرر طاقة تفوق زلزال": {
+    "note": "الجواب نحو 1000 ضعف (درجتان × 31.6)",
+    "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
+    "status": "مشتّت"
+  },
+  "10 أضعاف ‖ سؤال: زلزال بقوة 8 درجات يحرر طاقة تفوق زلزال ": {
+    "note": "الجواب نحو 1000 ضعف (درجتان × 31.6)",
+    "source": "حساب داخلي: 10^(1.5×ΔMw)",
+    "status": "مشتّت"
+  },
+  "10 سم ‖ صفيحة: صفيحة المحيط الهادئ": {
+    "note": "المنشور 56–102 ملم/سنة = 5.6–10.2 سم؛ فـ8–10 داخل المدى",
+    "source": "https://en.wikipedia.org/wiki/Pacific_Plate",
+    "status": "صحيح"
+  },
+  "10 كم ‖ مصطلح: البؤرة (الهيبوسنتر)": {
+    "note": "عمق 10 كم في ويكيبيديا",
+    "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
+    "status": "صحيح"
+  },
+  "10 كم³ ‖ كارثة: ثوران بيناتوبو": {
+    "note": "3.7–5.3 كم³ صهارة = 8.4–10.4 كم³ راسب",
+    "source": "https://pubs.usgs.gov/pinatubo/section1.html",
+    "status": "صحيح"
+  },
+  "10,994 متر ‖ مصطلح: الخندق المحيطي": {
+    "source": "https://www.ncei.noaa.gov/news/planet-postcard-mariana-trench",
+    "status": "صحيح"
+  },
+  "100 ألف ‖ كارثة: ثوران فيزوف": {
+    "note": "100,000 ضعف حرارة هيروشيما",
+    "source": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
+    "status": "صحيح"
+  },
+  "100 كم ‖ مصطلح: الغلاف الصخري": {
+    "note": "USGS: 80 كم على الأقل؛ والنطاق الشائع 70–100",
+    "source": "https://pubs.usgs.gov/gip/dynamic/inside.html",
+    "status": "صحيح"
+  },
+  "100 كم/س ‖ مصطلح: التدفق الحارق": {
+    "note": "أسرع من 100 كم/س",
+    "source": "https://education.nationalgeographic.org/resource/hazards-pyroclastic-flows/",
+    "status": "صحيح"
+  },
+  "100 مليون ‖ سؤال: أقدم صخور معروفة على الأرض (أكاستا في كن": {
+    "note": "الجواب 4.03 مليار (أكاستا)",
+    "source": "",
+    "status": "مشتّت"
+  },
+  "1000 ضعف ‖ سؤال: زلزال بقوة 8 درجات يحرر طاقة تفوق زلزال": {
+    "note": "درجتان = 31.6² ≈ 1000",
+    "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
+    "status": "صحيح"
+  },
+  "1000 ضعف ‖ سؤال: زلزال بقوة 8 درجات يحرر طاقة تفوق زلزال ": {
+    "note": "درجتان = 31.6² ≈ 1000",
+    "source": "حساب داخلي: 10^(1.5×ΔMw)",
+    "status": "صحيح"
+  },
+  "1000 كم ‖ كارثة: زلزال تشيلي العظيم": {
+    "note": "فالق نحو 1000 كم",
+    "source": "https://www.ngdc.noaa.gov/hazard/data/publications/1960_0522.pdf",
+    "status": "صحيح"
+  },
+  "104° ‖ مصطلح: المنطقة الظلية الزلزالية": {
+    "note": "USGS: من 104 إلى 140 درجة",
+    "source": "https://www.usgs.gov/media/videos/shadow-zone",
+    "status": "صحيح"
+  },
+  "105,000 ‖ كارثة: زلزال كانتو الكبير": {
+    "note": "أكثر من 105 آلاف",
+    "source": "https://en.wikipedia.org/wiki/1923_Great_Kant%C5%8D_earthquake",
+    "status": "صحيح"
+  },
+  "11 كم ‖ مصطلح: الخندق المحيطي": {
+    "note": "10,994 م؛ صيغت «نحو 11 كم» لا «أعمق من 11»",
+    "source": "https://www.ncei.noaa.gov/news/planet-postcard-mariana-trench",
+    "status": "صحيح"
+  },
+  "12% ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
+    "note": "541 من 4600 = 11.8%",
+    "source": "",
+    "status": "صحيح"
+  },
+  "1220 كم ‖ طبقة: النواة الداخلية": {
+    "note": "نصف القطر المقبول 1,221 كم",
+    "source": "https://en.wikipedia.org/wiki/Earth%27s_inner_core",
+    "status": "صحيح"
+  },
+  "13 كم ‖ كارثة: زلزال هايتي": {
+    "note": "عمق 13 كم",
+    "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
+    "status": "صحيح"
+  },
+  "140° ‖ مصطلح: المنطقة الظلية الزلزالية": {
+    "source": "https://www.usgs.gov/media/videos/shadow-zone",
+    "status": "صحيح"
+  },
+  "15 ثانية ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
+    "note": "الجواب 25 ثانية",
+    "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
+    "status": "مشتّت"
+  },
+  "15 كم ‖ كارثة: زلزال بام": {
+    "note": "ويكيبيديا 15 كم؛ وكان «8 كم»",
+    "source": "https://en.wikipedia.org/wiki/2003_Bam_earthquake",
+    "status": "صحيح"
+  },
+  "150 كم³ ‖ كارثة: ثوران تامبورا": {
+    "note": "أكثر من 150 كم³ تفرا",
+    "source": "https://volcano.si.edu/volcano.cfm?vn=264040",
+    "status": "صحيح"
+  },
+  "1500 كم ‖ كارثة: زلزال سومطرة وتسونامي المحيط الهندي": {
+    "note": "كسر الفالق نحو 1,500 كم",
+    "source": "https://en.wikipedia.org/wiki/2004_Indian_Ocean_earthquake_and_tsunami",
+    "status": "صحيح"
+  },
+  "16,000 ‖ كارثة: ثوران فيزوف": {
+    "note": "نحو 16 ألف قتيل",
+    "source": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
+    "status": "صحيح"
+  },
+  "160 ألف ‖ كارثة: زلزالا تركيا وسوريا": {
+    "note": "أكثر من 160 ألف مبنى فيها 520 ألف شقة",
+    "source": "https://www.reuters.com/world/middle-east/turkey-issues-earthquake-rebuilding-rules-after-millions-left-homeless-2023-02-24/",
+    "status": "صحيح"
+  },
+  "17 ألف ‖ كارثة: زلزال تشيلي العظيم": {
+    "note": "عبر المحيط إلى اليابان والفلبين",
+    "source": "https://www.ngdc.noaa.gov/hazard/data/publications/1960_0522.pdf",
+    "status": "صحيح"
+  },
+  "17 سم ‖ كارثة: زلزال توهوكو": {
+    "note": "كان 10 سم فصُحّح: ناسا/JPL تقول 17 سم",
+    "source": "https://www.nationalgeographic.com/science/article/110316-japan-earthquake-shortened-days-earth-axis-spin-nasa-science",
+    "status": "صحيح"
+  },
+  "17 كم ‖ كارثة: زلزال بوج": {
+    "note": "عمق 17 كم، وكان 16",
+    "source": "https://en.wikipedia.org/wiki/2001_Gujarat_earthquake",
+    "status": "صحيح"
+  },
+  "1707 ‖ مصطلح: البركان الخامد": {
+    "note": "آخر ثوران 1707–1708",
+    "source": "https://en.wikipedia.org/wiki/Mount_Fuji",
+    "status": "صحيح"
+  },
+  "1755 ‖ سؤال: أي زلزال أدى إلى كارثة محطة فوكوشيما الن": {
+    "note": "سنة لشبونة، وهي جواب سؤالها",
+    "source": "",
+    "status": "خيار"
+  },
+  "18 كم ‖ كارثة: زلزالا تركيا وسوريا": {
+    "note": "ويكيبيديا 10 كم وUSGS 17.9؛ فنُشر المدى",
+    "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
+    "status": "صحيح"
+  },
+  "1815 ‖ مصطلح: مؤشر الانفجار البركاني VEI": {
+    "note": "تامبورا أبريل 1815",
+    "source": "https://volcano.si.edu/volcano.cfm?vn=264040",
+    "status": "صحيح"
+  },
+  "1816 ‖ كارثة: ثوران تامبورا": {
+    "note": "السنة بلا صيف",
+    "source": "https://en.wikipedia.org/wiki/1815_eruption_of_Mount_Tambora",
+    "status": "صحيح"
+  },
+  "1883 ‖ سؤال: أي كارثة يُنسب إليها عادةً نشأة علم الزل": {
+    "note": "سنة كراكاتوا، وهي خيار في سؤال نشأة علم الزلازل (الجواب لشبونة)",
+    "source": "",
+    "status": "خيار"
+  },
+  "19,759 ‖ كارثة: زلزال توهوكو": {
+    "note": "الوفيات الرسمية 19,759",
+    "source": "https://en.wikipedia.org/wiki/2011_T%C5%8Dhoku_earthquake_and_tsunami",
+    "status": "صحيح"
+  },
+  "1902 ‖ مصطلح: التدفق الحارق": {
+    "source": "https://en.wikipedia.org/wiki/1902_eruption_of_Mount_Pel%C3%A9e",
+    "status": "صحيح"
+  },
+  "1906 ‖ مصطلح: الانزلاق المرن": {
+    "note": "زلزال 1906 الذي درسه ريد",
+    "source": "https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake",
+    "status": "صحيح"
+  },
+  "1909 ‖ مصطلح: موهو (فاصل موهوروفيسيتش)": {
+    "note": "حُدّد 1909",
+    "source": "https://en.wikipedia.org/wiki/Mohorovi%C4%8Di%C4%87_discontinuity",
+    "status": "صحيح"
+  },
+  "1910 ‖ مصطلح: الانزلاق المرن": {
+    "note": "ورقة ريد 1910 بعد زلزال 1906",
+    "source": "https://en.wikipedia.org/wiki/Elastic-rebound_theory",
+    "status": "صحيح"
+  },
+  "1912 ‖ مصطلح: الانجراف القاري": {
+    "note": "فيغنر 1912، والكتاب 1915",
+    "source": "https://en.wikipedia.org/wiki/Continental_drift",
+    "status": "صحيح"
+  },
+  "1960 ‖ سؤال: أي زلزال يُعد الأقوى في التاريخ المسجل؟": {
+    "note": "تشيلي 1960 أقوى زلزال مسجل",
+    "source": "",
+    "status": "صحيح"
+  },
+  "1964 ‖ كارثة: زلزال ألاسكا العظيم": {
+    "note": "27 مارس 1964",
+    "source": "https://www.usgs.gov/centers/alaska-science-center/science/1964-great-alaska-earthquake-and-tsunami",
+    "status": "صحيح"
+  },
+  "1976 ‖ سؤال: أي زلزال أدى إلى كارثة محطة فوكوشيما الن": {
+    "note": "سنة تانغشان",
+    "source": "",
+    "status": "خيار"
+  },
+  "1981 ‖ كارثة: زلزال كوبي": {
+    "note": "الحكومة اليابانية: الضرر أكبر بكثير في مباني ما قبل تعديل معيار 1981",
+    "source": "https://www.bousai.go.jp/kyoiku/kyokun/hanshin_awaji/data/detail/1-1-3.html",
+    "status": "صحيح"
+  },
+  "1985 ‖ مصطلح: اللهار": {
+    "note": "ثوران 13 نوفمبر 1985",
+    "source": "https://en.wikipedia.org/wiki/Nevado_del_Ruiz",
+    "status": "صحيح"
+  },
+  "1995 ‖ مصطلح: القبة البركانية": {
+    "note": "البركان بدأ الثوران 18 يوليو 1995",
+    "source": "https://www.mvo.ms/a-condensed-summary-of-the-soufriere-hills-eruption-for-students/",
+    "status": "صحيح"
+  },
+  "1997 ‖ مصطلح: القبة البركانية": {
+    "note": "انهيار 25 يونيو 1997 قتل 19",
+    "source": "https://www.mvo.ms/a-condensed-summary-of-the-soufriere-hills-eruption-for-students/",
+    "status": "صحيح"
+  },
+  "2 سم ‖ مصطلح: القياس الجيوديسي بالأقمار": {
+    "note": "الصفيحة العربية 15–20 ملم/سنة؛ «نحو 2 سم» في أعلى المدى",
+    "source": "https://en.wikipedia.org/wiki/Arabian_Plate",
+    "status": "صحيح"
+  },
+  "2 ملم ‖ مصطلح: الرماد البركاني": {
+    "note": "الجسيمات أصغر من 2 ملم",
+    "source": "https://en.wikipedia.org/wiki/Volcanic_ash",
+    "status": "صحيح"
+  },
+  "2.3 سم ‖ صفيحة: الصفيحة الأوراسية": {
+    "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+    "status": "صحيح"
+  },
+  "2.3 مليار ‖ كارثة: زلزال ألاسكا العظيم": {
+    "note": "قيمة الخسائر بدولارات لاحقة",
+    "source": "https://en.wikipedia.org/wiki/1964_Alaska_earthquake",
+    "status": "صحيح"
+  },
+  "2.4 متر ‖ كارثة: زلزال توهوكو": {
+    "note": "هونشو 2.4 م",
+    "source": "https://www.nationalgeographic.com/science/article/110316-japan-earthquake-shortened-days-earth-axis-spin-nasa-science",
+    "status": "صحيح"
+  },
+  "2.4 مليار ‖ سؤال: في أي دهر بدأ الأكسجين يتراكم في الغلاف": {
+    "note": "2.45–2.2 مليار",
+    "source": "https://en.wikipedia.org/wiki/Great_Oxidation_Event",
+    "status": "صحيح"
+  },
+  "2.4 مليار ‖ سؤال: في أي دهر بدأ الأكسجين يتراكم في الغلاف ": {
+    "note": "USGS/Wikipedia: 2.45–2.2 مليار",
+    "source": "https://en.wikipedia.org/wiki/Great_Oxidation_Event",
+    "status": "صحيح"
+  },
+  "2.5 سم ‖ صفيحة: صفيحة أمريكا الشمالية": {
+    "note": "15–25 ملم/سنة",
+    "source": "https://en.wikipedia.org/wiki/North_American_Plate",
+    "status": "صحيح"
+  },
+  "2.6 مليون ‖ سؤال: أي هذه الوحدات أحدث زمنياً؟": {
+    "note": "قاعدة البليستوسين 2.58 Ma",
+    "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
+    "status": "صحيح"
+  },
+  "20 ثانية ‖ كارثة: زلزال كوبي": {
+    "note": "مدة الاهتزاز نحو 20 ثانية",
+    "source": "https://en.wikipedia.org/wiki/Great_Hanshin_earthquake",
+    "status": "صحيح"
+  },
+  "20,000 ‖ كارثة: زلزال بوج": {
+    "note": "التقديرات 13,800–20,000",
+    "source": "https://en.wikipedia.org/wiki/2001_Gujarat_earthquake",
+    "status": "صحيح"
+  },
+  "200 ألف ‖ كارثة: ثوران بيناتوبو": {
+    "note": "USGS: نحو 200 ألفًا أُخلوا من السهول",
+    "source": "https://pubs.usgs.gov/fs/1997/fs113-97/",
+    "status": "صحيح"
+  },
+  "2001 ‖ كارثة: زلزال بوج": {
+    "note": "26 يناير 2001",
+    "source": "https://en.wikipedia.org/wiki/2001_Gujarat_earthquake",
+    "status": "صحيح"
+  },
+  "2004 ‖ مصطلح: التسونامي": {
+    "note": "14 دولة",
+    "source": "https://en.wikipedia.org/wiki/2004_Indian_Ocean_earthquake_and_tsunami",
+    "status": "صحيح"
+  },
+  "2010 ‖ مصطلح: الموجات السطحية": {
+    "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
+    "status": "صحيح"
+  },
+  "2011 ‖ مصطلح: الزلزال": {
+    "source": "https://www.nationalgeographic.com/science/article/110316-japan-earthquake-shortened-days-earth-axis-spin-nasa-science",
+    "status": "صحيح"
+  },
+  "2013 ‖ كارثة: زلزال ألاسكا العظيم": {
+    "note": "سنة الدولار المرجعي للخسائر",
+    "source": "https://en.wikipedia.org/wiki/1964_Alaska_earthquake",
+    "status": "صحيح"
+  },
+  "2023 ‖ مصطلح: البؤرة (الهيبوسنتر)": {
+    "note": "صُحّح في المصطلح أيضًا: 10 كم في ويكيبيديا و18 في غيرها",
+    "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
+    "status": "صحيح"
+  },
+  "210 ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
+    "note": "مسافة السؤال نفسها",
+    "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
+    "status": "صحيح"
+  },
+  "2230 كم ‖ طبقة: الوشاح السفلي": {
+    "note": "660–2,890 كم = 2,230 كم",
+    "source": "https://en.wikipedia.org/wiki/Lower_mantle",
+    "status": "صحيح"
+  },
+  "2260 كم ‖ طبقة: النواة الخارجية": {
+    "note": "سماكة 2,260 كم",
+    "source": "https://en.wikipedia.org/wiki/Earth%27s_outer_core",
+    "status": "صحيح"
+  },
+  "227,000 ‖ كارثة: زلزال سومطرة وتسونامي المحيط الهندي": {
+    "note": "227,898 في 14 دولة",
+    "source": "https://en.wikipedia.org/wiki/2004_Indian_Ocean_earthquake_and_tsunami",
+    "status": "صحيح"
+  },
+  "23 ثانية ‖ كارثة: زلزال تانغشان": {
+    "note": "«lasted for 23 seconds and leveled 90 percent»",
+    "source": "https://www.iccsafe.org/building-safety-journal/bsj-dives/the-great-tangshan-earthquake-one-of-the-worst-earthquakes-in-modern-history-destroys-chinese-city/",
+    "status": "صحيح"
+  },
+  "23,000 ‖ كارثة: ثوران نيفادو ديل رويز": {
+    "note": "نحو 23 ألفًا في أرميرو",
+    "source": "https://en.wikipedia.org/wiki/Armero_tragedy",
+    "status": "صحيح"
+  },
+  "24 كم ‖ كارثة: ثوران سانت هيلينز": {
+    "note": "عمود 24 كم",
+    "source": "https://www.usgs.gov/volcanoes/mount-st.-helens",
+    "status": "صحيح"
+  },
+  "242,000 ‖ كارثة: زلزال تانغشان": {
+    "note": "الرسمي 242,469",
+    "source": "https://en.wikipedia.org/wiki/1976_Tangshan_earthquake",
+    "status": "صحيح"
+  },
+  "25 ثانية ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
+    "note": "60−35=25",
+    "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
+    "status": "صحيح"
+  },
+  "250 ‖ سؤال: قبل كم مليون سنة انقرضت الديناصورات غير": {
+    "note": "الجواب 66 مليون سنة",
+    "source": "",
+    "status": "مشتّت"
+  },
+  "250 ‖ سؤال: قبل كم مليون سنة انقرضت الديناصورات غير ": {
+    "note": "الجواب 66 مليون سنة",
+    "source": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_boundary",
+    "status": "مشتّت"
+  },
+  "26,000 ‖ كارثة: زلزال بام": {
+    "note": "26,271",
+    "source": "https://en.wikipedia.org/wiki/2003_Bam_earthquake",
+    "status": "صحيح"
+  },
+  "2850م ‖ كارثة: ثوران تامبورا": {
+    "source": "https://en.wikipedia.org/wiki/Mount_Tambora",
+    "status": "صحيح"
+  },
+  "29,000 ‖ كارثة: ثوران مونت بيليه": {
+    "note": "نحو 29 ألفًا، وأفتك ثوران في القرن العشرين",
+    "source": "https://en.wikipedia.org/wiki/1902_eruption_of_Mount_Pel%C3%A9e",
+    "status": "صحيح"
+  },
+  "2900 كم ‖ سؤال: أي هذه الطبقات هي الأكثر سماكة؟": {
+    "note": "الوشاح نحو 2900 كم",
+    "source": "https://pubs.usgs.gov/gip/dynamic/inside.html",
+    "status": "صحيح"
+  },
+  "3 ثوانٍ ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
+    "note": "الجواب 25 ثانية",
+    "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
+    "status": "مشتّت"
+  },
+  "3 سم ‖ صفيحة: صفيحة أمريكا الجنوبية": {
+    "note": "27–34 ملم/سنة",
+    "source": "https://en.wikipedia.org/wiki/South_American_Plate",
+    "status": "صحيح"
+  },
+  "3,000 ‖ كارثة: زلزال سان فرانسيسكو": {
+    "note": "الوفيات نحو 3,000",
+    "source": "https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake",
+    "status": "صحيح"
+  },
+  "3.1 سم ‖ صفيحة: الصفيحة الأفريقية": {
+    "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+    "status": "صحيح"
+  },
+  "3.6 مليون ‖ سؤال: لماذا تبقى النواة الداخلية صلبة رغم حرار": {
+    "note": "الضغط في المركز نحو 3.6 مليون ضغط جوي",
+    "source": "https://en.wikipedia.org/wiki/Earth%27s_inner_core",
+    "status": "صحيح"
+  },
+  "30 كم ‖ مصطلح: الكالديرا": {
+    "note": "توبا 100 كم طولًا و30 كم عرضًا؛ كان «بعرض 100 كم»",
+    "source": "https://en.wikipedia.org/wiki/Lake_Toba",
+    "status": "صحيح"
+  },
+  "300 ‖ كارثة: ثوران إيافيالايوكل": {
+    "note": "أكثر من 300 مطار",
+    "source": "https://volcanoes.usgs.gov/volcanic_ash/ash_clouds_air_routes_eyjafjallajokull.html",
+    "status": "صحيح"
+  },
+  "311 مليون ‖ كارثة: زلزال ألاسكا العظيم": {
+    "note": "311 مليون دولار بدولارات 1964",
+    "source": "https://www.usgs.gov/centers/alaska-science-center/science/1964-great-alaska-earthquake-and-tsunami",
+    "status": "صحيح"
+  },
+  "316 ألف ‖ كارثة: زلزال هايتي": {
+    "note": "نُشر المدى 100–316 بدل رقم واحد",
+    "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
+    "status": "صحيح"
+  },
+  "33 كم ‖ كارثة: ثوران فيزوف": {
+    "note": "عمود 33 كم",
+    "source": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
+    "status": "صحيح"
+  },
+  "35 ثانية ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
+    "note": "210÷6=35",
+    "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
+    "status": "صحيح"
+  },
+  "35 كم ‖ مصطلح: موهو (فاصل موهوروفيسيتش)": {
+    "source": "https://en.wikipedia.org/wiki/Mohorovi%C4%8Di%C4%87_discontinuity",
+    "status": "صحيح"
+  },
+  "350 كم ‖ كارثة: زلزال مكسيكو سيتي": {
+    "note": "البؤرة قبالة الساحل على نحو 350 كم",
+    "source": "https://en.wikipedia.org/wiki/1985_Mexico_City_earthquake",
+    "status": "صحيح"
+  },
+  "36,000 ‖ كارثة: ثوران كراكاتوا": {
+    "note": "36,417",
+    "source": "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa",
+    "status": "صحيح"
+  },
+  "4 كم ‖ مصطلح: البركان الدرعي": {
+    "note": "4,170 م فوق سطح البحر",
+    "source": "https://en.wikipedia.org/wiki/Mauna_Loa",
+    "status": "صحيح"
+  },
+  "4,800 كم ‖ كارثة: ثوران كراكاتوا": {
+    "note": "سُمع في رودريغيز 4,800 كم",
+    "source": "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa",
+    "status": "صحيح"
+  },
+  "4.03 مليار ‖ سؤال: أقدم صخور معروفة على الأرض (أكاستا في كن": {
+    "note": "زركون 4.03 Ga",
+    "source": "https://en.wikipedia.org/wiki/Acasta_Gneiss_Complex",
+    "status": "صحيح"
+  },
+  "4.54 مليار ‖ سؤال: ما العمر التقريبي للأرض كما تقيسه النظائ": {
+    "note": "4.54 ± 0.05 مليار",
+    "source": "https://en.wikipedia.org/wiki/Earth",
+    "status": "صحيح"
+  },
+  "4.6 مليار ‖ مصطلح: المقياس الزمني الجيولوجي": {
+    "note": "التقويم يقسم 4.6 مليار سنة",
+    "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
+    "status": "صحيح"
+  },
+  "4.6 مليون ‖ سؤال: ما العمر التقريبي للأرض كما تقيسه النظائ": {
+    "note": "عمر الأرض 4.54–4.6 مليار",
+    "source": "",
+    "status": "مشتّت"
+  },
+  "4.8 سم ‖ صفيحة: الصفيحة العربية": {
+    "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+    "status": "صحيح"
+  },
+  "400 متر ‖ كارثة: ثوران سانت هيلينز": {
+    "note": "أُزيل نحو 400 م من القمة",
+    "source": "https://www.usgs.gov/volcanoes/mount-st.-helens",
+    "status": "صحيح"
+  },
+  "4300م ‖ كارثة: ثوران تامبورا": {
+    "source": "https://en.wikipedia.org/wiki/Mount_Tambora",
+    "status": "صحيح"
+  },
+  "452 ‖ مصطلح: حلقة النار": {
+    "note": "452 بركانًا",
+    "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
+    "status": "صحيح"
+  },
+  "46 مليار ‖ سؤال: ما العمر التقريبي للأرض كما تقيسه النظائ": {
+    "note": "عمر الأرض 4.54–4.6 مليار",
+    "source": "",
+    "status": "مشتّت"
+  },
+  "46 مليون ‖ سؤال: ما العمر التقريبي للأرض كما تقيسه النظائ": {
+    "note": "عمر الأرض 4.54–4.6 مليار",
+    "source": "",
+    "status": "مشتّت"
+  },
+  "4600 مليون ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
+    "note": "التقويم يستخدم 4.6 مليار",
+    "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
+    "status": "صحيح"
+  },
+  "480 كم ‖ كارثة: زلزال سان فرانسيسكو": {
+    "note": "USGS: طول الكسر 480 كم",
+    "source": "https://earthquake.usgs.gov/education/shakingsimulations/1906/features.php",
+    "status": "صحيح"
+  },
+  "5 ملم ‖ صفيحة: الصفيحة الأوراسية": {
+    "note": "الهيمالايا ترتفع نحو 5 ملم/سنة",
+    "source": "https://en.wikipedia.org/wiki/Himalayas",
+    "status": "صحيح"
+  },
+  "5.3 سم ‖ صفيحة: صفيحة الفلبين البحرية": {
+    "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+    "status": "صحيح"
+  },
+  "5.3 سم ‖ صفيحة: صفيحة نازكا": {
+    "note": "40–53 ملم/سنة؛ كان «7 سم»",
+    "source": "https://en.wikipedia.org/wiki/Nazca_Plate",
+    "status": "صحيح"
+  },
+  "50 ألف ‖ مصطلح: التأريخ بالكربون-14": {
+    "note": "حدّ قابل للقياس نحو 50 ألف سنة",
+    "source": "https://en.wikipedia.org/wiki/Radiocarbon_dating",
+    "status": "صحيح"
+  },
+  "50 مليون ‖ سؤال: أقدم صخور معروفة على الأرض (أكاستا في كن": {
+    "note": "الجواب 4.03 مليار (أكاستا)",
+    "source": "",
+    "status": "مشتّت"
+  },
+  "50% ‖ مصطلح: السيليكا SiO₂": {
+    "note": "سيليكا البازلت 45–52%، فـ50% داخل المدى؛ والريولايت نحو 70% لم يُتحقّق بعد",
+    "source": "https://en.wikipedia.org/wiki/Basalt",
+    "status": "صحيح"
+  },
+  "500 سنة ‖ كارثة: ثوران بيناتوبو": {
+    "note": "سكون نحو 500 سنة قبل 1991",
+    "source": "https://en.wikipedia.org/wiki/1991_eruption_of_Mount_Pinatubo",
+    "status": "صحيح"
+  },
+  "500 مليون ‖ سؤال: أقدم صخور معروفة على الأرض (أكاستا في كن": {
+    "note": "الجواب 4.03 مليار (أكاستا)",
+    "source": "",
+    "status": "مشتّت"
+  },
+  "500 ‖ سؤال: قبل كم مليون سنة انقرضت الديناصورات غير": {
+    "note": "الجواب 66 مليون سنة",
+    "source": "",
+    "status": "مشتّت"
+  },
+  "500 ‖ سؤال: قبل كم مليون سنة انقرضت الديناصورات غير ": {
+    "note": "الجواب 66 مليون سنة",
+    "source": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_boundary",
+    "status": "مشتّت"
+  },
+  "541 مليون ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
+    "note": "قاعدة الكمبري 541 Ma هي قيمة اللجنة الدولية حتى تعديل 2022 (538.8)؛ والنسبة المرسومة 12% لا تتغيّر. يُعاد النظر عند تحديث التقويم الزمني في التطبيق أو عندما يعتمد الكتاب المدرسي قيمة 2022.",
+    "source": "https://en.wikipedia.org/wiki/Geologic_time_scale",
+    "status": "صحيح"
+  },
+  "56% ‖ طبقة: الوشاح السفلي": {
+    "note": "كان «49% من الكتلة» بلا مصدر؛ صار «56% من الحجم» وهو المقيس المنشور",
+    "source": "https://en.wikipedia.org/wiki/Lower_mantle",
+    "status": "صحيح"
+  },
+  "59,000 ‖ كارثة: زلزالا تركيا وسوريا": {
+    "note": "59,488–62,013",
+    "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
+    "status": "صحيح"
+  },
+  "6 سم ‖ صفيحة: صفيحة الفلبين البحرية": {
+    "note": "48–84 ملم/سنة",
+    "source": "https://en.wikipedia.org/wiki/Philippine_Sea_Plate",
+    "status": "صحيح"
+  },
+  "6 كم/ث ‖ مصطلح: الموجات الأولية P": {
+    "note": "نحو 6 كم/ث في القشرة",
+    "source": "https://en.wikipedia.org/wiki/P_wave",
+    "status": "صحيح"
+  },
+  "6,000 ‖ كارثة: زلزال تشيلي العظيم": {
+    "note": "المصادر تعطي 1,000–6,000؛ نُشر المدى بدل رقم واحد (كان 1,655)",
+    "source": "https://en.wikipedia.org/wiki/1960_Valdivia_earthquake",
+    "status": "صحيح"
+  },
+  "6,400 ‖ كارثة: زلزال كوبي": {
+    "note": "6,434 في المصادر",
+    "source": "https://en.wikipedia.org/wiki/Great_Hanshin_earthquake",
+    "status": "صحيح"
+  },
+  "6.3 سم ‖ صفيحة: الصفيحة الهندية الأسترالية": {
+    "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+    "status": "صحيح"
+  },
+  "6.5 سم ‖ صفيحة: صفيحة المحيط الهادئ": {
+    "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+    "status": "صحيح"
+  },
+  "60 ألف ‖ كارثة: زلزال لشبونة": {
+    "note": "نُشر المدى 40–60 ألفًا",
+    "source": "https://en.wikipedia.org/wiki/1755_Lisbon_earthquake",
+    "status": "صحيح"
+  },
+  "60 ثانية ‖ سؤال: زلزال على بعد 210 كم من محطة، وسرعة P هي": {
+    "note": "60 ثانية زمن S لا الفارق",
+    "source": "حساب داخلي: 10^(1.5×ΔMw)، و210÷6=35، و210÷3.5=60",
+    "status": "مشتّت"
+  },
+  "60 كم/س ‖ كارثة: ثوران نيفادو ديل رويز": {
+    "note": "اللهار بسرعة 60 كم/س",
+    "source": "https://en.wikipedia.org/wiki/Armero_tragedy",
+    "status": "صحيح"
+  },
+  "60% ‖ سؤال: دهر الحياة الظاهرة يمثل كم من عمر الأرض؟": {
+    "note": "الجواب نحو 12%",
+    "source": "",
+    "status": "مشتّت"
+  },
+  "600 كم/س ‖ كارثة: ثوران مونت بيليه": {
+    "note": "التدفقات تبلغ 600–700 كم/س",
+    "source": "https://en.wikipedia.org/wiki/Pyroclastic_flow",
+    "status": "صحيح"
+  },
+  "600 كم² ‖ كارثة: ثوران سانت هيلينز": {
+    "note": "600 كم² غابات",
+    "source": "https://www.mshslc.org/return-to-life/facts-and-research/faqs-on-return-to-life/how-were-forests-around-mount-st-helens-influenced-by-the-eruption/",
+    "status": "صحيح"
+  },
+  "625 كم ‖ طبقة: الوشاح العلوي": {
+    "note": "من الموهو إلى انقطاع 660 كم",
+    "source": "https://en.wikipedia.org/wiki/Lower_mantle",
+    "status": "صحيح"
+  },
+  "6371 كم ‖ سؤال: أي هذه الطبقات هي الأكثر سماكة؟": {
+    "note": "نصف قطر الأرض 6,371 كم",
+    "source": "https://en.wikipedia.org/wiki/Earth",
+    "status": "صحيح"
+  },
+  "65 ألف ‖ مصطلح: الظهر المحيطي": {
+    "note": "منظومة الظهور المحيطية نحو 65 ألف كم",
+    "source": "https://oceanexplorer.noaa.gov/ocean-fact/mid-ocean-ridge/",
+    "status": "صحيح"
+  },
+  "66 مليون ‖ مصطلح: الانقراض الجماعي": {
+    "note": "66.043 ± 0.01 مليون",
+    "source": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_boundary",
+    "status": "صحيح"
+  },
+  "7 سم ‖ صفيحة: صفيحة نازكا": {
+    "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+    "status": "صحيح"
+  },
+  "7.5 سم ‖ صفيحة: صفيحة كوكوس": {
+    "note": "NNR-MORVEL56 (Argus, Gordon & DeMets 2011)، الجدول 1: سرعة RMS للصفيحة في إطار عدم الدوران الصافي، mm/سنة ÷ 10. النموذج والإصدار مكتوبان على صفحة الصفائح.",
+    "source": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2011GC003751",
+    "status": "صحيح"
+  },
+  "70 كم ‖ سؤال: أي هذه الطبقات هي الأكثر سماكة؟": {
+    "note": "سماكة القشرة 5–70 كم",
+    "source": "https://en.wikipedia.org/wiki/Earth",
+    "status": "صحيح"
+  },
+  "70% ‖ مصطلح: السيليكا SiO₂": {
+    "note": "الريولايت 69–73% سيليكا",
+    "source": "https://en.wikipedia.org/wiki/Rhyolite",
+    "status": "صحيح"
+  },
+  "700 ‖ مصطلح: التدفق الحارق": {
+    "note": "200–700°م",
+    "source": "https://education.nationalgeographic.org/resource/hazards-pyroclastic-flows/",
+    "status": "صحيح"
+  },
+  "71,000 ‖ كارثة: ثوران تامبورا": {
+    "note": "نحو 60 ألفًا من المجاعة في سميثسونيان؛ والتقديرات تبلغ 100 ألف",
+    "source": "https://volcano.si.edu/volcano.cfm?vn=264040",
+    "status": "صحيح"
+  },
+  "75% ‖ صفيحة: صفيحة المحيط الهادئ": {
+    "note": "75% من البراكين النشطة",
+    "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
+    "status": "صحيح"
+  },
+  "8 درجات ‖ مصطلح: مقياس العزم الزلزالي Mw": {
+    "note": "كل درجة 10^1.5 في الطاقة، فدرجتان نحو 1000 ضعف",
+    "source": "https://en.wikipedia.org/wiki/Moment_magnitude_scale",
+    "status": "صحيح"
+  },
+  "8 كم ‖ مصطلح: موهو (فاصل موهوروفيسيتش)": {
+    "note": "الموهو نحو 8 كم تحت المحيطات و35 تحت القارات",
+    "source": "https://en.wikipedia.org/wiki/Mohorovi%C4%8Di%C4%87_discontinuity",
+    "status": "صحيح"
+  },
+  "800 كم/س ‖ مصطلح: التسونامي": {
+    "note": "نحو 500 ميل/س = 805 كم/س في المياه العميقة",
+    "source": "https://en.wikipedia.org/wiki/Tsunami",
+    "status": "صحيح"
+  },
+  "85 كم ‖ مصطلح: الكالديرا": {
+    "note": "كان «بعرض 70 كم»؛ ويلوستون نحو 45×85 كم",
+    "source": "https://en.wikipedia.org/wiki/Yellowstone_Caldera",
+    "status": "صحيح"
+  },
+  "850 ‖ كارثة: ثوران بيناتوبو": {
+    "note": "847",
+    "source": "https://en.wikipedia.org/wiki/1991_eruption_of_Mount_Pinatubo",
+    "status": "صحيح"
+  },
+  "86,000 ‖ كارثة: زلزال كشمير": {
+    "note": "73,350 + 1,360 + متفرقون",
+    "source": "https://en.wikipedia.org/wiki/2005_Kashmir_earthquake",
+    "status": "صحيح"
+  },
+  "9 درجات ‖ سؤال: ما العامل الأكبر في عدد ضحايا زلزال هايت": {
+    "note": "هايتي 7.0، والعامل الأكبر جودة البناء",
+    "source": "",
+    "status": "مشتّت"
+  },
+  "9.1 درجة ‖ مصطلح: الزلزال": {
+    "note": "Mw 9.1",
+    "source": "https://earthquake.usgs.gov/earthquakes/eventpage/official20110311054624120_30",
+    "status": "صحيح"
+  },
+  "90% ‖ مصطلح: حلقة النار": {
+    "note": "نحو 90% من الزلازل",
+    "source": "https://education.nationalgeographic.org/resource/plate-tectonics-ring-fire/",
+    "status": "صحيح"
+  },
+  "M 7.7 ‖ كارثة: زلزال بوج": {
+    "note": "USGS 7.7؛ وبعض الأوراق 7.6",
+    "source": "https://en.wikipedia.org/wiki/2001_Gujarat_earthquake",
+    "status": "صحيح"
+  },
+  "M 9.2 ‖ كارثة: زلزال ألاسكا العظيم": {
+    "source": "https://www.usgs.gov/centers/alaska-science-center/science/1964-great-alaska-earthquake-and-tsunami",
+    "status": "صحيح"
+  },
+  "Mw 6.6 ‖ كارثة: زلزال بام": {
+    "source": "https://en.wikipedia.org/wiki/2003_Bam_earthquake",
+    "status": "صحيح"
+  },
+  "Mw 6.9 ‖ كارثة: زلزال كوبي": {
+    "source": "https://en.wikipedia.org/wiki/Great_Hanshin_earthquake",
+    "status": "صحيح"
+  },
+  "Mw 7.0 ‖ كارثة: زلزال هايتي": {
+    "note": "قوة 7.0 Mw",
+    "source": "https://en.wikipedia.org/wiki/2010_Haiti_earthquake",
+    "status": "صحيح"
+  },
+  "Mw 7.6 ‖ كارثة: زلزال تانغشان": {
+    "source": "https://en.wikipedia.org/wiki/1976_Tangshan_earthquake",
+    "status": "صحيح"
+  },
+  "Mw 7.8 ‖ كارثة: زلزالا تركيا وسوريا": {
+    "note": "7.8 ثم 7.5",
+    "source": "https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquakes",
+    "status": "صحيح"
+  },
+  "Mw 7.9 ‖ كارثة: زلزال سان فرانسيسكو": {
+    "note": "قوة 7.9",
+    "source": "https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake",
+    "status": "صحيح"
+  },
+  "Mw 8.0 ‖ كارثة: زلزال مكسيكو سيتي": {
+    "source": "https://en.wikipedia.org/wiki/1985_Mexico_City_earthquake",
+    "status": "صحيح"
+  },
+  "Mw 9.1 ‖ كارثة: زلزال توهوكو": {
+    "source": "https://earthquake.usgs.gov/earthquakes/eventpage/official20110311054624120_30",
+    "status": "صحيح"
+  },
+  "Mw 9.5 ‖ كارثة: زلزال تشيلي العظيم": {
+    "note": "أقوى زلزال مسجل",
+    "source": "https://www.ngdc.noaa.gov/hazard/data/publications/1960_0522.pdf",
+    "status": "صحيح"
+  },
+  "VEI 3 ‖ كارثة: ثوران نيفادو ديل رويز": {
+    "note": "الصفحة تصنّف ثوران 1985",
+    "source": "https://en.wikipedia.org/wiki/Volcanic_explosivity_index",
+    "status": "صحيح"
+  },
+  "VEI 4 ‖ كارثة: ثوران مونت بيليه": {
+    "note": "الصفحة تصنّف ثوران 1902",
+    "source": "https://en.wikipedia.org/wiki/Volcanic_explosivity_index",
+    "status": "صحيح"
+  },
+  "VEI 5 ‖ كارثة: ثوران فيزوف": {
+    "source": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
+    "status": "صحيح"
+  },
+  "VEI 6 ‖ كارثة: ثوران كراكاتوا": {
+    "source": "https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa",
+    "status": "صحيح"
+  },
+  "VEI 7 ‖ كارثة: ثوران تامبورا": {
+    "note": "أكبر ثوران مسجل",
+    "source": "https://volcano.si.edu/volcano.cfm?vn=264040",
+    "status": "صحيح"
+  },
+  "160 كم/س ‖ كارثة: ثوران مونت بيليه": {
+    "note": "ويكيبيديا (ثوران 1902): «السرعة الابتدائية للسحابتين حُسبت لاحقًا بأكثر من 160 كم/س (100 ميل/س)». فالرقم حدّ أدنى لا أعلى؛ ولهذا صار النصّ «تتجاوز 160» بدل «تصل إلى 160». و«600–700 كم/س» رقم عام للتدفقات البيروكلاستية لا لهذا الثوران.",
+    "source": "https://en.wikipedia.org/wiki/1902_eruption_of_Mount_Pel%C3%A9e",
+    "status": "صحيح"
+  },
+  "17 مليون ‖ كارثة: ثوران بيناتوبو": {
+    "note": "تقدير TOMS نحو 17 مليون طن من ثاني أكسيد الكبريت؛ وUSGS fs113-97 يقول «قرابة 20 مليون طن». الرقمان منشوران والفرق في طريقة التقدير (قمر صناعي مقابل حساب ميداني)، فالنصّ على الرقم الأدنى المنسوب لمصدره.",
+    "source": "https://pubs.usgs.gov/fs/1997/fs113-97/",
+    "status": "صحيح"
+  }
 }

@@ -52,7 +52,8 @@
     "check:floor:3": "sh scripts/lib/gate-run.sh scripts/check-print-floor.mjs --shard 3",
     "check:isolation": "sh scripts/lib/gate-run.sh scripts/check-gate-isolation.mjs",
     "check:rendered": "sh scripts/lib/gate-run.sh scripts/check-rendered-text.mjs",
-    "check:search": "sh scripts/lib/gate-run.sh scripts/check-search.mjs"
+    "check:search": "sh scripts/lib/gate-run.sh scripts/check-search.mjs",
+    "prepush": "node scripts/verify-local.mjs verify:code"
   },
   "dependencies": {
     "@types/three": "^0.186.0",

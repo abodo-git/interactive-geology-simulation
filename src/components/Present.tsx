@@ -71,19 +71,20 @@ export default function Present({ onClose }: { onClose: () => void }) {
   return createPortal(
     <div className="present fixed inset-0 z-[90] flex flex-col bg-[#05070d] text-slate-100" dir="rtl">
       <div className="no-print flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2">
-        <span className="text-[12px] font-black text-slate-400">عرض على الشاشة</span>
-        <span className="text-[12px] font-bold text-slate-500">{idx + 1} / {list.length}</span>
+        <span className="text-[13.5px] font-black text-slate-400">عرض على الشاشة</span>
+        <span className="text-[13.5px] font-bold text-slate-500">{idx + 1} / {list.length}</span>
+        <span className="hidden text-[12.5px] font-bold text-slate-500 xl:inline">مسافة: اكشف · ← →: تنقّل</span>
         <div className="ms-auto flex flex-wrap items-center gap-1">
           {cats.map((c) => (
             <button key={c} onClick={() => { setCat(c); setIdx(0); setRevealed(false); }}
-              className={`cursor-pointer rounded-lg px-2 py-1 text-[11.5px] font-bold transition-colors ${cat === c ? "bg-amber-400/20 text-amber-200" : "text-slate-400 hover:bg-white/10"}`}>
+              className={`cursor-pointer rounded-lg px-2.5 py-1.5 text-[14px] font-bold transition-colors ${cat === c ? "bg-amber-400/20 text-amber-200" : "text-slate-400 hover:bg-white/10"}`}>
               {c}
             </button>
           ))}
-          <button onClick={() => goTo(idx - 1)} aria-label="السؤال السابق" className="ms-2 cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-white/10"><ChevronRight className="size-4" /></button>
-          <button onClick={() => setRevealed((v) => !v)} aria-label="اكشف الإجابة" className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-white/10"><Eye className="size-4" /></button>
-          <button onClick={() => goTo(idx + 1)} aria-label="السؤال التالي" className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-white/10"><ChevronLeft className="size-4" /></button>
-          <button onClick={onClose} aria-label="إغلاق العرض" className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-white/10"><X className="size-4" /></button>
+          <button onClick={() => goTo(idx - 1)} aria-label="السؤال السابق" className="ms-2 cursor-pointer rounded-lg p-2 text-slate-400 hover:bg-white/10"><ChevronRight className="size-5" /></button>
+          <button onClick={() => setRevealed((v) => !v)} aria-label="اكشف الإجابة" className="cursor-pointer rounded-lg p-2 text-slate-400 hover:bg-white/10"><Eye className="size-5" /></button>
+          <button onClick={() => goTo(idx + 1)} aria-label="السؤال التالي" className="cursor-pointer rounded-lg p-2 text-slate-400 hover:bg-white/10"><ChevronLeft className="size-5" /></button>
+          <button onClick={onClose} aria-label="إغلاق العرض" className="cursor-pointer rounded-lg p-2 text-slate-400 hover:bg-white/10"><X className="size-5" /></button>
         </div>
       </div>
       {/* الجسم: الارتفاع محصور بالشاشة، والبوّابة تقيس الفيض على هذا العنصر نفسه */}

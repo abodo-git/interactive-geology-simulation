@@ -21,7 +21,7 @@ const MAG = /\b(Mw|VEI|PGA|M)\s*([\d.]+)/g;
 // «242,469» و«220,000». ورقم بهذا الحجم على ورقة مطبوعة ادّعاء كامل.
 const BIG = /(\d{1,3}(?:,\d{3})+|\d{4,})/g;
 
-const REVIEWS_PATH = "docs/claims-reviews.json";
+const REVIEWS_PATH = process.env.CLAIMS_REVIEWS || "docs/claims-reviews.json";
 const reviews = fs.existsSync(REVIEWS_PATH) ? JSON.parse(fs.readFileSync(REVIEWS_PATH, "utf8")) : {};
 const rows = [];
 const add = (where, text, claim) => rows.push({ where, text: text.slice(0, 150).replace(/\s+/g, " "), claim });
@@ -69,6 +69,31 @@ const rk = (r) => `${r.claim} ‖ ${r.where}`;
 const reviewed = list.filter((r) => reviews[rk(r)]);
 const wrong = reviewed.filter((r) => reviews[rk(r)].status === "خطأ");
 const opts = reviewed.filter((r) => ["مشتّت", "خيار"].includes(reviews[rk(r)].status));
+
+// ── المراجعة بالمعنى لا بالقيمة ─────────────────────────────────────────────
+// «100 ألف ضعف حرارة هيروشيما» و«100 ألف رحلة» رقمان متطابقان وكميّتان مختلفتان.
+// المراجعة مفتاحها «الادّعاء ‖ الموضع»، فالموضع الذي له مفتاحه روجع بمعناه؛ والموضع
+// الذي لا مفتاح له يرث مراجعة أول موضع. ويُطبع الاثنان مفصولين حتى لا يقرأ القارئ
+// ✓ على معنى لم يُراجَع. وإذا كان الادّعاء مخطئًا في موضع، فأي موضع آخر بلا مراجعة
+// بمعناه يُخفق التوليد: الخطأ في معنى لا يجوز أن يمرّ على معنى آخر بالوراثة.
+const ownReview = (claim, place) => reviews[`${claim} ‖ ${place}`];
+const placeStatus = (claim, place, first) => {
+  const own = ownReview(claim, place);
+  if (own) return { status: own.status, own: true };
+  const base = reviews[`${claim} ‖ ${first}`];
+  return base ? { status: base.status, own: false } : { status: null, own: false };
+};
+let reviewedByMeaning = 0, inheritedPositions = 0;
+const unresolvedWrong = [];
+for (const r of list) {
+  for (const place of r.places) {
+    const st = placeStatus(r.claim, place, r.where);
+    if (st.own) reviewedByMeaning += 1;
+    else if (st.status) inheritedPositions += 1;
+    if (!st.own && st.status === "خطأ") unresolvedWrong.push(`${r.claim} ‖ ${place}`);
+  }
+}
+
 const cell = (v) => String(v ?? "").replace(/\|/g, "،").replace(/\s+/g, " ").trim();
 
 console.log(`# الادّعاءات الرقمية في المحتوى\n`);
@@ -80,7 +105,11 @@ console.log(`رُوجع منها ${reviewed.length}، منها ${wrong.length} �
 // رقمًا يبدو مُراجَعًا وهو يحمل معنى آخر هو العائلة نفسها داخل أداة المراجعة.
 const multi = reviewed.filter((r) => r.places.length > 1);
 const inherited = multi.reduce((n, r) => n + (r.places.length - 1), 0);
-console.log(`و${multi.length} ادّعاءً منها يظهر في أكثر من موضع (${inherited} موضعًا آخر)، ومراجعته بموضعه الأول؛ ما عداه يرث ✓ ولا يحمل مراجعة مستقلة بمعناه.\n`);
+console.log(`و${multi.length} ادّعاءً منها يظهر في أكثر من موضع (${inherited} موضعًا آخر). روجع بمعناه ${reviewedByMeaning} موضعًا (له مفتاحه في ملف المراجعات)، و${inheritedPositions} موضعًا يرث مراجعة موضع آخر حيث الأرقام تصف الشيء نفسه.\n`);
+if (unresolvedWrong.length) {
+  console.error(`✗ ${unresolvedWrong.length} موضعًا يرث «خطأ» من موضع آخر ولا مراجعة له بمعناه: ${unresolvedWrong.slice(0, 5).join(" · ")}`);
+  process.exitCode = 1;
+}
 console.log(`## عائلة الخطأ التي يجب أن تُصاد أولًا: قيمة صحيحة عن كمية خاطئة\n`);
 console.log(`أربع مرّات في مراجعة واحدة، وكلّها تُقرأ قراءة سليمة ولا يكشفها إلا سؤال «عن أي شيء هذا الرقم؟»:`);
 console.log(`1) كتلة بدل حجم — «الوشاح السفلي 49% من كتلة الكوكب»، والمنشور 56% من حجمه.`);

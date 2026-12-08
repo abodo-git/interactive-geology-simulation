@@ -23,9 +23,15 @@ const committed = readFileSync(PATH, "utf8");
 // مراجعات لادّعاءات لم تبقَ في الجدول: ليست خطأً (تاريخ المراجعة يبقى)، لكن عددها
 // يُطبع لأن تراكمه الصامت هو العَرَض نفسه — أثر مشتقّ لا يعيد أحد اشتقاقه.
 const reviews = JSON.parse(readFileSync("docs/claims-reviews.json", "utf8"));
-const positions = new Set(
-  committed.split("\n").filter((l) => l.startsWith("| ") && !l.startsWith("| #")).map((l) => l.split("|")[4]?.trim())
-);
+// موضعان في الجدول: «الموضع» و«مواضع أخرى». حساب الأيتام بعمود واحد كان يعدّ
+// مراجعاتٍ حيّة أيتامًا، والعكس: يُقرأ العمودان.
+const positions = new Set();
+for (const l of committed.split("\n")) {
+  if (!l.startsWith("| ") || l.startsWith("| #")) continue;
+  const cols = l.split("|");
+  positions.add(cols[4]?.trim());
+  for (const p of (cols[5] || "").split("،")) if (p.trim() && p.trim() !== "—" && !p.trim().endsWith("…")) positions.add(p.trim());
+}
 const orphans = Object.keys(reviews).filter((k) => !positions.has(k.split(" ‖ ").slice(-1)[0]));
 const plant = process.argv.includes("--plant");
 const expected = plant ? generated.replace("## ", "## مغيّر بالغرس ") : generated;

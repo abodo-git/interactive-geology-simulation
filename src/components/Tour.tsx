@@ -67,7 +67,7 @@ export default function Tour({ go, onClose }: { go: (p: PageId) => void; onClose
           </div>
           <div className="flex gap-2">
             <button onClick={prev} disabled={i === 0}
-              className="btn !px-3 !py-1.5 !text-[12px] bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10 disabled:opacity-40">
+              className="btn btn-ghost !px-3 !py-1.5 !text-[12px]">
               <ArrowRight className="size-3.5" /> السابق
             </button>
             <button onClick={next} className="btn !px-3.5 !py-1.5 !text-[12px] bg-sky-400/20 text-sky-100 border border-sky-400/40 hover:bg-sky-400/30">

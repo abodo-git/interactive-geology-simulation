@@ -34,6 +34,8 @@ const TOKENS = ["[object Object]", "undefined", "NaN", "null", "None", "True", "
 // بحقّ في نصّ عربي.
 const ALLOW_LATIN = new Set(["km", "kg", "cm", "mm", "ms", "g", "m", "s", "pa"]);
 const LATIN = /\b[a-z]{2,}\b/g;
+// نقطتان أو فاصلة أو فاصلة منقوطة يلتصق بها حرف (عربي أو لاتيني) بلا فراغ.
+const WELD = /[:،؛](?=[\u0621-\u064Aa-zA-Z])/g;
 
 const PORT_WEB = 5500 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
@@ -85,6 +87,12 @@ const scan = (route, cls, s) => {
       at = s.indexOf(t, at + t.length);
     }
   }
+  // نصّ صحيح مرسومًا وخطأ مقروءًا: نقطتان أو فاصلة عربية يلتصق بهما حرف، فيقرأ
+  // القارئ «الشرح العلمي:الصفيحتان» جملةً واحدة. الفراغ في التخطيط لا يُنطق.
+  for (const m of s.matchAll(WELD)) {
+    const at = m.index;
+    hits.push(`${route} [${cls}]: «${m[0]}» ملتصقة في «…${s.slice(Math.max(0, at - 40), at + 40).replace(/\s+/g, " ")}…»`);
+  }
   for (const m of s.matchAll(LATIN)) {
     if (ALLOW_LATIN.has(m[0])) continue;
     const at = m.index;
@@ -101,7 +109,7 @@ for (const route of routes) {
     await evaluate(`(() => {
       let el = document.querySelector('[aria-live]');
       if (!el) { el = document.createElement('p'); el.setAttribute('aria-live','polite'); document.body.append(el); }
-      el.textContent = 'الشدة المقدرة [object Object] على مقياس ميركالي';
+      el.textContent = 'الشدة المقدرة [object Object] على مقياس ميركالي:قوي';
       return true;
     })()`);
     await sleep(200);
@@ -117,11 +125,16 @@ for (const route of routes) {
 }
 
 console.log(`غطّى الفحص ${routes.length} مسارًا: مرسوم ${drawnChars} محرفًا · sr-only ${srEls} عنصرًا · مناطق حيّة ${liveEls} عنصرًا`);
-console.log(`  الرموز المفحوصة: ${TOKENS.join(" · ")} · وكلمة لاتينية صغيرة داخل نصّ عربي (باستثناء ${[...ALLOW_LATIN].join("، ")})`);
+console.log(`  الرموز المفحوصة: ${TOKENS.join(" · ")} · وكلمة لاتينية صغيرة داخل نصّ عربي (باستثناء ${[...ALLOW_LATIN].join("، ")}) · ونقطة أو فاصلة ملتصقة بحرف`);
 
 if (PLANT) {
-  if (hits.length === 0) fatal("الغرس لم يُكشف — «[object Object]» حُقن في منطقة حيّة والفحص مرّ أخضر، فالفحص لا يكشف");
-  console.log(`✓ الغرس كُشف: ${hits.length} إصابة بعد حقن «[object Object]» في منطقة حيّة — الفحص يميّز فعلًا`);
+  // غرسان في نصّ واحد: كائن مُسلسَل، ونقطتان ملتصقتان بحرف. كل صنف على حدة،
+  // لأنّ غرسًا واحدًا لا يُثبت أنّ القاعدة الثانية تعمل.
+  const objHits = hits.filter((h) => h.includes("[object Object]"));
+  const weldHits = hits.filter((h) => h.includes("ملتصقة"));
+  if (!objHits.length) fatal("الغرس الأول لم يُكشف — «[object Object]» حُقن في منطقة حيّة والفحص مرّ أخضر");
+  if (!weldHits.length) fatal("الغرس الثاني لم يُكشف — «ميركالي:قوي» حُقن والفحص مرّ أخضر، فقاعدة الالتصاق لا تعمل");
+  console.log(`✓ الغرس كُشف: ${objHits.length} إصابة للكائن المُسلسَل و${weldHits.length} للنقطة الملتصقة — الفحص يميّز الصنفين`);
   process.exit(0);
 }
 
@@ -131,5 +144,5 @@ if (hits.length) {
   if (hits.length > 40) console.error(`  … و${hits.length - 40} أخرى`);
   process.exit(1);
 }
-console.log("✓ النصّ المرسوم: لا كائن مُسلسَل، ولا قيمة غير معرَّفة، ولا قالب لم يُنفَّذ، ولا كلمة لاتينية شاردة");
+console.log("✓ النصّ المرسوم: لا كائن مُسلسَل، ولا قيمة غير معرَّفة، ولا قالب لم يُنفَّذ، ولا كلمة لاتينية شاردة، ولا نقطة ملتصقة بحرف");
 process.exit(0);

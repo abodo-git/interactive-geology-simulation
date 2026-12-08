@@ -185,7 +185,7 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
                     <div className={`ws-cols mt-2 grid grid-cols-2 gap-x-6 ps-8 ${S.optGap}`}>
                       {opts.map((o, k) => (
                         <p key={k} className={`${S.opt} font-bold text-neutral-800`}>
-                          <span className="me-1 inline-grid size-5 place-items-center rounded-full border border-neutral-400 text-[11px] font-black">{LETTERS[k]}</span>
+                          <span className="me-1 inline-grid size-5 place-items-center rounded-full border border-neutral-400 text-[11px] font-black">{LETTERS[k]}</span>{" "}
                           {o}
                         </p>
                       ))}

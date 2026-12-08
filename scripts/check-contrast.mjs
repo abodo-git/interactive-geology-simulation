@@ -307,6 +307,9 @@ const CLIP_BASELINE = {
   // نفسها لم تبقَ في سطر أساس: البوّابة ترفض أي نصّ مقصوص داخل شريط الأقسام.
   "home@1440x900": 0, "home@search@1440x900": 0, "layers@1440x900": 1, "volcano@1440x900": 0, "quake@1440x900": 3,
   "plates@1440x900": 0, "waves@1440x900": 1, "rock@1440x900": 1,
+  // 2026-12-08 (ب): بطاقة الجولة تُقاس عند العرضين أيضاً (الحالات تُوسَّع للمسار
+  // الأساس على 1440 كما على 360). المقيس عند 1440×900: صفر مقصوص.
+  "home@tour@1440x900": 0,
 };
 if (CLIP_BASELINE.__seed !== CLIP_SEED) {
   console.error(`re-measure: seed changed - lines were measured with ${CLIP_BASELINE.__seed}, gate now uses ${CLIP_SEED}`);

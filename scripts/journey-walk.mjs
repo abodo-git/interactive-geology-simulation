@@ -17,6 +17,8 @@ const PORT_WEB = 5900 + Math.floor(Math.random() * 90), PORT = 9700 + Math.floor
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
 const LIMIT_MS = 300;
 // حدّ أوّل تفاعل على صفحة باردة: يُطبع كل تشغيل، ويُمسك التعليق لا البطء.
+// وهذا الحدّ ليس ميزانية أداء: طلبُ أوّل نقرة أسرع يحتاج رقمًا آخر بدليله،
+// وتخفيضُ حدّ التعليق لتبدو النسخة سريعة هو ما يحوّل البوّابة إلى ضجيج.
 const COLD_MS = 1500;
 const CLEAR_PLANT = process.env.WALK_CLEAR_PLANT === "1"; // proof: with the stored run cleared before Back the walk must fail
 const STALE_PLANT = process.env.WALK_STALE_PLANT === "1";

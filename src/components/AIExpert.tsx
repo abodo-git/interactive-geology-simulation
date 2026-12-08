@@ -161,7 +161,7 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
               </div>
               <div>
                 <div className="font-display text-[13px] font-black text-white">المستشار الجيولوجي</div>
-                <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
                   {status.phase === "testing" ? (
                     <><Loader2 className="size-2.5 animate-spin text-amber-400" /> يختبر الاتصال الآن</>
                   ) : connected ? (
@@ -311,12 +311,12 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
                         </div>
                       )}
                       {(m.model || m.local) && (
-                        <p className="mt-1 px-1 text-[9px] font-bold muted-ink">
+                        <p className="mt-1 px-1 text-[11px] font-bold muted-ink">
                           {m.local ? "المكتبة المحلية — بدون إنترنت" : `Gemini • ${m.model}`}
                         </p>
                       )}
                       {m.notes && m.notes.length > 0 && (
-                        <p className="mt-1 px-1 text-[9.5px] leading-relaxed muted-ink">ℹ️ {m.notes.join(" ")}</p>
+                        <p className="mt-1 px-1 text-[11px] leading-relaxed muted-ink">ℹ️ {m.notes.join(" ")}</p>
                       )}
                     </div>
                   </div>
@@ -360,10 +360,10 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
                   </button>
                 </div>
                 <div className="mt-1.5 flex items-center justify-between px-1">
-                  <button onClick={() => setTab("settings")} className="flex items-center gap-1 text-[9.5px] font-bold muted-ink hover:text-slate-300 cursor-pointer">
+                  <button onClick={() => setTab("settings")} className="flex items-center gap-1 text-[11px] font-bold muted-ink hover:text-slate-300 cursor-pointer">
                     <Settings2 className="size-2.5" /> {hasKey ? `المفتاح: ••••${cleanKey(key).slice(-6)}` : "أضف مفتاح Gemini لتحليل أعمق"}
                   </button>
-                  <span className="text-[9px] font-bold text-slate-600">{connected ? "متصل" : hasKey ? "لم يُختبر" : "محلي"}</span>
+                  <span className="text-[11px] font-bold text-slate-600">{connected ? "متصل" : hasKey ? "لم يُختبر" : "محلي"}</span>
                 </div>
               </div>
             </>

@@ -75,7 +75,7 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const today = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+  const today = new Date().toLocaleDateString("ar-EG-u-nu-latn", { year: "numeric", month: "long", day: "numeric" });
 
   // الطباعة تحتاج أن يكون المفتاح قد ظهر في الصفحة قبل فتح نافذة الطباعة، وإلا طُبعت النسخة السابقة
   const printAs = (withKeyPage: boolean) => {

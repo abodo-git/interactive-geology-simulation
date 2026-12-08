@@ -14,7 +14,7 @@ export default function Handout({ onClose }: { onClose: () => void }) {
   const cats = useMemo(() => [ALL, ...Array.from(new Set(glossary.map((g) => g.cat)))], []);
   const [cat, setCat] = useState<string>(ALL);
   const list = useMemo(() => (cat === ALL ? glossary : glossary.filter((g) => g.cat === cat)), [cat]);
-  const today = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+  const today = new Date().toLocaleDateString("ar-EG-u-nu-latn", { year: "numeric", month: "long", day: "numeric" });
   // سطر المعلم على الورقة نفسها: خطأ واحد منسوب إلى سؤال في بيانات الاختبار، لا
   // نصًّا مكتوبًا لهذه الورقة. التصنيف يقود إلى وحدته، والوحدة تحمل خطأها الأوّل.
   const note = useMemo(() => {

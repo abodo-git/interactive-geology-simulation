@@ -117,6 +117,13 @@ const scan = (route, cls, s) => {
     const at = m.index;
     hits.push(`${route} [${cls}]: ترميز أسّي «${m[0]}» في «…${s.slice(Math.max(0, at - 40), at + m[0].length + 40).replace(/\s+/g, " ")}…»`);
   }
+  // أرقام هندية مرسومة: التطبيق يكتب الأرقام غربية في كل مكان، وcheck:numerals
+  // يفحص الملفات لا ما يُنسَّق وقت العرض. تاريخ الورقة المطبوعة كان يُكتب
+  // «٨ ديسمبر ٢٠٢٦» بجانب «14 سؤالاً» في الورقة نفسها، ولا بوابة ملفات ترى ذلك.
+  for (const m of s.matchAll(/[\u0660-\u0669\u06F0-\u06F9]+/g)) {
+    const at = m.index;
+    hits.push(`${route} [${cls}]: رقم هندي «${m[0]}» في «…${s.slice(Math.max(0, at - 40), at + m[0].length + 40).replace(/\s+/g, " ")}…»`);
+  }
   for (const m of s.matchAll(LATIN)) {
     if (ALLOW_LATIN.has(m[0])) continue;
     const at = m.index;
@@ -129,7 +136,16 @@ for (const route of routes) {
   await send("Page.navigate", { url: "about:blank" });
   await send("Page.navigate", { url: `${BASE}#/${route}` });
   await sleep(1400);
-  if (PLANT === "tiles" && route === "home") {
+  if (PLANT === "indic") {
+    await evaluate(`(() => {
+      const main = document.querySelector('main') || document.body;
+      const p = document.createElement('p');
+      p.textContent = 'التاريخ: ٨ ديسمبر ٢٠٢٦';
+      main.append(p);
+      return true;
+    })()`);
+    await sleep(200);
+  } else if (PLANT === "tiles" && route === "home") {
     await evaluate(`(() => {
       const el = document.querySelector('[data-stat="mw"]');
       if (el) el.textContent = '8.5';
@@ -200,6 +216,12 @@ console.log(`  الرموز المفحوصة: ${TOKENS.join(" · ")} · وكلم
 if (PLANT) {
   // غرسان في نصّ واحد: كائن مُسلسَل، ونقطتان ملتصقتان بحرف. كل صنف على حدة،
   // لأنّ غرسًا واحدًا لا يُثبت أنّ القاعدة الثانية تعمل.
+  if (PLANT === "indic") {
+    const indicHits = hits.filter((h) => h.includes("رقم هندي"));
+    if (!indicHits.length) fatal("غرس الأرقام الهندية لم يُكشف — حُقن «٨ ديسمبر ٢٠٢٦» والفحص مرّ أخضر");
+    console.log(`✓ الغرس كُشف: ${indicHits.length} إصابة لرقم هندي مرسوم`);
+    process.exit(0);
+  }
   if (PLANT === "tiles") {
     const tileHits = hits.filter((h) => h.includes("بطاقة «mw»"));
     if (!tileHits.length) fatal("غرس البطاقات لم يُكشف — كُتب 8.5 في بطاقة Mw والبيانات 9.5 والفحص مرّ أخضر");

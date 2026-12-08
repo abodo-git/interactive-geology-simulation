@@ -77,6 +77,9 @@ const LAYOUT_SCAN = `(() => {
   return JSON.stringify({ W, n: boxes.length, overlaps: overlaps.slice(0, 20), clipped: clipped.slice(0, 12) });
 })()`;
 
+// أرضية امتلاء الورقة: ورقة ينتهي نصّها فوق هذا الحدّ عيبُ تقسيم لا توفير.
+const PAGE_TAIL_MIN = 0.33;
+
 const ONLY = (process.env.PRINT_ONLY || "").split(",").map((x) => x.trim()).filter(Boolean);
 const MINE = ONLY.length ? ROUTES.filter((r) => ONLY.includes(r.route)) : ROUTES;
 
@@ -126,6 +129,7 @@ const preview = spawn("./node_modules/.bin/vite", ["preview", "--port", String(P
 try {
   if (!(await up())) { console.error("✗ لم يقم خادم المعاينة على " + ORIGIN); process.exit(1); }
   const rows = [];
+  const tailNotes = [];
   const plantHits = [];
   let failed = 0, textFailed = 0;
   for (const r of MINE) {
@@ -148,15 +152,32 @@ try {
     const text = execFileSync("pdftotext", [pdf, "-"], { encoding: "utf8" });
     const lines = text.split("\n").filter((l) => l.replace(/[\u200e\u200f\u202a-\u202e]/g, "").trim().length > 0).length;
     const pages = Number((execFileSync("pdfinfo", [pdf], { encoding: "utf8" }).match(/^Pages:\s+(\d+)/m) || [, 0])[1]);
+    // تقسيم الصفحات: أين ينتهي النصّ في كل ورقة. ورقة ينتهي نصّها في الثلث
+    // الأعلى عيبُ تقسيم — ذيلٌ دُفع إلى ورقة جديدة، أو ورقةٌ فارغة، أو عنوانٌ
+    // وحده. عدّ الأسطر لا يرى ذلك، ولا يرى كلفته: ورقٌ يُطبع ولا يُقرأ.
+    const fills = [];
+    {
+      const bbox = execFileSync("pdftotext", ["-bbox", pdf, "-"], { encoding: "utf8" });
+      for (const [, h, body] of bbox.matchAll(/<page width="[\d.]+" height="([\d.]+)">([\s\S]*?)<\/page>/g)) {
+        const ys = [...body.matchAll(/yMax="([\d.]+)"/g)].map((m) => Number(m[1]));
+        fills.push(ys.length ? Math.max(...ys) / Number(h) : 0);
+      }
+    }
+    const tails = fills.map((f, i) => [i + 1, f]).filter(([, f]) => f < PAGE_TAIL_MIN);
     const bad = [];
     if (lines < r.minLines) bad.push(`نص ${lines} سطراً < ${r.minLines}`);
     if (r.minPages && pages < r.minPages) bad.push(`${pages} صفحة < ${r.minPages}`);
+    // يقيس ويطبع ولا يحكم بعد: هل الورقة الأخيرة القصيرة عيبٌ دائمًا؟ الزلازل
+    // صارت ورقتين وهي المطلوب، وذيلها 15% — والقاعدة «الثلث الأعلى» تعُدّها
+    // عيبًا. الحكم ينتظر قرارًا في الحدّ وفي استثناء الورقة الأخيرة.
+    if (tails.length) tailNotes.push(`${r.route}: ` + tails.map(([p, f]) => `ص${p} ${(f * 100).toFixed(0)}%`).join(" · "));
     rows.push(`${r.route.padEnd(8)} ${String(lines).padStart(4)} سطراً  ${String(pages).padStart(2)} صفحة  ${bad.length ? "✗ " + bad.join("، ") : "✓"}`);
     if (PLANT && bad.some((b) => b.startsWith("نص"))) plantHits.push(r.route);
     if (bad.length) { failed++; textFailed++; }
     await wait(1200); // فاصل بين نسخ Chrome: التشغيل المتلاحق كان يعلّق أحياناً
   }
   console.log(rows.join("\n"));
+  if (tailNotes.length) console.log(`· تقسيم الصفحات (قياس لا حكم): ${tailNotes.join(" · ")}`);
 
   // ── لقطة الصفائح على الورق ────────────────────────────────────────────
   // وجود <img> أو سلسلة base64 لا يثبت صورة: Chrome في CI قد يرسم برمجيًا

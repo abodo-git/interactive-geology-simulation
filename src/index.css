@@ -281,6 +281,17 @@ canvas { display: block; }
     page-break-inside: avoid;
   }
 
+  /* البطاقة الصغيرة لا تُشقّ، لكن لوحة تحكّم أطول من صفحة لا تبقى قطعةً واحدة:
+     لوحة الزلازل 869px وbreak-inside:avoid، فكانت تُدفع كاملةً إلى الصفحة
+     الثانية ويبقى العنوان وحده في الأولى ثم ورقة ثالثة فارغة. المسرح وحده
+     يُسمح فيه بالشقّ؛ الملاحظات وورق الطالب تبقى كما هي. */
+  .lab-stage .glass, .lab-stage .glass-soft { break-inside: auto !important; page-break-inside: auto !important; }
+
+  /* حاوي المشهد ثلاثي الأبعاد: القماش مخفي بالقاعدة العامة، فيبقى الحاوي
+     صندوقًا فارغًا بارتفاعه يُدفع إلى ورقة رابعة بلا كلمة (قِيس على الموجات:
+     ورقة ثالثة صفر كلمة). يُخفى الحاوي نفسه. */
+  .lab-stage > [role="img"] { display: none !important; }
+
   /* نص داكن على ورق أبيض */
   body, div, p, span, li, td, th, strong, label, h1, h2, h3, h4, h5, article { color: #111 !important; }
   h1, h2, h3 { color: #000 !important; }
@@ -307,6 +318,16 @@ canvas { display: block; }
   .note-panel a, .note-panel button { display: none !important; }
 
   .anim-page, .anim-fade-up { animation: none !important; opacity: 1 !important; }
+
+  /* ارتفاع 100% على الورق يعني «صفحة كاملة»، لا «املأ الشاشة». الحاويات
+     h-full تدفع ورقةً ثالثة فارغة بعد أن ينتهي المحتوى في الثانية — قِيس على
+     الزلازل والموجات: صفحة ثالثة بلا كلمة واحدة. */
+  html, body, #root, .anim-page { height: auto !important; min-height: 0 !important; }
+
+  /* صندوق flex لا يُقسَّم على صفحات في Chrome: المسرح كله يُدفع إلى الصفحة
+     التالية كتلةً واحدة، فتبقى الأولى بالعنوان فقط، أو يُدفع ذيله إلى ورقة
+     ثالثة فارغة. على الورق نُعيده كتلة عادية فيتدفّق ويُقسَّم. */
+  .anim-page { display: block !important; }
   a[href]::after { content: ""; }
 
   /* عمود واحد على الورق حتى يتدفق المحتوى بلا فراغات جانبية */

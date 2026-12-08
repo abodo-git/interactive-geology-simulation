@@ -21,6 +21,7 @@
 import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
+import { earthLayers, plates, quakeMaxMw, volcanoVeiMax } from "../src/data/content.ts";
 
 const ROUTES_ALL = ["home", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "glossary", "history", "safety"];
 const pick = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -31,6 +32,16 @@ const routes = pick.length ? pick : ROUTES_ALL;
 // وهذه القاعدة تمنع رجوعه. مُقيَّدة بالمسار: مختبر الزلازل يقول «عمق البؤرة»
 // عن عمق صحيح، فمنع الكلمة في التطبيق كلّه كان سيمنع جملة سليمة.
 const TERMS = [{ route: "waves", bad: "البؤرة", why: "تقاطع الدوائر على السطح يعطي المركز السطحي لا البؤرة" }];
+
+// أرقام الرئيسية: أربع بطاقات إحصاء تُرسم من البيانات نفسها (لا حرفيًّا)، وهذه
+// القاعدة تمنع أن يعود أحدها رقمًا مكتوبًا بيده فيخالف المصدر بصمت. تُقرأ من
+// النصّ المرسوم داخل البطاقة، لا من الثابت الذي بُنيت منه.
+const STATS = {
+  layers: String(earthLayers.length),
+  mw: String(quakeMaxMw),
+  plates: String(plates.length),
+  vei: String(volcanoVeiMax),
+};
 const PLANT = process.env.RENDERED_PLANT || "";
 
 // ما لا يجوز أن يُرسم. الأربعة الأولى رصدت فعلًا، والبقية نفس العلّة بلغة أخرى.
@@ -118,7 +129,14 @@ for (const route of routes) {
   await send("Page.navigate", { url: "about:blank" });
   await send("Page.navigate", { url: `${BASE}#/${route}` });
   await sleep(1400);
-  if (PLANT === "epicenter" && route === "waves") {
+  if (PLANT === "tiles" && route === "home") {
+    await evaluate(`(() => {
+      const el = document.querySelector('[data-stat="mw"]');
+      if (el) el.textContent = '8.5';
+      return !!el;
+    })()`);
+    await sleep(200);
+  } else if (PLANT === "epicenter" && route === "waves") {
     await evaluate(`(() => {
       const main = document.querySelector('main') || document.body;
       const p = document.createElement('p');
@@ -153,6 +171,15 @@ for (const route of routes) {
   scan(route, "مرسوم", got.drawn);
   for (const s of got.sr) scan(route, "sr-only", s);
   for (const s of got.live) scan(route, "حيّ", s);
+  if (route === "home") {
+    const tiles = await evaluate(`(() => JSON.stringify([...document.querySelectorAll('[data-stat]')].map((e) => [e.dataset.stat, (e.textContent || "").trim()])))()`);
+    for (const [k, v] of JSON.parse(tiles || "[]")) {
+      if (!(k in STATS)) { hits.push(`home: بطاقة إحصاء بلا مقابل في البيانات «${k}»`); continue; }
+      if (v !== STATS[k]) hits.push(`home: بطاقة «${k}» ترسم ${v} والبيانات تقول ${STATS[k]}`);
+    }
+    const seen = new Set(JSON.parse(tiles || "[]").map(([k]) => k));
+    for (const k of Object.keys(STATS)) if (!seen.has(k)) hits.push(`home: بطاقة «${k}» غابت من الصفحة`);
+  }
   for (const t of TERMS) {
     if (t.route !== route) continue;
     // المرسوم نصّ واحد، والحيّ/sr-only مصفوفات: التكرار على نصّ يمرّ محرفًا
@@ -173,6 +200,12 @@ console.log(`  الرموز المفحوصة: ${TOKENS.join(" · ")} · وكلم
 if (PLANT) {
   // غرسان في نصّ واحد: كائن مُسلسَل، ونقطتان ملتصقتان بحرف. كل صنف على حدة،
   // لأنّ غرسًا واحدًا لا يُثبت أنّ القاعدة الثانية تعمل.
+  if (PLANT === "tiles") {
+    const tileHits = hits.filter((h) => h.includes("بطاقة «mw»"));
+    if (!tileHits.length) fatal("غرس البطاقات لم يُكشف — كُتب 8.5 في بطاقة Mw والبيانات 9.5 والفحص مرّ أخضر");
+    console.log(`✓ الغرس كُشف: ${tileHits[0]}`);
+    process.exit(0);
+  }
   if (PLANT === "epicenter") {
     const termHits = hits.filter((h) => h.includes("«البؤرة»"));
     if (!termHits.length) fatal("غرس المصطلح لم يُكشف — حُقن «موقع البؤرة» في صفحة الموجات والفحص مرّ أخضر");

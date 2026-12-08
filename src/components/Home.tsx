@@ -57,13 +57,13 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
           </div>
           <div className="anim-fade-up mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-3xl" style={{ animationDelay: "320ms" }}>
             {[
-              { v: String(earthLayers.length), l: "طبقات أرضية قابلة للاستكشاف" },
-              { v: String(quakeMaxMw), l: "أقصى شدة زلزال بالمحاكاة (Mw)" },
-              { v: String(plates.length), l: "صفيحة تكتونية بحركتها الحقيقية" },
-              { v: String(volcanoVeiMax), l: "أقصى مؤشر انفجار بركاني VEI" },
+              { k: "layers", v: String(earthLayers.length), l: "طبقات أرضية قابلة للاستكشاف" },
+              { k: "mw", v: String(quakeMaxMw), l: "أقصى شدة زلزال بالمحاكاة (Mw)" },
+              { k: "plates", v: String(plates.length), l: "صفيحة تكتونية بحركتها الحقيقية" },
+              { k: "vei", v: String(volcanoVeiMax), l: "أقصى مؤشر انفجار بركاني VEI" },
             ].map((s) => (
               <div key={s.l} className="rounded-2xl border border-white/12 bg-black/45 px-4 py-3 backdrop-blur-md">
-                <div className="font-display text-2xl font-black text-ember">{s.v}</div>
+                <div data-stat={s.k} className="font-display text-2xl font-black text-ember">{s.v}</div>
                 <div className="mt-0.5 text-[11px] font-bold leading-snug text-slate-300">{s.l}</div>
               </div>
             ))}

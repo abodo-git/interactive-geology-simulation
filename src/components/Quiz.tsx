@@ -192,7 +192,7 @@ export default function Quiz() {
     const tone = pct >= 70 ? "#4ade80" : pct >= 40 ? "#fbbf24" : "#ef4444";
     return (
       <div className="anim-page h-full overflow-y-auto">
-        <PageHeader icon={BrainCircuit} title="اختبار المفاهيم الجيولوجية" sub={`النتيجة النهائية — ${cat}`} accent="#fbbf24" />
+        <PageHeader icon={BrainCircuit} title="اختبار المفاهيم الجيولوجية" sub={`النتيجة النهائية — ${cat === ALL ? "كل الفئات" : cat}`} accent="#fbbf24" />
         <div className="mx-auto max-w-2xl pb-10">
           <div className="glass rounded-3xl p-8 text-center">
             <div className="mx-auto mb-4 grid size-20 place-items-center rounded-full" style={{ background: `${tone}1c`, boxShadow: `inset 0 0 0 2px ${tone}66` }}>

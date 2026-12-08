@@ -2,9 +2,25 @@
 // 1) معاملات معادلة التوهين تُقرأ من المصدر وتُقيَّم عند نقاط مرجعية منشورة.
 // 2) حدود نطاقات الشدة (PGA → MMI) تطابق عتبات USGS المعتمدة.
 // أي انحراف يفشل البناء — لأن الرقم الصامت يعود إلى قيمته القديمة دون أن يشتكي أحد.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 
-const src = readFileSync("src/components/Earthquake.tsx", "utf8");
+// الغرس: MODEL_PLANT=1 ينسخ المصدر إلى ملف مؤقّت ويزحزح معامل التوهين b بمقدار
+// +0.4، ويجب أن يخرج الفحص أحمر. البوّابة تقرأ مسارًا قابلًا للاستبدال لهذا
+// الغرض وحده؛ المسار الافتراضي هو المصدر الحقيقي.
+const PLANT = process.env.MODEL_PLANT === "1";
+const EQ_PATH = "src/components/Earthquake.tsx";
+const VOL_PATH = "src/components/Volcano.tsx";
+let eqPath = EQ_PATH, volPath = VOL_PATH;
+const temp = [];
+if (PLANT) {
+  const eqSrc = readFileSync(EQ_PATH, "utf8");
+  const shifted = eqSrc.replace(/(const logPGA = -?[\d.]+ \+ )([\d.]+)( \* mw)/, (m, a, b, c) => a + (Number(b) + 0.4).toFixed(2) + c);
+  if (shifted === eqSrc) { console.error("✗ الغرس لم يُطبَّق: لم أجد معامل b في المعادلة"); process.exit(1); }
+  eqPath = "/tmp/__plant-earthquake.tsx";
+  writeFileSync(eqPath, shifted); temp.push(eqPath);
+}
+process.on("exit", () => { for (const f of temp) { try { unlinkSync(f); } catch { /* رُفع */ } } });
+const src = readFileSync(eqPath, "utf8");
 const failures = [];
 const fail = (m) => { failures.push(m); };
 
@@ -52,7 +68,7 @@ if (th.length !== expect.length) fail(`عدد نطاقات الشدة ${th.lengt
 th.forEach((v, i) => { if (Math.abs(v - expect[i]) > 1e-9) fail(`عتبة الشدة ${i}: ${v} بدل ${expect[i]} g`); });
 
 // ===== 3) البركان: أس اللزوجة وجدول حجم VEI =====
-const vol = readFileSync("src/components/Volcano.tsx", "utf8");
+const vol = readFileSync(volPath, "utf8");
 const exp = vol.match(/const VISC_EXP = (\d+);/);
 const e = exp ? Number(exp[1]) : null;
 if (e === null) { fail("لم أجد VISC_EXP في Volcano.tsx"); skipped.push("تأكيدا اللزوجة"); }
@@ -78,6 +94,11 @@ console.log(`✓ نموذج الزلزال سليم: معاملات ${a}/${b}/${
 // نجاحًا». التخطّي المُعلَّل بسبب غير القراءة يبقى تخطيًا ويُطبع باسمه.
 const ran = (pga ? windows.length : 0) + th.length + (flat.length ? 1 : 0) + (e === null ? 0 : 2);
 console.log(`• الحصيلة: ${ran} تأكيدًا جرى، ${skipped.length} مجموعة تُخطّيت${skipped.length ? ` — ${skipped.join(" · ")}` : ""}`);
+if (PLANT) {
+  if (!failures.length) { console.error("✗ الغرس لم يُكشف — زُحزح معامل التوهين 0.4 والفحص مرّ أخضر"); process.exit(1); }
+  console.log(`✓ الغرس كُشف: ${failures.length} إخفاقًا بعد زحزحة معامل التوهين b بمقدار 0.4`);
+  process.exit(0);
+}
 if (failures.length) {
   console.error(`\n✗ ${failures.length} إخفاق${skipped.length ? ` (منها ${skipped.length} بسبب قراءة فاشلة — التخطّي هنا إخفاق لا تخطٍّ)` : ""}:`);
   for (const f of failures) console.error("  ✗ " + f);

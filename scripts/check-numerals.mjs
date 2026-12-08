@@ -2,12 +2,20 @@
 // مصر تكتب 123 لا ١٢٣، فالأرقام الهندية الشرقية شاذّة في واجهة مصرية.
 // تفحص هذه الحراسة المصدر والمخرجات المبنية، وتفشل على أي رقم شرقي جديد
 // أو على أي تنسيق عددي عربي بلا -u-nu-latn (لأن ar-EG وحدها تولّد ٠١٢٣).
-import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync, writeFileSync, unlinkSync } from "node:fs";
 import { join, extname, basename } from "node:path";
 
 const EASTERN = /[\u0660-\u0669\u06F0-\u06F9]/; // هندية شرقية + فارسية
 const SELF = basename(import.meta.filename || "check-numerals.mjs");
 const CODE = new Set([".ts", ".tsx", ".js", ".mjs", ".jsx", ".css", ".html", ".json"]);
+
+// الغرس: NUMERALS_PLANT=1 يكتب ملفًا فيه رقم هندي شرقي، ويجب أن يخرج الفحص
+// أحمر. فحصٌ لم يُشاهَد أحمر مرّة هو فحص لم يُختبر، بل جُرِّب فقط.
+const PLANT = process.env.NUMERALS_PLANT === "1";
+const PLANT_PATH = "src/__plant-numerals.ts";
+if (PLANT) writeFileSync(PLANT_PATH, 'export const plant = "١٢٣";\n');
+const dropPlant = () => { if (PLANT) { try { unlinkSync(PLANT_PATH); } catch { /* رُفع */ } } };
+process.on("exit", dropPlant);
 
 const files = [];
 function walk(dir) {
@@ -36,6 +44,11 @@ for (const f of files) {
   });
 }
 
+if (PLANT) {
+  if (!problems.length) { console.error(`✗ الغرس لم يُكشف — كُتب «١٢٣» في ${PLANT_PATH} والفحص مرّ أخضر`); process.exit(1); }
+  console.log(`✓ الغرس كُشف: ${problems.length} إصابة بعد حقن رقم هندي شرقي في ${PLANT_PATH}`);
+  process.exit(0);
+}
 if (problems.length) {
   console.error("✗ أرقام غير موحّدة:\n" + problems.map((p) => "  " + p).join("\n"));
   process.exit(1);

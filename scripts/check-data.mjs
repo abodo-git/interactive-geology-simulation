@@ -1,9 +1,23 @@
 import fs from "node:fs";
 // فحوص سلامة المحتوى: تُشغَّل في CI قبل البناء حتى لا ينشر خطأ في البيانات موقعاً مكسوراً
-import {
+// الغرس: DATA_PLANT=1 ينسخ content.ts إلى نسخة فيها نسبة طبقة مزحزحة، ويجب أن
+// يخرج الفحص أحمر. القراءة ديناميكية لهذا الغرض وحده؛ المسار الافتراضي هو
+// المصدر الحقيقي، ولا يمرّ أي شيء آخر عبر هذا الباب.
+const PLANT = process.env.DATA_PLANT === "1";
+let dataSrc = "../src/data/content.ts";
+if (PLANT) {
+  const orig = fs.readFileSync("src/data/content.ts", "utf8");
+  // غرس بنيوي: مؤشر جواب خارج نطاق خياراته — شرط لا يجوز أن يمرّ.
+  const shifted = orig.replace("a: 0,", "a: 9,");
+  if (shifted === orig) { console.error("✗ الغرس لم يُطبَّق: لم أجد مؤشر جواب في content.ts"); process.exit(1); }
+  fs.writeFileSync("src/data/__plant-content.ts", shifted);
+  dataSrc = "../src/data/__plant-content.ts";
+}
+process.on("exit", () => { if (PLANT) { try { fs.unlinkSync("src/data/__plant-content.ts"); } catch { /* رُفع */ } } });
+const {
   earthLayers, plates, boundaries, glossary, quiz, disasters,
   quakeSafety, volcanoSafety, aiLocalAnswers, boundaryTypeAr,
-} from "../src/data/content.ts";
+} = await import(dataSrc);
 import { isEpicenterId } from "../src/data/seismic.ts";
 
 const errors = [];
@@ -375,6 +389,11 @@ if (process.env.WRITE_COLLISION_BASELINE === "1") {
   console.log(`• ملف الأساس: ${baselineKeys.size} بصمة، منها ${stale.length} زائدة و${malformed.length} غير قانونية (المطلوب صفر)`);
 }
 
+if (PLANT) {
+  if (!errors.length) { console.error("✗ الغرس لم يُكشف — كُتب مؤشر جواب خارج النطاق والفحص مرّ أخضر"); process.exit(1); }
+  console.log(`✓ الغرس كُشف: ${errors.length} إخفاقًا بعد كتابة مؤشر جواب خارج نطاق خياراته في نسخة من content.ts`);
+  process.exit(0);
+}
 if (errors.length) {
   console.error(`✗ فحص المحتوى: ${errors.length} مشكلة`);
   for (const e of errors) console.error("  - " + e);

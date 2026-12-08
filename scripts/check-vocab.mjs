@@ -9,7 +9,7 @@
 // يُوسَّع بلا سطر مكتوب هنا.
 //
 // الاستخدام: node scripts/check-vocab.mjs
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, writeFileSync, unlinkSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const SRC = "src";
@@ -58,6 +58,12 @@ function walk(dir) {
   return out;
 }
 
+// الغرس: VOCAB_PLANT=1 يكتب ملفًا يكتب كلمة قسم بيدها، ويجب أن يخرج الفحص أحمر.
+const PLANT = process.env.VOCAB_PLANT === "1";
+const PLANT_PATH = join(SRC, "__plant-vocab.tsx");
+if (PLANT) writeFileSync(PLANT_PATH, `export const plant = "${vocab[0]}";\n`);
+process.on("exit", () => { if (PLANT) { try { unlinkSync(PLANT_PATH); } catch { /* رُفع */ } } });
+
 const files = walk(SRC).sort();
 const errors = [];
 let scanned = 0, exemptHits = 0;
@@ -82,6 +88,11 @@ for (const f of files) {
 console.log(`• المفردات: ${vocab.length} كلمة معرَّفة في ${COPY}؛ فُحص ${scanned} ملفًا؛ استثناء معلن: ${EXEMPT.size} (${exemptHits} إصابة)، واستثناء جزئي: ${SCOPED.size}؛ مخالفات: ${errors.length}`);
 for (const [p, why] of EXEMPT) console.log(`  - مستثنى: ${p} — ${why}`);
 for (const [p, v] of SCOPED) console.log(`  - مستثنى جزئيًا: ${p} — ${v.words.join("، ")} (${v.why})`);
+if (PLANT) {
+  if (!errors.length) { console.error(`✗ الغرس لم يُكشف — كُتبت «${vocab[0]}» بيدها في ${PLANT_PATH} والفحص مرّ أخضر`); process.exit(1); }
+  console.log(`✓ الغرس كُشف: ${errors.length} إصابة بعد كتابة «${vocab[0]}» بيدها في ${PLANT_PATH}`);
+  process.exit(0);
+}
 if (errors.length) {
   console.error(`✗ المفردات: ${errors.length} كلمة قسم مكتوبة خارج ${COPY}`);
   for (const e of errors) console.error("  - " + e);

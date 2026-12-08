@@ -73,7 +73,7 @@ for (const [w, h, mobile] of process.env.WALK_ONLY === "sim" ? [] : QUIZ_VIEWS) 
     lines.push(cold
       ? `${tag}: answer 1 (cold) -> ${a.ms}ms (cold bound ${COLD_MS})`
       : `${tag}: answer ${q + 1} -> ${a.ms}ms (limit ${LIMIT_MS})`);
-    if (!a.ok || a.ms === null || a.ms > (cold ? COLD_MS : LIMIT_MS)) failures.push(`${tag}: answer ${q + 1} response ${a.ms}ms`);
+    if (!a.ok || a.ms === null || a.ms > (cold ? COLD_MS : LIMIT_MS)) failures.push(`${tag}: answer ${q + 1} response ${a.ms}ms against ${cold ? `the cold bound ${COLD_MS}ms` : `the limit ${LIMIT_MS}ms`}${cold ? " (first answer after a fresh load)" : ""}`);
     const n = await tap(`[...document.querySelectorAll('button')].find(b=>/السؤال التالي|عرض النتيجة/.test(b.innerText))`);
     lines.push(`${tag}: next ${q + 1} -> ${n.ms}ms`);
     if (!n.ok || n.ms === null || n.ms > LIMIT_MS) failures.push(`${tag}: next ${q + 1} response ${n.ms}ms`);

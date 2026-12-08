@@ -82,8 +82,14 @@ const seeded = await ev(`(() => { try { sessionStorage.setItem('geo_quiz_run', $
 if (seeded !== 1) { console.error("✗ لم تُزرع المحاولة في sessionStorage"); done(1); }
 
 await send("Page.navigate", { url: `${BASE}#/summary` });
+// الانتظار شرطيّ لا مؤقّت: 40 دورة × 300 مللي = 12 ث كانت تكفي محليًا وتنقضي
+// على آلة CI محمّلة قبل أن يُركَّب الملخص (أخفق 98254af بـ«لم يُركَّب» في 14 ث).
+// الشرط لم يُخفَّف (لا بدّ أن يُركَّب ويستقرّ)، والسقف رُفع إلى 45 ث، وزمن
+// التركيب يُطبع في سطر النجاح حتى تُرى البطء بدل أن يمرّ صامتًا.
 let r = null, prev = -1;
-for (let i = 0; i < 40; i++) {
+const t0 = Date.now();
+let mountMs = null;
+for (let i = 0; i < 150; i++) {
   await sleep(300);
   await send("Emulation.setEmulatedMedia", { media: "print" });
   if (PLANT) await ev(`(() => { let st = document.getElementById('sum-plant'); if (!st) { st = document.createElement('style'); st.id = 'sum-plant'; document.head.append(st); } st.textContent = '.summary-panel section:first-of-type{padding-top:1100px !important}'; return 1; })()`);
@@ -119,11 +125,12 @@ for (let i = 0; i < 40; i++) {
       padY: f && l ? Math.round(f.top - ab.top) + Math.round(ab.bottom - l.bottom) : 0,
     };
   })()`);
+  if (r && r.mounted && mountMs === null) mountMs = Date.now() - t0;
   if (r && r.mounted && r.contentH === prev) break;
   prev = r && r.mounted ? r.contentH : -1;
 }
 
-if (!r || !r.mounted) { console.error("✗ ملخص المحاولات لم يُركَّب من #/summary"); done(1); }
+if (!r || !r.mounted) { console.error("✗ ملخص المحاولات لم يُركَّب من #/summary بعد 45 ث"); done(1); }
 
 // الترويسة: صحيح + أخطأ = المحاولة، والأرقام من الورقة.
 const hCorrect = (r.header.match(/صحيح على\s*(\d+)\s*من\s*(\d+)/) || []).slice(1).map(Number);
@@ -286,5 +293,5 @@ if (PLANT) console.log("  (نبات: أول وحدة فوق صفحة)");
 if (PLANT_COUNT) console.log("  (نبات: وحدة تعلن عددًا أقل)");
 if (PLANT_LINK) console.log("  (نبات: الرابط بلا فهرس خطأ)");
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
-console.log(`✓ ملخص المحاولات: أسوأ محاولة (${quiz.length} سؤالًا كلها خاطئة) في ${pages} صفحة A4، المحتوى ${r.contentH + r.padY}px من ${USABLE}px، والحساب يجمع`);
+console.log(`✓ ملخص المحاولات: أسوأ محاولة (${quiz.length} سؤالًا كلها خاطئة) في ${pages} صفحة A4، المحتوى ${r.contentH + r.padY}px من ${USABLE}px، والحساب يجمع · ركّب في ${mountMs} مللي`);
 done(0);

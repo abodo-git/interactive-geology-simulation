@@ -140,6 +140,45 @@ if (!axName.includes("ابحث في المنصة")) fail(`اسم حقل البح
 if (axValue.trim() !== "ماغما") fail(`قيمة الحقل في شجرة الوصول «${axValue}» ليست ما كُتب`);
 if (axName.includes("ماغما")) fail(`اسم الحقل يحمل القيمة المكتوبة («${axName}») — يُقرأ الاثنان جملة واحدة`);
 
+// 5) كل قسم يُوجد بالكلمات التي يكتبها الطالب: اسمه، وجمعه، ومفرده، وكلمة شائعة
+// له. الجدول هنا لا في nav.ts، حتى لا يُثبت الجدولُ نفسه: البوّابة تشترط أن يغطّي
+// الجدول كل قسم في الموجّه، فقسم جديد بلا كلمات يفشل بدل أن يُشحن غير موجود.
+const SECTION_FORMS = {
+  home: ["الرئيسية", "البداية"],
+  layers: ["طبقات الأرض", "طبقة", "طبقات"],
+  volcano: ["البراكين", "بركان", "براكين"],
+  quake: ["الزلازل", "زلزال", "زلازل"],
+  plates: ["الصفائح", "صفيحة", "صفائح"],
+  waves: ["الموجات", "موجة", "أمواج"],
+  rock: ["الصخور", "صخرة", "صخور"],
+  time: ["الزمن", "زمن", "عصور"],
+  quiz: ["الاختبار", "اختبار", "أسئلة"],
+  glossary: ["الموسوعة", "مصطلح", "قاموس"],
+  history: ["الكوارث", "كارثة", "كوارث"],
+  safety: ["السلامة", "سلامة", "إخلاء"],
+};
+const NAV_SRC = (await import("node:fs")).readFileSync("src/nav.ts", "utf8");
+const ROUTER_IDS = [...NAV_SRC.matchAll(/\{\s*id:\s*"([a-z-]+)"/g)].map((m) => m[1]);
+const LABEL_OF = {};
+for (const m of NAV_SRC.matchAll(/\{\s*id:\s*"([a-z-]+)",\s*label:\s*([^,]+),/g)) {
+  const raw = m[2].trim();
+  const lit = raw.match(/^"([^"]*)"$/);
+  const ref = raw.match(/^(CAT|SECTION)\.([A-Za-z]+)$/);
+  const VOCAB = await import("../src/data/copy.ts");
+  LABEL_OF[m[1]] = lit ? lit[1] : (ref && VOCAB[ref[1]] ? VOCAB[ref[1]][ref[2]] : null);
+}
+for (const rid of ROUTER_IDS) if (!SECTION_FORMS[rid]) fail(`الجدول لا يغطّي قسم «${rid}» — قسم جديد بلا كلمات بحث يُشحن غير موجود`);
+for (const rid of Object.keys(SECTION_FORMS)) if (!ROUTER_IDS.includes(rid)) fail(`الجدول يذكر «${rid}» وليس في الموجّه`);
+for (const [rid, forms] of Object.entries(SECTION_FORMS)) {
+  const label = LABEL_OF[rid];
+  for (const form of forms) {
+    await type(form);
+    const rows = await readRows();
+    const hit = rows.find((r) => r.kind === "قسم" && r.title === label);
+    if (!hit) fail(`«${form}» لا يصل إلى قسم «${label}» — النتائج: ${rows.slice(0, 4).map((r) => r.kind + ":" + r.title.slice(0, 14)).join(" | ") || "لا شيء"}`);
+  }
+}
+
 if (failures.length) {
   console.error("✗ البحث:");
   for (const f of failures) console.error("  " + f);

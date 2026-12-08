@@ -937,7 +937,7 @@ export default function Earthquake() {
                 hint={depth <= 70 ? "بؤرة ضحلة: موجات سطحية قوية وأضرار مركّزة" : depth <= 300 ? "عمق متوسط: الموجات تتوهن أكثر" : "بؤرة عميقة: تُحس على مسافات بعيدة لكن أضرارها أقل"} />
               <SliderRow label="مدة الهزة (ثانية)" value={duration} display={`${duration} ث`} min={5} max={120} step={5}
                 onChange={setDuration}
-                hint="المدة تزيد الضرر التراكمي — زلزال تركيا 2023 استمر 75 ث" />
+                hint="المدة تزيد الضرر — انكسار فالق تركيا 2023 نحو 85 ث" />
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
                   <div className="text-[13px] font-bold muted-ink flex items-center justify-center gap-1"><Gauge className="size-3" /> PGA المتوقع</div>

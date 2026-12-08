@@ -56,7 +56,7 @@ export default function Safety() {
         <div className="mt-5 glass rounded-2xl p-5 text-center">
           <p className="font-display text-[15px] font-black text-ember mb-1">القاعدة الذهبية للزلازل</p>
           <p className="font-display text-xl md:text-2xl font-black text-white">انخفض • احتمِ • تمسّك</p>
-          <p className="mt-1 text-[15px] text-slate-400">Drop — Cover — Hold On : انخفض على يديك وركبتيك، احتمِ تحت طاولة متينة، وتمسّك بها حتى تتوقف الهزة</p>
+          <p className="mt-1 text-[15px] text-slate-400">Drop — Cover — Hold On: انخفض على يديك وركبتيك، احتمِ تحت طاولة متينة، وتمسّك بها حتى تتوقف الهزة</p>
         </div>
       </div>
     </div>

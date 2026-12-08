@@ -2,18 +2,19 @@ import { SECTION } from "../data/copy.ts";
 import { Layers, Flame, Activity, Globe2, BrainCircuit, BookOpenText, ScrollText, ShieldCheck, ArrowLeft, Sparkles, Volume2, MousePointer2, Move3d, Radio, RefreshCw, Clock, Compass, FileText, FileKey, GraduationCap, MonitorPlay, CalendarClock } from "lucide-react";
 import type { PageId } from "../App";
 import { questionsFor } from "../data/worksheet";
-import { quiz, earthLayers, plates, quakeMaxMw, volcanoVeiMax } from "../data/content";
+import { quiz, glossary, earthLayers, plates, quakeMaxMw, volcanoVeiMax } from "../data/content";
+import { teachingNotes } from "../data/teaching";
 
 const modules: { id: PageId; icon: typeof Layers; title: string; desc: string; accent: string; tag: string }[] = [
   { id: "layers", icon: Layers, title: SECTION.layers, desc: "كرة مقطعة تكشف النواة والوشاح مع مقياس تفكيك طبقي وبيانات حرارية حية", accent: "#fb923c", tag: "محاكاة 3D" },
   { id: "volcano", icon: Flame, title: "مختبر البراكين", desc: "تحكّم بالسيليكا وضغط الغاز وافجِر سحب الرماد والقنابل النارية وأنهار الحمم", accent: "#f97316", tag: "محاكاة فيزيائية" },
   { id: "quake", icon: Activity, title: SECTION.quakeSim, desc: "ثلاثة أنواع من الفوالق، مقياس العزم، مبانٍ تتشقق وتنهار واقعياً وسيزموجراف حي", accent: "#ef4444", tag: "محاكاة 3D" },
   { id: "plates", icon: Globe2, title: "الصفائح التكتونية", desc: "كرة أرضية بالحدود الفعلية للصفائح وأسهم الانجراف القاري وسرعاته", accent: "#38bdf8", tag: "نموذج تفاعلي" },
-  { id: "waves", icon: Radio, title: "مختبر الموجات الزلزالية", desc: "ثلاث محطات رصد وفارق زمني بين P وS — حدّد موقع البؤرة بنفسك كما تفعل شبكات الرصد", accent: "#22d3ee", tag: "تمرين تفاعلي" },
+  { id: "waves", icon: Radio, title: "مختبر الموجات الزلزالية", desc: "ثلاث محطات رصد وفارق زمني بين P وS — حدّد موقع المركز السطحي بنفسك كما تفعل شبكات الرصد", accent: "#22d3ee", tag: "تمرين تفاعلي" },
   { id: "rock", icon: RefreshCw, title: SECTION.rockCycle, desc: "اضغط العمليات بنفسك: صهارة تتبلور، وجبل يتفتت، ورسوبيات تتحول — دورة لا تنتهي", accent: "#a78bfa", tag: "نموذج تفاعلي" },
   { id: "time", icon: Clock, title: "المقياس الزمني", desc: "4.6 مليار سنة في شريط واحد: تنقّل بين الدهور والعصور وشاهد ما كان يحدث", accent: "#38bdf8", tag: "خط زمني" },
   { id: "quiz", icon: BrainCircuit, title: "اختبار المفاهيم", desc: `${quiz.length} سؤالاً علمياً مع شرح فوري وتقييم ذكي لمستواك`, accent: "#fbbf24", tag: "تقييم" },
-  { id: "glossary", icon: BookOpenText, title: "الموسوعة الجيولوجية", desc: "أكثر من 20 مصطلحاً علمياً مع أمثلة واقعية وبحث فوري", accent: "#4ade80", tag: "مرجع" },
+  { id: "glossary", icon: BookOpenText, title: "الموسوعة الجيولوجية", desc: `${glossary.length} مصطلحًا علميًا مع أمثلة واقعية وبحث فوري`, accent: "#4ade80", tag: "مرجع" },
   { id: "history", icon: ScrollText, title: "الكوارث التاريخية", desc: "من فيزوف إلى توهوكو — قصص الكوارث الكبرى ودروسها", accent: "#c084fc", tag: "قصص" },
   { id: "safety", icon: ShieldCheck, title: "دليل السلامة", desc: "إجراءات مثبتة تنقذ الأرواح قبل وأثناء وبعد الزلازل والبراكين", accent: "#34d399", tag: "إرشاد" },
 ];
@@ -94,7 +95,7 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
         <button onClick={() => go("quiz")} className="glass cursor-pointer rounded-2xl border border-white/10 p-4 text-right transition-colors hover:border-ember/40">
           <BrainCircuit className="size-5 text-ember" />
           <h3 className="mt-2 font-display text-[15px] font-black text-white">اختبار المفاهيم</h3>
-          <p className="mt-1 text-[12.5px] font-medium leading-relaxed text-slate-400">83 سؤالًا بشرح لكل إجابة، مع تصحيح فوري ونتيجة محفوظة.</p>
+          <p className="mt-1 text-[12.5px] font-medium leading-relaxed text-slate-400">{quiz.length} سؤالًا بشرح لكل إجابة، مع تصحيح فوري ونتيجة محفوظة.</p>
         </button>
       </div>
 
@@ -106,7 +107,7 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
         </a>
         <a href="#/misconceptions" className="flex items-center gap-2 rounded-xl border border-ember/25 bg-ember/[0.06] px-3 py-2.5 text-[12.5px] font-bold text-ember transition-colors hover:bg-ember/15">
           <GraduationCap className="size-4 shrink-0" />
-          الأخطاء الشائعة في ورقة واحدة: واحد وعشرون خطأً في سبع وحدات، للطباعة
+          الأخطاء الشائعة في ورقة واحدة: {teachingNotes.reduce((n, t) => n + t.misconceptions.length, 0)} خطأً في {teachingNotes.length} وحدات، للطباعة
           <ArrowLeft className="ms-auto size-3.5 shrink-0" />
         </a>
         <a href="#/plan" className="flex items-center gap-2 rounded-xl border border-wave/25 bg-wave/[0.06] px-3 py-2.5 text-[12.5px] font-bold text-wave transition-colors hover:bg-wave/15">

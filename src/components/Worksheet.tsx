@@ -150,9 +150,9 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
                       {isMix ? mixed!.mods.map((m) => NAV.find((n) => n.id === m)?.short ?? m).join(" + ") : MODULE_CAT[page as PageId]} · {arCount(list.length, QUESTION_FORMS)} اختيار من متعدد{key ? " · مفتاح الإجابة في نهاية الورقة" : ""}
                     </p>
                   </div>
-                  <div className="shrink-0 text-left text-[11px] font-bold text-neutral-500">
+                  <div className="min-w-0 shrink text-left text-[11px] font-bold text-neutral-500">
                     <p>{today}</p>
-                    <p>abodo-git.github.io/interactive-geology-simulation</p>
+                    <p className="break-all">abodo-git.github.io/interactive-geology-simulation</p>
                   </div>
                 </div>
                 <div className="ws-cols mt-3 grid grid-cols-2 gap-4 text-[12px] font-bold text-neutral-700">
@@ -162,7 +162,7 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
                 <p className="mt-2 text-[11.5px] font-bold text-neutral-600">
                   اقرأ السؤال ثم ضع دائرة حول الحرف الصحيح. جرّب المحاكاة في الموقع قبل الإجابة:
                 </p>
-                <p dir="ltr" className="mt-0.5 text-right text-[11px] font-black tracking-tight text-neutral-800">
+                <p dir="ltr" className="mt-0.5 break-all text-right text-[11px] font-black tracking-tight text-neutral-800">
                   abodo-git.github.io/interactive-geology-simulation/{isMix ? `#/worksheet/mix?m=${mixed!.mods.join(",")}&n=${mixed!.per}` : `#/${page}`}
                 </p>
               </header>

@@ -14,8 +14,8 @@ export interface NavItem { id: PageId; label: string; short: string; icon: Lucid
 export const NAV: NavItem[] = [
   { id: "home", label: "الرئيسية", short: "الرئيسية", icon: HomeIcon, accent: "#e2e8f0", title: "جيولاب | محاكي علوم الأرض التفاعلي", keywords: "البداية الرئيسية جيولاب" },
   { id: "layers", label: SECTION.layers, short: CAT.layers, icon: Layers, accent: "#fb923c", title: "طبقات الأرض — جيولاب", keywords: "قشرة وشاح نواة ليثوسفير أسثينوسفير عمق حرارة" },
-  { id: "volcano", label: "البراكين", short: CAT.volcano, icon: Flame, accent: "#f97316", title: "البراكين والانفجارات — جيولاب", keywords: "حمم لابة سيليكا لزوجة رماد انفجار" },
-  { id: "quake", label: "الزلازل", short: CAT.quake, icon: Activity, accent: "#ef4444", title: "الزلازل والموجات — جيولاب", keywords: "فالق ريختر سيزموجراف بؤرة موجات" },
+  { id: "volcano", label: "البراكين", short: CAT.volcano, icon: Flame, accent: "#f97316", title: "البراكين والانفجارات — جيولاب", keywords: "حمم لابة سيليكا لزوجة رماد انفجار بركان براكين" },
+  { id: "quake", label: "الزلازل", short: CAT.quake, icon: Activity, accent: "#ef4444", title: "الزلازل والموجات — جيولاب", keywords: "فالق ريختر سيزموجراف بؤرة موجات زلزال زلازل" },
   { id: "plates", label: "الصفائح", short: CAT.plates, icon: Globe2, accent: "#38bdf8", title: "الصفائح التكتونية — جيولاب", keywords: "تكتونية حدود انجراف قاري بانجيا" },
   { id: "waves", label: "الموجات", short: CAT.waves, icon: Radio, accent: "#22d3ee", title: "مختبر الموجات الزلزالية — جيولاب", keywords: "محطات رصد تقاطع بؤرة P S زلزالي" },
   { id: "rock", label: "الصخور", short: CAT.rock, icon: RefreshCw, accent: "#a78bfa", title: "دورة الصخور — جيولاب", keywords: "نارية رسوبية متحولة صهارة رخام جرانيت" },

@@ -206,7 +206,7 @@ for (const c of simCases.filter((x) => !process.env.WALK_CASE || process.env.WAL
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "k", modifiers: 2, code: "KeyK" });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "k", modifiers: 2, code: "KeyK" });
   await sleep(500);
-  const opened = await ev(`!!document.querySelector('[aria-label="نص البحث"]')`);
+  const opened = await ev(`!!document.querySelector('[aria-label="ابحث في المنصة"]')`);
   if (!opened) failures.push(`${tag}: البحث الشامل لم يُفتح بـ Ctrl+K — الحالة لا تُقاس`);
   else {
     await send("Input.insertText", { text: TERM });
@@ -295,10 +295,10 @@ for (const c of simCases.filter((x) => !process.env.WALK_CASE || process.env.WAL
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "k", modifiers: 2, code: "KeyK" });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "k", modifiers: 2, code: "KeyK" });
   await sleep(600);
-  const box = await ev(`!!document.querySelector('[aria-label="نص البحث"]')`);
+  const box = await ev(`!!document.querySelector('[aria-label="ابحث في المنصة"]')`);
   if (!box) failures.push(`${tag}: home search did not open with Ctrl+K`);
   else {
-    await ev(`(()=>{const i=document.querySelector('[aria-label="نص البحث"]');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,${JSON.stringify(TERM)});i.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
+    await ev(`(()=>{const i=document.querySelector('[aria-label="ابحث في المنصة"]');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,${JSON.stringify(TERM)});i.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
     await sleep(500);
     const firstResult = await ev(`[...document.querySelectorAll('[role="dialog"] button')].filter(x=>x.innerText.includes(${JSON.stringify(TERM)})).length`);
     const hs = await timed(`(()=>{const b=[...document.querySelectorAll('[role="dialog"] button')].find(x=>x.innerText.includes(${JSON.stringify(TERM)}));if(!b)return false;b.click();return true})()`, pageText);

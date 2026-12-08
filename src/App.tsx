@@ -283,7 +283,7 @@ export default function App() {
         <div className="mb-3 grid size-11 place-items-center rounded-2xl bg-magma/15" style={{ boxShadow: "inset 0 0 0 1px rgba(249,115,22,.45), 0 0 24px rgba(249,115,22,.2)" }}>
           <Mountain className="size-5 text-magma" />
         </div>
-        <button onClick={() => setSearch(true)} title="بحث شامل (Ctrl+K)" aria-label="بحث شامل"
+        <button onClick={() => setSearch(true)} title="البحث (Ctrl+K)" aria-label="البحث"
           className="mb-2 grid size-10 cursor-pointer place-items-center rounded-xl bg-white/[0.05] text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
           <Search className="size-[18px]" />
         </button>
@@ -357,7 +357,7 @@ export default function App() {
               </button>
             );
           })}
-          <button onClick={() => setSearch(true)} aria-label="بحث شامل"
+          <button onClick={() => setSearch(true)} aria-label="البحث"
             className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1">
             <Search className="size-[18px] text-slate-400" aria-hidden="true" />
             <span className="text-[11px] font-bold leading-none text-slate-400">بحث</span>

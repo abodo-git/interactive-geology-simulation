@@ -18,6 +18,10 @@ const norm = (s: string) =>
     .trim();
 
 const KIND_COLOR: Record<Kind, string> = { قسم: "#38bdf8", مصطلح: "#4ade80", كارثة: "#c084fc" };
+// سقف القائمة وسقف النوع الواحد. السقف لكلّ نوع ليس تجميلاً: حين تكبر المكتبة
+// يبقى نوع واحد قادراً على أخذ القائمة كلها بلا هذا الحدّ.
+const LIMIT = 9;
+const MAX_PER_KIND = 4;
 
 export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void; onClose: () => void }) {
   const [q, setQ] = useState("");
@@ -45,16 +49,34 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
         const t = norm(h.title);
         const s = norm(h.sub);
         const extra = modKeywords[h.title] ?? "";
+        // اسم القسم أو المصطلح نفسه يتقدّم على ورود الكلمة داخل وصف. «كارثة»
+        // اسم حادثة تُروى لا اسم شيء يُطلب: تسع كوارث تبدأ بـ«زلزال» كانت تملأ
+        // القائمة كلها فيغيب قسم «الزلازل» — الكلمة التي سُمّي بها المحاكي كله.
+        const own = h.kind !== "كارثة";
         let score = -1;
-        if (t.startsWith(needle)) score = 100;
-        else if (t.includes(needle)) score = 80;
-        else if (extra.includes(needle)) score = 60;
+        if (t === needle) score = own ? 200 : 120;
+        else if (t.startsWith(needle)) score = own ? 160 : 100;
+        else if (t.includes(needle)) score = own ? 140 : 80;
+        // كلمات القسم المضافة منسوخة يدوياً لتُوجد القسم بوصفه لا باسمه، فتُعامل
+        // كاسمه: «الزلازل» جمع تكسير لا يحوي «زلزال» حرفاً، ولا طريق إلى القسم
+        // بدونه إلا الكلمة المضافة.
+        else if (extra.includes(needle)) score = h.kind === "قسم" ? 150 : 60;
         else if (s.includes(needle)) score = 40;
         return { h, score };
       })
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score);
-    return scored.slice(0, 9).map((x) => x.h);
+    // سقف لكلّ نوع: لا يملك نوع واحد القائمة كلها حين تكبر المكتبة.
+    const perKind: Record<string, number> = {};
+    const out: Hit[] = [];
+    for (const { h } of scored) {
+      const n = perKind[h.kind] ?? 0;
+      if (n >= MAX_PER_KIND) continue;
+      perKind[h.kind] = n + 1;
+      out.push(h);
+      if (out.length >= LIMIT) break;
+    }
+    return out;
   }, [q, index, modKeywords]);
 
   useEffect(() => { setActive(0); }, [q]);
@@ -99,13 +121,13 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
     <div className="fixed inset-0 z-[70] bg-black/65 p-3 backdrop-blur-sm" onClick={onClose} role="presentation">
       <div ref={dialogRef} onKeyDown={trapTab}
         className="mx-auto mt-[10vh] w-full max-w-xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b0e14] shadow-2xl"
-        onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="بحث شامل">
+        onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="البحث في جيولاب">
         <div className="flex items-center gap-2 border-b border-white/[0.08] px-3">
           <Search className="size-4 shrink-0 muted-ink" />
           <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
-            placeholder="ابحث في جيولاب: قسم، مصطلح، أو كارثة…"
+            placeholder="ابحث عن قسم أو مصطلح أو كارثة…"
             className="w-full bg-transparent py-3.5 text-[14px] text-slate-100 outline-none placeholder-muted-ink"
-            aria-label="نص البحث" />
+            aria-label="ابحث في المنصة" />
           <button onClick={onClose} aria-label="إغلاق البحث" className="cursor-pointer rounded-md p-1 muted-ink hover:bg-white/10 hover:text-white">
             <X className="size-4" />
           </button>
@@ -113,7 +135,9 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
 
         <div className="max-h-[52vh] overflow-y-auto p-1.5">
           {results.length === 0 && (
-            <p className="px-3 py-8 text-center text-[13px] font-bold muted-ink">لا نتائج — جرّب كلمة أخرى</p>
+            <p className="px-3 py-8 text-center text-[13px] font-bold muted-ink">
+              لم أجد «{q.trim()}» بين الأقسام والمصطلحات والكوارث. جرّب كلمة أقصر أو كلمة أخرى.
+            </p>
           )}
           {results.map((h, i) => (
             <button key={`${h.kind}-${h.title}-${i}`} onClick={() => choose(h)} onMouseEnter={() => setActive(i)}
@@ -130,7 +154,9 @@ export default function GlobalSearch({ go, onClose }: { go: (p: PageId) => void;
         </div>
 
         <div className="flex items-center justify-between border-t border-white/[0.08] px-3 py-2 text-[11px] font-bold muted-ink">
-          <span>↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق</span>
+          {/* التلميح يتبع القائمة لا الاستعلام: مفاتيح التنقل حين يوجد ما يُتنقَّل
+              إليه، وEsc وحده حين لا يوجد. قيل «↑ ↓ للتنقل» فوق قائمة فارغة. */}
+          <span>{results.length > 0 ? "↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق" : "Esc للإغلاق"}</span>
           <span dir="ltr" className="rounded bg-white/[0.07] px-1.5 py-0.5">Ctrl K</span>
         </div>
       </div>

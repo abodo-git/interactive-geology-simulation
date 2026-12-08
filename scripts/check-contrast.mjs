@@ -87,9 +87,9 @@ console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"} INPUTS ${INPUTS_PRINT} BUIL
 // 2026-12-08 (ج): أُعيد القياس بعد أن صار للمستشار مدخل على سطح المكتب (زرّ
 // معنون في شريط علوي جديد يحجز 52 بكسل من أعلى main)، وصارت لوحته تُقاس عند
 // العرضين. الأرضيات وطرائق القياس لم تُمَسّ؛ الخطّ تغيّر لأنّ المصدر تغيّر.
-const BASELINE_PRINT = "ce756bc1c44f5c7d";
-const BASELINE_INPUTS = "96504a7232fcea1e";
-const BASELINE_BUILT = "2026-12-08T17:26:12.967Z";
+const BASELINE_PRINT = "57ecc60eb7192016";
+const BASELINE_INPUTS = "5f7244a8b534ec4a";
+const BASELINE_BUILT = "2026-12-08T17:35:38.169Z";
 // الحارس الميكانيكي: هل تغيّر المصدر منذ أن قيس الخطّ؟ المقارنة ببصمة المصدر لا
 // بزمن الإيداع، لأنّ البناء يسبق الإيداع دائمًا في المسار السليم، فمقارنة زمن البناء
 // بزمن الإيداع كانت سترفض كلّ تسجيل صحيح. بصمة المصدر ترفض الحالة التي وقعت فعلًا:
@@ -170,12 +170,12 @@ const STATES = {
   // [role="dialog"] بدل body.
   search: async () => {
     const r = await evaluate(`(() => {
-      const b = [...document.querySelectorAll('button[aria-label="بحث شامل"]')].filter((x) => x.getBoundingClientRect().width > 0)[0];
+      const b = [...document.querySelectorAll('button[aria-label="البحث"]')].filter((x) => x.getBoundingClientRect().width > 0)[0];
       if (!b) return 'no-button';
       b.click();
       return 'clicked';
     })()`);
-    if (r !== "clicked") return "لم يُوجد زر «بحث شامل»";
+    if (r !== "clicked") return "لم يُوجد زر البحث";
     await sleep(600);
     const open = await evaluate(`!!document.querySelector('[role="dialog"]')`);
     if (!open) return "النافذة لم تُفتح بالنقرة";
@@ -616,7 +616,7 @@ for (const route of ROUTES) {
     const domOrder = async () => JSON.parse(await evaluate(`(() => { const d = document.querySelector('[role="dialog"]'); if (!d) return '[]'; return JSON.stringify([...d.querySelectorAll('input,button,a[href],[tabindex]:not([tabindex="-1"])')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map((e) => (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 28))); })()`));
 
     const first = await activeInfo();
-    if (!first.inDialog || !/نص البحث/.test(first.label)) failures.push(`${route}: التركيز عند الفتح على «${first.label}» لا على حقل البحث — لوحة المفاتيح تبدأ من خارج النافذة`);
+    if (!first.inDialog || !/ابحث في المنصة/.test(first.label)) failures.push(`${route}: التركيز عند الفتح على «${first.label}» لا على حقل البحث — لوحة المفاتيح تبدأ من خارج النافذة`);
     else lines.push(`   التركيز عند الفتح: «${first.label}» داخل النافذة`);
 
     // الحبس يُقاس بدورة كاملة: عدد عناصر التركيز داخل النافذة ضغطةً واحدة، فإن

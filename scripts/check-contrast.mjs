@@ -84,9 +84,9 @@ console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"} INPUTS ${INPUTS_PRINT} BUIL
 // 2026-12-08 (ب): أُعيد القياس بعد قراءة بطاقة الجولة (نصّها 13.5px، عدّادها 11px،
 // وصفّ أزرارها يلتفّ عند 360 بدل أن يفيض). الأرضيات وطرائق القياس لم تُمَسّ؛
 // الخطّ تغيّر لأنّ المصدر تغيّر، وهو ما يُسجَّل في الإيداع نفسه.
-const BASELINE_PRINT = "bc738c3ebdf224d3";
-const BASELINE_INPUTS = "05c9f89e1a93395e";
-const BASELINE_BUILT = "2026-12-08T17:01:32.109Z";
+const BASELINE_PRINT = "85791eb3765bc78f";
+const BASELINE_INPUTS = "2c8fb6b802759547";
+const BASELINE_BUILT = "2026-12-08T17:18:42.181Z";
 // الحارس الميكانيكي: هل تغيّر المصدر منذ أن قيس الخطّ؟ المقارنة ببصمة المصدر لا
 // بزمن الإيداع، لأنّ البناء يسبق الإيداع دائمًا في المسار السليم، فمقارنة زمن البناء
 // بزمن الإيداع كانت سترفض كلّ تسجيل صحيح. بصمة المصدر ترفض الحالة التي وقعت فعلًا:
@@ -104,7 +104,7 @@ if (BUILD_PRINT !== BASELINE_PRINT) {
 }
 const DSF = 2;
 
-const ALL = ["home", "home@search", "home@tour", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
+const ALL = ["home", "home@search", "home@tour", "home@advisor", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
 // الحالات داخل الصفحة تُفتح بالنقر لا بالمسار. صفحة الاختبار أكثر صفحة نصًّا
 // وأقلّها هامشًا، وحالتاها قيسَتا مرة بسكربت عابر ثم رُفع حبر الشريط ولم يُعَد
 // قياسهما — فدخلتا البوّابة كي لا تعودا خارجها.
@@ -129,6 +129,31 @@ const STATES = {
     if (!open) return "بطاقة الجولة لم تُفتح بالنقرة";
     if (process.env.CONTRAST_TOUR_PLANT === "1") {
       await evaluate(`(() => { const d = document.querySelector('[role="dialog"]'); const n = document.createElement('div'); n.textContent = 'حجم داخل الجولة'; n.style.cssText = 'font-size:9px;line-height:16px;color:#fff;background:#000;padding:2px 6px'; d.append(n); return 1; })()`);
+    }
+    return null;
+  },
+  // لوحة المستشار: أوّل سطح نصّه هو المنتج، وكانت تُرسم ولا تُقاس. تُقاس داخل
+  // [data-panel="advisor"] وحدها. والضبابية الخلفية تُطفأ للقياس: الرسم في
+  // المتصفح الخفي لا يركّب backdrop-filter، فقياسها معه يقيس شيئًا لا يراه أحد.
+  // السطح صار معتمًا بما يكفي ليقرأ النصّ فوق أسوأ خلفية (رئيسية)، فالضبابية زينة.
+  advisor: async () => {
+    const r = await evaluate(`(() => {
+      // الزرّ معرّف بـaria-label: عند العرض الواسع لا يُرسم نصّ «المساعد» تحته،
+      // فالبحث بالنصّ وحده يجد الزرّ على 360 ولا يجده على 1440.
+      const b = [...document.querySelectorAll('button')].filter((x) => x.getBoundingClientRect().width > 0 && ((x.getAttribute('aria-label') || '') === 'المستشار الجيولوجي' || (x.textContent || '').trim() === 'المساعد'))[0];
+      if (!b) return 'no-button';
+      b.click();
+      return 'clicked';
+    })()`);
+    if (r !== "clicked") return "لم يُوجد زرّ «المساعد» في الشريط السفلي";
+    await sleep(800);
+    const open = await evaluate(`!!document.querySelector('[data-panel="advisor"]')`);
+    if (!open) return "لوحة المستشار لم تُفتح بالنقرة";
+    await evaluate(`(() => { const st = document.createElement('style'); st.id = 'no-blur'; st.textContent = '*{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}'; document.head.append(st); return 1; })()`);
+    await sleep(250);
+    if (process.env.CONTRAST_ADVISOR_PLANT === "1") {
+      await evaluate(`(() => { const d = document.querySelector('[data-panel="advisor"]'); const n = document.createElement('p'); n.textContent = 'تباين منخفض داخل اللوحة'; n.style.cssText = 'font-size:12px;color:#3f4753;background:#0b0e14;padding:2px 6px'; d.append(n); return 1; })()`);
+      await sleep(200);
     }
     return null;
   },
@@ -198,6 +223,10 @@ const STATES = {
 };
 // المقاسات: الهاتف يقيس كل المسارات، والعريض يقيس المسارات التي تُرسم بطاقاتها
 // فوق المشهد — وهي الحالة التي لا تُثبتها الحسابات على الألوان المعلنة.
+// لوحة المستشار في ALL وحدها (٣٦٠). زرّها الوحيد في الشريط السفلي، والشريط
+// السفلي md:hidden: على سطح المكتب لا يوجد مدخل يفتحها اليوم، فقياسها على ١٤٤٠
+// كان سيقيس لوحة لا يستطيع أحد فتحها. الباب المفتوح: إضافة مدخل على سطح المكتب،
+// ثم تُضاف إلى WIDE_ROUTES ويُعاد القياس.
 const WIDE_ROUTES = ["home", "home@search", "home@tour", "layers", "volcano", "quake", "plates", "waves", "rock"];
 // الشريحة: العريض صار 118 ثانية، وسقف الأمر الواحد 120 — فتشغيله كاملًا صار
 // يفشل بلا تقرير. شريحتان بحدّين مكتوبين، والاتحاد يُشترط أن يساوي القائمة كلها
@@ -288,6 +317,7 @@ const CLIP_BASELINE = {
   __seed: "20261206",
   "home@360x780": 4, "home@search@360x780": 3,
   "home@tour@360x780": 0,
+  "home@advisor@360x780": 0,
   "layers@360x780": 4, "volcano@360x780": 3, "quake@360x780": 4, "plates@360x780": 0,
   "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18,
   // 2026-12-07: quiz@review 5 ← 6. صفحة النتيجة صار فيها مدخل «ملخص المحاولات»
@@ -399,7 +429,7 @@ if (process.env.CONTRAST_NEGATIVE === "1") {
   });
 }
 
-const STATE_ROOT = { search: '[role="dialog"]', tour: '[role="dialog"]' };
+const STATE_ROOT = { search: '[role="dialog"]', tour: '[role="dialog"]', advisor: '[data-panel="advisor"]' };
 const collectFor = (rootSel) => `(() => {
   const ROOT = ${rootSel ? `document.querySelector(${JSON.stringify(rootSel)})` : "document.body"};
   if (!ROOT) return JSON.stringify({ items: [], skip: { clipped: 0, railClipped: 0, railTexts: [], covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [] }, rootMissing: true });

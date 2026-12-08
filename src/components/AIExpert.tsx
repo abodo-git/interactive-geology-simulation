@@ -151,7 +151,7 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
   return (
     <>
       {open && (
-        <div className="anim-fade-up fixed bottom-[9.5rem] left-3 z-[60] flex h-[590px] max-h-[calc(100vh-120px)] w-[min(420px,calc(100vw-24px))] flex-col overflow-hidden rounded-3xl glass shadow-2xl md:bottom-24">
+        <div data-panel="advisor" className="anim-fade-up fixed bottom-[9.5rem] left-3 z-[60] flex h-[590px] max-h-[calc(100vh-120px)] w-[min(420px,calc(100vw-24px))] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[rgba(11,14,20,0.96)] shadow-2xl backdrop-blur-xl md:bottom-24">
           {/* الرأس */}
           <div className="flex items-center justify-between border-b border-white/[0.08] bg-white/[0.03] px-4 py-3">
             <div className="flex items-center gap-2.5">
@@ -363,7 +363,7 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
                   <button onClick={() => setTab("settings")} className="flex items-center gap-1 text-[11px] font-bold muted-ink hover:text-slate-300 cursor-pointer">
                     <Settings2 className="size-2.5" /> {hasKey ? `المفتاح: ••••${cleanKey(key).slice(-6)}` : "أضف مفتاح Gemini لتحليل أعمق"}
                   </button>
-                  <span className="text-[11px] font-bold text-slate-600">{connected ? "متصل" : hasKey ? "لم يُختبر" : "محلي"}</span>
+                  <span className="text-[11px] font-bold text-slate-400">{connected ? "متصل" : hasKey ? "لم يُختبر" : "محلي"}</span>
                 </div>
               </div>
             </>

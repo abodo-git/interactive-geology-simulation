@@ -1,4 +1,5 @@
 import { volcanoVeiMax } from "../data/content";
+import { SILICA_RANGE } from "../data/copy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadTab, saveTab } from "../utils/viewState";
 import * as THREE from "three";
@@ -161,7 +162,7 @@ export default function Volcano() {
   const [saved] = useState(() => loadTab("volcano", (s) => {
     const d = s as { silica?: number; gas?: number } | null;
     if (!d || !Number.isInteger(d.silica) || !Number.isInteger(d.gas)) return null;
-    if ((d.silica as number) < 45 || (d.silica as number) > 78 || (d.gas as number) < 0 || (d.gas as number) > 100) return null;
+    if ((d.silica as number) < SILICA_RANGE.min || (d.silica as number) > SILICA_RANGE.max || (d.gas as number) < 0 || (d.gas as number) > 100) return null;
     return { silica: d.silica as number, gas: d.gas as number };
   }));
   const [silica, setSilica] = useState(saved?.silica ?? 58);
@@ -171,7 +172,7 @@ export default function Volcano() {
   useEffect(() => { saveTab("volcano", { silica, gas }); }, [silica, gas]);
   const resetRef = useRef<() => void>(() => {});
 
-  const visc01 = useMemo(() => (silica - 45) / 33, [silica]);
+  const visc01 = useMemo(() => (silica - SILICA_RANGE.min) / (SILICA_RANGE.max - SILICA_RANGE.min), [silica]);
   const explosivity = useMemo(() => Math.min(1, Math.max(0.05, (gas / 100) * 0.62 + visc01 * 0.5 - 0.06)), [gas, visc01]);
   const style: VolcanoStyle = explosivity < 0.25 ? "هاواي هادئ" : explosivity < 0.5 ? "سترومبولي متوسط" : explosivity < 0.75 ? "فولكاني عنيف" : "بليني مدمّر";
   const styleColor = explosivity < 0.25 ? "#4ade80" : explosivity < 0.5 ? "#fbbf24" : explosivity < 0.75 ? "#fb923c" : "#ef4444";
@@ -467,7 +468,7 @@ export default function Volcano() {
       prevMs = nowMs;
       const t = (nowMs - startMs) / 1000;
       const st = refsRef.current;
-      explosivityRef.current = Math.min(1, Math.max(0.05, (st.gas / 100) * 0.62 + ((st.silica - 45) / 33) * 0.5 - 0.06));
+      explosivityRef.current = Math.min(1, Math.max(0.05, (st.gas / 100) * 0.62 + ((st.silica - SILICA_RANGE.min) / (SILICA_RANGE.max - SILICA_RANGE.min)) * 0.5 - 0.06));
       const E = explosivityRef.current;
 
       intensity += ((st.erupting ? 0.35 + E * 0.65 : 0) - intensity) * Math.min(1, dt * 1.6);
@@ -519,7 +520,7 @@ export default function Volcano() {
           if (b) {
             const a = Math.random() * Math.PI * 2;
             const up = (10 + E * 15) * (0.65 + Math.random() * 0.5);
-            const sp = ((1 - ((st.silica - 45) / 33)) * 5 + 1.2) * (0.4 + Math.random());
+            const sp = ((1 - ((st.silica - SILICA_RANGE.min) / (SILICA_RANGE.max - SILICA_RANGE.min))) * 5 + 1.2) * (0.4 + Math.random());
             Object.assign(b, { alive: true, x: (Math.random() - 0.5), y: 6.9, z: (Math.random() - 0.5), vx: Math.cos(a) * sp, vy: up, vz: Math.sin(a) * sp, s: 0.16 + Math.random() * 0.4 });
           }
         }
@@ -627,7 +628,7 @@ export default function Volcano() {
         <div className="absolute right-3 top-3 w-[280px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">
           <Panel title="مختبر الماغما" icon={Beaker}>
             <div className="space-y-4">
-              <SliderRow label="نسبة السيليكا SiO₂" value={silica} display={`${silica}%`} min={45} max={78} step={1}
+              <SliderRow label="نسبة السيليكا SiO₂" value={silica} display={`${silica}%`} min={SILICA_RANGE.min} max={SILICA_RANGE.max} step={1}
                 onChange={setSilica} tone="gold" hint="تتحكم في اللزوجة: بازلت (50%) سائل — ريولايت (70%) لزج" />
               <SliderRow label="ضغط الغازات المحتبسة" value={gas} display={`${gas}%`} min={0} max={100} step={1}
                 onChange={setGas} hint="الغازات المحتبسة داخل الماغما: بخار الماء وCO₂ وSO₂" />

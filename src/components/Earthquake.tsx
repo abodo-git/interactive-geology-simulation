@@ -902,7 +902,7 @@ export default function Earthquake() {
         {webgl ? (
           <>
           <div ref={mountRef} className="order-1 relative h-[38vh] min-h-[200px] sm:order-none sm:absolute sm:inset-0 sm:h-auto sm:min-h-0" role="img" aria-label="مشهد ثلاثي الأبعاد لمدينة أثناء هزة أرضية" aria-describedby="viz-desc" />
-          <p role="status" aria-live="polite" className="sr-only">{`الشدة المقدرة ${mmi} على مقياس ميركالي، والتسارع الأرضي ${expectedPGA.toFixed(2)} g`}</p>
+          <p role="status" aria-live="polite" className="sr-only">{`الشدة على مقياس ميركالي: ${mmi.label}، والتسارع الأرضي ${expectedPGA.toFixed(2)} g`}</p>
           <p id="viz-desc" className="sr-only">مشهد مدينة على سطح صخري يتغير بحسب نوع الفالق وقوة الزلزال وعمق البؤرة والمسافة. النتائج تُقرأ كقيم تسارع أرضي ومقياس ميركالي في لوحة التحكم.</p>
         </>
         ) : (
@@ -930,7 +930,7 @@ export default function Earthquake() {
                   ]} />
                 <p className="mt-1.5 text-[15px] leading-relaxed text-slate-400">{FAULT_INFO[fault].desc}</p>
               </div>
-              <SliderRow label="مقياس ريختر (العزم)" value={mag} display={`${mag.toFixed(1)} Mw`} min={1} max={quakeMaxMw} step={0.1}
+              <SliderRow label="مقياس العزم (Mw)" value={mag} display={`${mag.toFixed(1)} Mw`} min={1} max={quakeMaxMw} step={0.1}
                 onChange={setMag} tone="gold" hint="لوغاريتمي: كل درجة = 32 ضعف الطاقة" />
               <SliderRow label="عمق البؤرة (كم)" value={depth} display={`${depth} كم — ${depthLabel}`} min={5} max={700} step={5}
                 onChange={setDepth} tone="cool"

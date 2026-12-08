@@ -12,7 +12,7 @@ import { PageHeader, SliderRow, Panel, Badge, NoWebGL } from "./ui";
 import lavaTexUrl from "../assets/lava.jpg";
 import rockTexUrl from "../assets/rock.jpg";
 
-// مدى اللزوجة المعروض: من البازلت السائل (10² Pa·s) إلى الريولايت المتخثّر (10¹²).
+// مدى اللزوجة المعروض: من البازلت السائل (10² Pa·s) إلى الريولايت اللزج (10¹²).
 // الأس 10 ضروري: بأس 8 كان السقف 10⁸، أي مرتبتين تحت أعلى الريولايت المنشور.
 const VISC_EXP = 10;
 
@@ -628,7 +628,7 @@ export default function Volcano() {
           <Panel title="مختبر الماغما" icon={Beaker}>
             <div className="space-y-4">
               <SliderRow label="نسبة السيليكا SiO₂" value={silica} display={`${silica}%`} min={45} max={78} step={1}
-                onChange={setSilica} tone="gold" hint="تتحكم في اللزوجة: بازلت (50%) سائل — ريولايت (70%) متخثّر" />
+                onChange={setSilica} tone="gold" hint="تتحكم في اللزوجة: بازلت (50%) سائل — ريولايت (70%) لزج" />
               <SliderRow label="ضغط الغازات المحتبسة" value={gas} display={`${gas}%`} min={0} max={100} step={1}
                 onChange={setGas} hint="بخار الماء وCO₂ وSO₂ المحبوسة داخل الماغما" />
               <div className="grid grid-cols-2 gap-2 border-t border-white/[0.07] pt-3">

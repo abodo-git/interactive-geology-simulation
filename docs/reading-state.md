@@ -4,15 +4,19 @@
 التخطيط والتباين والطباعة والمنطق؛ ولا تقرأ جملةً واحدة. والفرق بين الاثنين
 هو الفرق بين ورقة تُطبع بلا عيب وورقة تقول شيئًا خطأً بلا عيب.
 
-## مُبوَّب — ٣٤ فحصًا في `verify`، تُشغَّل بـ`node scripts/verify-local.mjs`
+## مُبوَّب — ٤٢ فحصًا في `verify`، تُشغَّل بـ`node scripts/verify-local.mjs`
 
-المصدر (١١): typecheck، build، vocab، data، model، dist، copy، notes،
-numerals، rays، words.
+العدد مقروء من `package.json` لا مكتوب بيد: `verify` = `verify:code` (١٣) +
+`verify:render` (٢٩)، و`npm run prepush` يشغّل `verify:code` وحده في نحو ٢٠ ثانية.
+كل زيادة في الفحوص تُقاس بفكّ السكربتين لا بتعديل هذا السطر يدويًا.
 
-العرض والطباعة (٢٣): overflow، lab، stage، labels، text-layout [١] و[٢]،
-contrast وwide [١] و[٢]، sim [١] و[٢]، focus، a11y، present، handout،
-note-print، mis-print، plan-print، sum-print، worksheet-print، route-state،
-rail، touch.
+المصدر (١٣): typecheck، build، vocab، data، model، isolation، dist، copy،
+notes، numerals، claims، rays، words.
+
+العرض والطباعة (٢٩): overflow، lab، stage، labels، rendered، search،
+text-layout [١] و[٢]، contrast [١] و[٢]، contrast wide [١] و[٢]، sim [١] و[٢]،
+focus، a11y، present، handout، note-print، mis-print، plan-print، sum-print،
+ws-print، route-state، floor [١] و[٢] و[٣]، rail، touch، print.
 
 ## مقروء كجمل مرسومة
 

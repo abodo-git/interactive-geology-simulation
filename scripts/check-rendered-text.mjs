@@ -1,0 +1,135 @@
+// حراسة النصّ المرسوم: لا يُرسم في الصفحة ما ليس نصًّا بشريًا.
+//
+// السبب: على #/quake كانت منطقة حيّة (aria-live) تنطق
+// «الشدة المقدرة [object Object] على مقياس ميركالي» لأنّ قالبًا أدخل الكائن
+// كلّه بدل خاصيّته. الحبر مقصوص (sr-only)، فبوّابة التباين والتخطيط لا ترى
+// شيئًا؛ والنصّ نصّ حقيقي، فبوّابة النسخ وقائمة الكلمات ترى جملة سليمة. القارئ
+// الوحيد الذي يلقاه هو قارئ الشاشة. لا بوّابة كانت تستطيع الإمساك به.
+//
+// ما يُفحص: ثلاث طبقات من النصّ في كل مسار، لا عيّنة منها:
+//   مرسوم    — innerText داخل main، أي ما يُرى.
+//   sr-only  — ما يُنطق ولا يُرى، وهو موضع العلّة.
+//   حيّ      — عناصر [aria-live]، أي ما يُعلَن عند تغيّره.
+// والفحص يطبع ما غطّاه في كل تشغيل، لأنّ نجاحًا لا يقول أيّ نصّ نظر إليه ليس
+// دليلًا على أنّه نظر إلى الموضع الذي وقعت فيه العلّة.
+//
+// الغرس: RENDERED_PLANT=1 يحقن «[object Object]» في منطقة حيّة، ويجب أن يخرج
+// الفحص أحمر. غرسٌ لا يُكشف يعني فحصًا لا يكشف.
+//
+// الاستعمال: node scripts/check-rendered-text.mjs [route ...]
+//            RENDERED_PLANT=1 node scripts/check-rendered-text.mjs quake
+import "./lib/self-wrap.mjs";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
+import { spawn, execFileSync } from "node:child_process";
+
+const ROUTES_ALL = ["home", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "glossary", "history", "safety"];
+const pick = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const routes = pick.length ? pick : ROUTES_ALL;
+const PLANT = process.env.RENDERED_PLANT === "1";
+
+// ما لا يجوز أن يُرسم. الأربعة الأولى رصدت فعلًا، والبقية نفس العلّة بلغة أخرى.
+const TOKENS = ["[object Object]", "undefined", "NaN", "null", "None", "True", "False", "{{", "}}", "%s", "${", "&amp;", "&#"];
+// كلمة لاتينية صغيرة داخل جملة عربية: تُمسك ما لا تُمسكه قائمة أعلاه (معرّف
+// شارد، مفتاح ترجمة لم يُترجم، اسم خاصية). تُستثنى وحدات القياس لأنّها لاتينية
+// بحقّ في نصّ عربي.
+const ALLOW_LATIN = new Set(["km", "kg", "cm", "mm", "ms", "g", "m", "s", "pa"]);
+const LATIN = /\b[a-z]{2,}\b/g;
+
+const PORT_WEB = 5500 + Math.floor(Math.random() * 200);
+const BASE = `http://127.0.0.1:${PORT_WEB}/`;
+const PORT = 9100 + Math.floor(Math.random() * 90);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
+const stop = () => { try { closeTree(server); } catch { /* انتهى */ } };
+process.on("exit", stop);
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.error(`\n✗ قُتل الفحص بـ${sig} قبل أن يكمل — لا يُعدّ ناجحًا`); process.exit(1); });
+
+const fatal = (m) => { console.error("✗ " + m); process.exit(1); };
+const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
+if (!chrome) fatal("لا Chrome لفحص النصّ المرسوم");
+for (let i = 0; i < 200; i++) {
+  try { const r = await fetch(BASE); if (r.ok) break; } catch { /* لم يجهز */ }
+  await sleep(300);
+}
+const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-rendered-${process.pid}`, "about:blank"], { stdio: "ignore" });
+process.on("exit", () => { try { closeTree(proc); } catch { /* انتهى */ } });
+let page = null;
+for (let i = 0; i < 200 && !page; i++) {
+  try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === "page"); } catch { /* */ }
+  if (!page) await sleep(250);
+}
+if (!page) fatal("لم يفتح Chrome منفذ التصحيح");
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+let id = 0; const pending = new Map();
+ws.onmessage = (m) => { const msg = JSON.parse(m.data); if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); } };
+const send = (method, params = {}) => new Promise((res, rej) => { const mid = ++id; const timer = setTimeout(() => rej(new Error("CDP timeout: " + method)), 15000); pending.set(mid, (msg) => { clearTimeout(timer); res(msg); }); ws.send(JSON.stringify({ id: mid, method, params })); });
+const evaluate = async (expr) => (await send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true })).result?.result?.value;
+await send("Page.enable"); await send("Runtime.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1120, height: 900, deviceScaleFactor: 1, mobile: false });
+
+const collect = () => {
+  const main = document.querySelector("main") || document.body;
+  const txt = (el) => (el.innerText || el.textContent || "").trim();
+  const sr = [...document.querySelectorAll(".sr-only")].map(txt).filter(Boolean);
+  const live = [...document.querySelectorAll("[aria-live]")].map(txt).filter(Boolean);
+  return { drawn: main.innerText || "", sr, live };
+};
+
+const hits = [];
+const scan = (route, cls, s) => {
+  for (const t of TOKENS) {
+    let at = s.indexOf(t);
+    while (at >= 0) {
+      hits.push(`${route} [${cls}]: «${t}» في «…${s.slice(Math.max(0, at - 40), at + t.length + 40).replace(/\s+/g, " ")}…»`);
+      at = s.indexOf(t, at + t.length);
+    }
+  }
+  for (const m of s.matchAll(LATIN)) {
+    if (ALLOW_LATIN.has(m[0])) continue;
+    const at = m.index;
+    hits.push(`${route} [${cls}]: كلمة لاتينية «${m[0]}» في «…${s.slice(Math.max(0, at - 40), at + m[0].length + 40).replace(/\s+/g, " ")}…»`);
+  }
+};
+
+let drawnChars = 0, srEls = 0, liveEls = 0;
+for (const route of routes) {
+  await send("Page.navigate", { url: "about:blank" });
+  await send("Page.navigate", { url: `${BASE}#/${route}` });
+  await sleep(1400);
+  if (PLANT) {
+    await evaluate(`(() => {
+      let el = document.querySelector('[aria-live]');
+      if (!el) { el = document.createElement('p'); el.setAttribute('aria-live','polite'); document.body.append(el); }
+      el.textContent = 'الشدة المقدرة [object Object] على مقياس ميركالي';
+      return true;
+    })()`);
+    await sleep(200);
+  }
+  const got = await evaluate(`(${collect.toString()})()`);
+  if (!got) fatal(`لم يُقرأ نصّ ${route}`);
+  drawnChars += got.drawn.length;
+  srEls += got.sr.length;
+  liveEls += got.live.length;
+  scan(route, "مرسوم", got.drawn);
+  for (const s of got.sr) scan(route, "sr-only", s);
+  for (const s of got.live) scan(route, "حيّ", s);
+}
+
+console.log(`غطّى الفحص ${routes.length} مسارًا: مرسوم ${drawnChars} محرفًا · sr-only ${srEls} عنصرًا · مناطق حيّة ${liveEls} عنصرًا`);
+console.log(`  الرموز المفحوصة: ${TOKENS.join(" · ")} · وكلمة لاتينية صغيرة داخل نصّ عربي (باستثناء ${[...ALLOW_LATIN].join("، ")})`);
+
+if (PLANT) {
+  if (hits.length === 0) fatal("الغرس لم يُكشف — «[object Object]» حُقن في منطقة حيّة والفحص مرّ أخضر، فالفحص لا يكشف");
+  console.log(`✓ الغرس كُشف: ${hits.length} إصابة بعد حقن «[object Object]» في منطقة حيّة — الفحص يميّز فعلًا`);
+  process.exit(0);
+}
+
+if (hits.length) {
+  console.error(`\n✗ ${hits.length} نصًّا لا يجوز أن يُرسم:`);
+  for (const h of hits.slice(0, 40)) console.error("  ✗ " + h);
+  if (hits.length > 40) console.error(`  … و${hits.length - 40} أخرى`);
+  process.exit(1);
+}
+console.log("✓ النصّ المرسوم: لا كائن مُسلسَل، ولا قيمة غير معرَّفة، ولا قالب لم يُنفَّذ، ولا كلمة لاتينية شاردة");
+process.exit(0);

@@ -287,6 +287,8 @@ canvas { display: block; }
      يُسمح فيه بالشقّ؛ الملاحظات وورق الطالب تبقى كما هي. */
   .lab-stage .glass, .lab-stage .glass-soft { break-inside: auto !important; page-break-inside: auto !important; }
   /* لوحة أطول من صفحة (مختبر الداخل 1.3 صفحة) تُشقّ بدل أن تُدفع كاملة فتترك الأولى بعنوان فقط (11%). */
+  /* عنوان المقطع لا يُترك وحده أسفل ورقة ومحتواه على التالية. */
+  section[aria-labelledby="xs-title"] > div:first-child { break-after: avoid; page-break-after: avoid; }
   .glass.print-split { break-inside: auto !important; page-break-inside: auto !important; }
 
   /* حاوي المشهد ثلاثي الأبعاد: القماش مخفي بالقاعدة العامة، فيبقى الحاوي

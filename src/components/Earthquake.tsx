@@ -955,7 +955,10 @@ export default function Earthquake() {
               </div>
               {/* على الجوال يخرج المشهد أولًا ثم زرّ الإطلاق: الإجراء الأساسي
                   لا يُترك أسفل لوحة طويلة يحتاج القارئ إلى تمريرها ليجده. */}
-              <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2 border border-white/[0.06]">
+              {/* الورق: الفاصل يُوضع حيث يبدأ القارئ القراءة الحيّة (PGA الآن)
+                  لا حيث ينتهي آخر سطر. بدونه تنتهي الورقة الأولى عند 92% ويبقى
+                  سطر واحد يتيم على الثانية. */}
+              <div className="print:break-before-page flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2 border border-white/[0.06]">
                 <span className="text-[13px] font-bold text-slate-400">التسارع الأرضي PGA الآن</span>
                 <span className="font-display text-sm font-black text-red-300">{pgaText(pga)} g</span>
               </div>

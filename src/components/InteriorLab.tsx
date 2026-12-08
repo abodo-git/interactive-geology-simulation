@@ -105,7 +105,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
   }, [ran, verdict?.text]);
 
   return (
-    <Panel className="mb-5">
+    <Panel className="mb-5 print-split">
       <h2 className="font-display text-lg font-black text-white">ابنِ الداخل ثم اختبره بالزلزال</h2>
       <p className="mt-1.5 mb-3 text-[15px] leading-relaxed text-slate-400">
         لم ير أحد باطن الأرض. كل ما نعرفه عنه جاء من زمن وصول الموجات إلى محطات على السطح. ابنِ باطناً، توقّع ما تسجّله محطة على بُعد {ASK}°، ثم شغّل الزلزال وقارن باطنك بالسجل.

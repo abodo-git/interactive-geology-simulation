@@ -286,6 +286,8 @@ canvas { display: block; }
      الثانية ويبقى العنوان وحده في الأولى ثم ورقة ثالثة فارغة. المسرح وحده
      يُسمح فيه بالشقّ؛ الملاحظات وورق الطالب تبقى كما هي. */
   .lab-stage .glass, .lab-stage .glass-soft { break-inside: auto !important; page-break-inside: auto !important; }
+  /* لوحة أطول من صفحة (مختبر الداخل 1.3 صفحة) تُشقّ بدل أن تُدفع كاملة فتترك الأولى بعنوان فقط (11%). */
+  .glass.print-split { break-inside: auto !important; page-break-inside: auto !important; }
 
   /* حاوي المشهد ثلاثي الأبعاد: القماش مخفي بالقاعدة العامة، فيبقى الحاوي
      صندوقًا فارغًا بارتفاعه يُدفع إلى ورقة رابعة بلا كلمة (قِيس على الموجات:
@@ -327,7 +329,7 @@ canvas { display: block; }
   /* صندوق flex لا يُقسَّم على صفحات في Chrome: المسرح كله يُدفع إلى الصفحة
      التالية كتلةً واحدة، فتبقى الأولى بالعنوان فقط، أو يُدفع ذيله إلى ورقة
      ثالثة فارغة. على الورق نُعيده كتلة عادية فيتدفّق ويُقسَّم. */
-  .anim-page { display: block !important; }
+  .anim-page { display: block !important; overflow: visible !important; }
   a[href]::after { content: ""; }
 
   /* عمود واحد على الورق حتى يتدفق المحتوى بلا فراغات جانبية */
@@ -336,6 +338,12 @@ canvas { display: block; }
   .grid.ws-cols { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .btn { background: #f4f4f5 !important; border: 1px solid #d4d4d4 !important; color: #111 !important; box-shadow: none !important; }
   .scene-tag { background: #f1f5f9 !important; color: #111 !important; }
+
+  /* المساحة المحجوزة أسفل الصفحة لشريط التنقّل السفلي (pb-[116px] على الجوال): الشريط
+     مخفي على الورق (nav أعلاه) فتبقى مساحة 116px بلا شيء تحتها. على الشاشة هي صحيحة
+     لأن الشريط موجود، وعلى الورق كانت تدفع ذيل الصفحة إلى ورقة ثالثة فارغة في المحاكاة
+     (waves: ص3 بلا نص). هذه قاعدة طباعة فقط ومسمّاة هنا كذلك. */
+  main { padding-bottom: 0 !important; }
 
   /* المختبرات: المسرح المرن ينهار ارتفاعه على الورق فيقصّ لوحة التحكم كلها.
      نجعل المسرح كتلة عادية ولوحة التحكم تتدفق مع الصفحة بدل أن تُثبَّت وتُقصّ. */

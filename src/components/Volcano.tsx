@@ -662,7 +662,9 @@ export default function Volcano() {
         </div>
 
         {/* مفتاح العناصر */}
-        <div className="absolute bottom-3 left-3 hidden sm:block">
+        {/* مفتاح ألوان المقطع: موضوعه مشهد ثلاثي الأبعاد لا يُطبع، فالمفتاح
+            على الورق يشرح ألوانًا غير موجودة ويكلّف ورقة كاملة. */}
+        <div className="print:hidden absolute bottom-3 left-3 hidden sm:block">
           <div className="glass rounded-xl px-3 py-2.5 space-y-1.5 max-w-[240px]">
             <div className="flex items-center gap-2 text-[13px] font-bold text-slate-300"><span className="size-2 rounded-full bg-zinc-400" /> عمود الرماد البركاني</div>
             <div className="flex items-center gap-2 text-[13px] font-bold text-slate-300"><span className="size-2 rounded-full bg-orange-500" /> القنابل النارية والحمم</div>

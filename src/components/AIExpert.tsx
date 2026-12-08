@@ -37,7 +37,7 @@ function localAnswer(q: string): string {
   for (const item of aiLocalAnswers) {
     if (item.keys.some((k) => q.includes(k))) {
       if (item.a === "__SIM__") {
-        return `إليك قراءة فورية لأجهزة المحاكاة الآن:\n${describeSimState()}\n\n**تحليلي:** ارفع الشدة في محاكي الزلازل تدريجياً ولاحظ أن المباني تتحمل حتى عتبة معينة ثم تنهار فجأة — هذا هو سلوك المنشآت الحقيقية. وفي البركان: اجعل السيليكا 70% والغاز 90% لتحصل على انفجار بليني.`;
+        return `هذه قراءة أجهزة المحاكاة الآن:\n${describeSimState()}\n\n**قراءتي:** ارفع الشدة في محاكي الزلازل درجةً درجة. المباني تتحمل حتى عتبة، ثم تنهار فجأة، وهكذا تتصرف المنشآت الحقيقية. وفي البركان، جرّب السيليكا 70% والغاز 90%، ولاحظ نوع الانفجار الذي يخرج.`;
       }
       return item.a;
     }
@@ -62,7 +62,7 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
   const [status, setStatus] = useState<Status>({ phase: "idle" });
   const [msgs, setMsgs] = useState<Msg[]>([{
     role: "ai",
-    text: "أهلاً بك! أنا **المستشار الجيولوجي**. بدون مفتاح أعمل من مكتبة معرفية محلية، وبإضافة مفتاح Gemini أحلّل أسئلتك وحالة محاكاة الأرض لحظياً. ابدأ بضغط ⚙️ لإضافة مفتاحك واختباره، أو اسألني مباشرة.",
+    text: "أنا **المستشار الجيولوجي**. أعمل بلا مفتاح من مكتبة معرفية محلية. وإن أضفت مفتاح Gemini من الإعدادات، حلّلتُ حالة المحاكاة كما هي الآن. اسأل مباشرة، أو ابدأ بأحد الأسئلة المقترحة.",
   }]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -163,13 +163,13 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
                 <div className="font-display text-[13px] font-black text-white">المستشار الجيولوجي</div>
                 <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400">
                   {status.phase === "testing" ? (
-                    <><Loader2 className="size-2.5 animate-spin text-amber-400" /> جارٍ اختبار الاتصال...</>
+                    <><Loader2 className="size-2.5 animate-spin text-amber-400" /> يختبر الاتصال الآن</>
                   ) : connected ? (
                     <><Wifi className="size-2.5 text-leaf" /> Gemini متصل • {(status.phase === "ok" && status.data.chosen) || model || "تلقائي"}</>
                   ) : hasKey ? (
-                    <>مفتاح محفوظ — اضغط ⚙️ للاختبار</>
+                    <>مفتاح محفوظ، لم يُختبر بعد</>
                   ) : (
-                    <>وضع المعرفة المحلية</>
+                    <>يعمل من المكتبة المحلية</>
                   )}
                 </div>
               </div>
@@ -232,25 +232,25 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
               {/* حالة الاتصال */}
               {status.phase === "testing" && (
                 <div className="rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] p-3.5">
-                  <p className="flex items-center gap-2 text-[12px] font-bold text-amber-200"><Loader2 className="size-4 animate-spin" /> جارٍ التحقق من المفتاح وجلب النماذج المتاحة من Google...</p>
+                  <p className="flex items-center gap-2 text-[12px] font-bold text-amber-200"><Loader2 className="size-4 animate-spin" /> يتحقق من المفتاح ويجلب النماذج المتاحة من Google</p>
                 </div>
               )}
               {status.phase === "error" && (
                 <div className="anim-fade-up space-y-2 rounded-2xl border border-magma2/30 bg-magma2/[0.07] p-3.5">
                   <p className="flex items-center gap-1.5 text-[12px] font-black text-red-300">
-                    <AlertTriangle className="size-4" /> فشل الاتصال {status.error.status ? `— HTTP ${status.error.status}` : ""}
+                    <AlertTriangle className="size-4" /> لم ينجح الاتصال {status.error.status ? `— HTTP ${status.error.status}` : ""}
                   </p>
                   <p className="break-words rounded-lg bg-black/30 px-2.5 py-2 font-mono text-[10.5px] leading-relaxed text-red-200/90" dir="ltr">{status.error.message}</p>
                   <p className="text-[11px] leading-relaxed text-slate-300">{status.error.hint}</p>
                   {status.error.attempted.length > 0 && (
                     <p className="text-[10px] muted-ink" dir="ltr">tried: {status.error.attempted.join(" · ")}</p>
                   )}
-                  <button onClick={() => runTest(key)} className="btn btn-ghost !py-1.5 !text-[11px] w-full"><RefreshCw className="size-3.5" /> إعادة الاختبار</button>
+                  <button onClick={() => runTest(key)} className="btn btn-ghost !py-1.5 !text-[11px] w-full"><RefreshCw className="size-3.5" /> أعد الاختبار</button>
                 </div>
               )}
               {status.phase === "ok" && (
                 <div className="anim-fade-up space-y-2 rounded-2xl border border-leaf/30 bg-leaf/[0.07] p-3.5">
-                  <p className="flex items-center gap-1.5 text-[12px] font-black text-emerald-300"><CheckCircle2 className="size-4" /> تم التحقق من المفتاح بنجاح</p>
+                  <p className="flex items-center gap-1.5 text-[12px] font-black text-emerald-300"><CheckCircle2 className="size-4" /> المفتاح يعمل</p>
                   <div className="space-y-1 text-[11px] text-slate-300">
                     <p>عدد النماذج المتاحة: <b className="text-white">{status.data.models.length}</b></p>
                     <p>النموذج المختار: <b className="text-emerald-200" dir="ltr">{status.data.chosen}</b></p>
@@ -258,28 +258,28 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
                   </div>
                   {status.data.generationError ? (
                     <div className="rounded-lg border border-amber-400/25 bg-amber-400/[0.08] p-2">
-                      <p className="mb-0.5 flex items-center gap-1 text-[10.5px] font-black text-amber-200"><AlertTriangle className="size-3" /> المفتاح صالح لكن التوليد فشل</p>
+                      <p className="mb-0.5 flex items-center gap-1 text-[10.5px] font-black text-amber-200"><AlertTriangle className="size-3" /> المفتاح سليم، لكن الرد لم يصل</p>
                       <p className="font-mono text-[10px] leading-relaxed text-amber-100/80" dir="ltr">{describeGeminiError(status.data.generationError).message}</p>
                       <p className="mt-1 text-[10.5px] text-slate-300">{describeGeminiError(status.data.generationError).hint}</p>
                     </div>
                   ) : (
-                    <button onClick={() => { setModel(status.data.chosen); localStorage.setItem("geo_gemini_model", status.data.chosen); }} className="btn btn-ghost !py-1.5 !text-[11px] w-full">تثبيت هذا النموذج</button>
+                    <button onClick={() => { setModel(status.data.chosen); localStorage.setItem("geo_gemini_model", status.data.chosen); }} className="btn btn-ghost !py-1.5 !text-[11px] w-full">استخدم هذا النموذج</button>
                   )}
                   <div className="grid grid-cols-2 gap-2 pt-0.5">
                     <button onClick={() => setTab("chat")} className="btn btn-primary !py-1.5 !text-[11px]">ابدأ المحادثة <ArrowRight className="size-3.5 -scale-x-100" /></button>
-                    <button onClick={() => runTest(key)} className="btn btn-ghost !py-1.5 !text-[11px]"><RefreshCw className="size-3.5" /> فحص مجدد</button>
+                    <button onClick={() => runTest(key)} className="btn btn-ghost !py-1.5 !text-[11px]"><RefreshCw className="size-3.5" /> أعد الفحص</button>
                   </div>
                 </div>
               )}
               {status.phase === "idle" && (
                 <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-3.5">
-                  <p className="mb-1 text-[11.5px] font-black text-slate-200">كيف يعمل الاختبار؟</p>
+                  <p className="mb-1 text-[11.5px] font-black text-slate-200">ما الذي يفعله الاختبار؟</p>
                   <ol className="space-y-1 text-[10.5px] leading-relaxed text-slate-400 list-decimal pr-4">
-                    <li>يرسل مفتاحك إلى Google عبر ترويسة <code dir="ltr" className="text-sky-300">x-goog-api-key</code> (المطلوبة لمفاتيح AQ. الجديدة).</li>
-                    <li>يجلب قائمة النماذج المتاحة لمشروعك للتحقق من الصلاحية.</li>
-                    <li>يرسل رسالة تجريبية قصيرة ويتيح لك تثبيت النموذج الناجح.</li>
+                    <li>يرسل مفتاحك إلى Google في ترويسة <code dir="ltr" className="text-sky-300">x-goog-api-key</code> وهي المطلوبة لمفاتيح AQ. الجديدة.</li>
+                    <li>يطلب قائمة النماذج المتاحة لمشروعك، فيتأكد أن المفتاح يعمل.</li>
+                    <li>يرسل رسالة تجريبية قصيرة، فتثبّت النموذج الذي نجح.</li>
                   </ol>
-                  <p className="mt-2 flex items-center gap-1 text-[10px] muted-ink"><KeyRound className="size-3" /> يُخزَّن المفتاح في متصفحك فقط ولا يُرسل إلا إلى Google.</p>
+                  <p className="mt-2 flex items-center gap-1 text-[10px] muted-ink"><KeyRound className="size-3" /> المفتاح يبقى في متصفحك، ولا يُرسل إلا إلى Google.</p>
                 </div>
               )}
             </div>
@@ -300,7 +300,7 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
                       )}
                       {m.error && (
                         <div className="anim-fade-in space-y-2 rounded-2xl rounded-tr-sm border border-magma2/30 bg-magma2/[0.08] p-3">
-                          <p className="flex items-center gap-1.5 text-[11.5px] font-black text-red-300"><AlertTriangle className="size-3.5" /> تعذّر الحصول على رد من Gemini {m.error.status ? `(HTTP ${m.error.status})` : ""}</p>
+                          <p className="flex items-center gap-1.5 text-[11.5px] font-black text-red-300"><AlertTriangle className="size-3.5" /> لم يصل رد من Gemini {m.error.status ? `(HTTP ${m.error.status})` : ""}</p>
                           <p className="break-words rounded-lg bg-black/35 px-2 py-1.5 font-mono text-[10px] leading-relaxed text-red-200/90" dir="ltr">{m.error.message}</p>
                           <p className="text-[10.5px] leading-relaxed text-slate-300">{m.error.hint}</p>
                           <div className="flex flex-wrap gap-1.5">
@@ -345,7 +345,7 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
               {/* شريط الحالة السريع */}
               {hasKey && status.phase === "error" && (
                 <button onClick={() => setTab("settings")} className="mx-3.5 mb-1 flex items-center gap-1.5 rounded-lg border border-magma2/30 bg-magma2/10 px-2.5 py-1.5 text-[10px] font-bold text-red-300 cursor-pointer">
-                  <AlertTriangle className="size-3" /> مشكلة في الاتصال — اضغط للتشخيص
+                  <AlertTriangle className="size-3" /> هناك مشكلة في الاتصال، اضغط للتشخيص
                 </button>
               )}
 
@@ -353,7 +353,7 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
               <div className="border-t border-white/[0.08] bg-white/[0.02] p-3">
                 <div className="flex gap-2">
                   <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && ask(input)}
-                    placeholder={hasKey ? "اسأل Gemini عن أي ظاهرة جيولوجية..." : "اسأل من المكتبة المحلية أو أضف مفتاح Gemini..."}
+                    placeholder={hasKey ? "اسأل عن أي ظاهرة جيولوجية" : "اسأل من المكتبة المحلية، أو أضف مفتاحاً من الإعدادات"}
                     className="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-[13px] text-slate-100 outline-none placeholder-muted-ink focus:border-magma/50" />
                   <button onClick={() => ask(input)} disabled={busy || !input.trim()} className="btn btn-primary !rounded-xl !px-3.5">
                     {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4 -scale-x-100" />}
@@ -361,9 +361,9 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
                 </div>
                 <div className="mt-1.5 flex items-center justify-between px-1">
                   <button onClick={() => setTab("settings")} className="flex items-center gap-1 text-[9.5px] font-bold muted-ink hover:text-slate-300 cursor-pointer">
-                    <Settings2 className="size-2.5" /> {hasKey ? `المفتاح: ••••${cleanKey(key).slice(-6)}` : "إضافة مفتاح Gemini للتحليل الذكي"}
+                    <Settings2 className="size-2.5" /> {hasKey ? `المفتاح: ••••${cleanKey(key).slice(-6)}` : "أضف مفتاح Gemini لتحليل أعمق"}
                   </button>
-                  <span className="text-[9px] font-bold text-slate-600">{connected ? "متصل" : hasKey ? "غير مُختبر" : "محلي"}</span>
+                  <span className="text-[9px] font-bold text-slate-600">{connected ? "متصل" : hasKey ? "لم يُختبر" : "محلي"}</span>
                 </div>
               </div>
             </>

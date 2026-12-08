@@ -52,6 +52,36 @@ if (expected !== committed) {
   console.error(`  أعِد التوليد: node scripts/extract-claims.mjs > ${PATH}`);
   process.exit(1);
 }
+// ضابط سالب للمعنى: موضعان بالرقم نفسه ومعنيان مختلفان، أحدهما مُراجَع «خطأ» والآخر
+// بلا مراجعة بمعناه. المولّد يجب أن يُخفق، لأن الخطأ في معنى لا يمرّ على معنى آخر
+// بالوراثة. يُزرع في ملف مؤقت لا يمسّ المستودع.
+if (process.argv.includes("--plant-meaning")) {
+  const { writeFileSync, mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const reviews = JSON.parse(readFileSync("docs/claims-reviews.json", "utf8"));
+  // اختر ادّعاءً له أكثر من موضع من الجدول المولَّد نفسه، ثم اجعل موضعه الأول «خطأ»
+  // واحذف مراجعة موضع آخر، فيرث الخطأ ولا مراجعة له بمعناه: هذا ما يجب أن يُخفق.
+  const row = generated.split("\n").find((l) => l.startsWith("| ") && !l.startsWith("| #") && l.split("|")[5]?.trim() && l.split("|")[5].trim() !== "—");
+  if (!row) { console.error("✗ الغرس لم يجد ادّعاءً متعدّد المواضع"); process.exit(1); }
+  const cols = row.split("|").map((x) => x.trim());
+  const claim = cols[2], firstPos = cols[4], otherPos = cols[5].split("،")[0].trim();
+  const k1 = `${claim} ‖ ${firstPos}`, k2 = `${claim} ‖ ${otherPos}`;
+  reviews[k1] = { ...(reviews[k1] || { source: "غرس" }), status: "خطأ" };
+  delete reviews[k2];
+  const tmp = join(mkdtempSync(join(tmpdir(), "claims-plant-")), "reviews.json");
+  writeFileSync(tmp, JSON.stringify(reviews));
+  let red = false, msg = "";
+  try {
+    execFileSync(process.execPath, ["scripts/extract-claims.mjs"], { encoding: "utf8", env: { ...process.env, CLAIMS_REVIEWS: tmp } });
+  } catch (e) {
+    red = true; msg = String(e.stderr || "").split("\n")[0];
+  }
+  if (!red) { console.error("✗ الغرس لم يُكشف: خطأ في موضع مرّ على موضع آخر بالوراثة"); process.exit(1); }
+  console.log(`✓ الغرس كُشف: ${msg}`);
+  process.exit(0);
+}
+
 if (plant) {
   console.error("✗ الغرس لم يُكشف: الملف المزروع طابق المولَّد");
   process.exit(1);

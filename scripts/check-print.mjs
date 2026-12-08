@@ -135,6 +135,18 @@ const preview = spawn("./node_modules/.bin/vite", ["preview", "--port", String(P
 
 try {
   if (!(await up())) { console.error("✗ لم يقم خادم المعاينة على " + ORIGIN); process.exit(1); }
+  // رايات الطباعة في مكان واحد: المحاولة الثانية كانت نسخة حرفية من الأولى،
+  // فأي إصلاح يُكتب في واحدة ويُنسى في الأخرى.
+  // --disable-dev-shm-usage: على GitHub Actions مساحة /dev/shm صغيرة، وكروم
+  // يتوقّف بلا رسالة عند امتلائها. أول تشغيل بلغ هذه البوّابة في CI (1f4614a)
+  // انقضى فيه السقف الزمني مرّتين على quake وvolcano، و5 مسارات من 7 طُبعت
+  // في الجلسة نفسها — أي أن الجهاز توقّف، لا أن الصفحة ثقيلة.
+  // السقف 180 ث بدل 90: حدّ تعليق لا حدّ سرعة، والبوّابة تحكم على الـPDF لا على
+  // زمن الطباعة. الطباعة المحلية 14–27 ث، فـ180 ث لا يمرّر صفحة تفشل، إنما
+  // يمنح آلة CI البطيئة وقتًا بدل أن يُترجم بطؤها إلى «الصفحة لا تُطبع».
+  const PRINT_FLAGS = ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+    "--no-pdf-header-footer", "--window-size=1440,1000", "--virtual-time-budget=9000", "--disable-dev-shm-usage"];
+  const PRINT_TIMEOUT_MS = 180000;
   const rows = [];
   const tailNotes = [];
   const plantHits = [];
@@ -142,16 +154,12 @@ try {
   for (const r of MINE) {
     const pdf = join(tmpdir(), `print-${r.route}.pdf`);
     try {
-      execFileSync(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
-        "--no-pdf-header-footer", "--window-size=1440,1000", "--virtual-time-budget=9000",
-        `--print-to-pdf=${pdf}`, `${ORIGIN}/#/${r.route}`], { stdio: "ignore", timeout: 90000 });
+      execFileSync(chrome, [...PRINT_FLAGS, `--print-to-pdf=${pdf}`, `${ORIGIN}/#/${r.route}`], { stdio: "ignore", timeout: PRINT_TIMEOUT_MS });
     } catch (e) {
-      // محاولة ثانية قبل الحكم: السقف الزمني (90 ث) صار أعلى من أي طباعة
-      // قِيست (14–27 ث)، فإن انقضى فالشكّ في الجهاز لا في الصفحة.
+      // محاولة ثانية قبل الحكم: السقف الزمني أعلى من أي طباعة قِيست (14–27 ث
+      // محليًا)، فإن انقضى فالشكّ في الجهاز لا في الصفحة.
       try {
-        execFileSync(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
-          "--no-pdf-header-footer", "--window-size=1440,1000", "--virtual-time-budget=9000",
-          `--print-to-pdf=${pdf}`, `${ORIGIN}/#/${r.route}`], { stdio: "ignore", timeout: 90000 });
+        execFileSync(chrome, [...PRINT_FLAGS, `--print-to-pdf=${pdf}`, `${ORIGIN}/#/${r.route}`], { stdio: "ignore", timeout: PRINT_TIMEOUT_MS });
       } catch (e2) {
         console.error(`✗ ${r.route}: فشلت الطباعة مرّتين (${e2.message})`); failed++; continue;
       }

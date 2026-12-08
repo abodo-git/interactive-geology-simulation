@@ -25,6 +25,12 @@ import { spawn, execFileSync } from "node:child_process";
 const ROUTES_ALL = ["home", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "glossary", "history", "safety"];
 const pick = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const routes = pick.length ? pick : ROUTES_ALL;
+// مصطلحات: اسم الشيء يجب أن يكون اسمه. مختبر الموجات يرسم دوائر حول محطات
+// على السطح، فتقاطعها نقطة على السطح = المركز السطحي، لا البؤرة (وهي في
+// الموسوعة «النقطة داخل باطن الأرض»). عُدّل في 366b090 بعد أن قرأته القراءة،
+// وهذه القاعدة تمنع رجوعه. مُقيَّدة بالمسار: مختبر الزلازل يقول «عمق البؤرة»
+// عن عمق صحيح، فمنع الكلمة في التطبيق كلّه كان سيمنع جملة سليمة.
+const TERMS = [{ route: "waves", bad: "البؤرة", why: "تقاطع الدوائر على السطح يعطي المركز السطحي لا البؤرة" }];
 const PLANT = process.env.RENDERED_PLANT || "";
 
 // ما لا يجوز أن يُرسم. الأربعة الأولى رصدت فعلًا، والبقية نفس العلّة بلغة أخرى.
@@ -112,7 +118,16 @@ for (const route of routes) {
   await send("Page.navigate", { url: "about:blank" });
   await send("Page.navigate", { url: `${BASE}#/${route}` });
   await sleep(1400);
-  if (PLANT === "expo") {
+  if (PLANT === "epicenter" && route === "waves") {
+    await evaluate(`(() => {
+      const main = document.querySelector('main') || document.body;
+      const p = document.createElement('p');
+      p.textContent = 'حُدد موقع البؤرة بتقاطع دوائر المحطات الثلاث';
+      main.append(p);
+      return true;
+    })()`);
+    await sleep(200);
+  } else if (PLANT === "expo") {
     await evaluate(`(() => {
       const main = document.querySelector('main') || document.body;
       const p = document.createElement('p');
@@ -138,6 +153,18 @@ for (const route of routes) {
   scan(route, "مرسوم", got.drawn);
   for (const s of got.sr) scan(route, "sr-only", s);
   for (const s of got.live) scan(route, "حيّ", s);
+  for (const t of TERMS) {
+    if (t.route !== route) continue;
+    // المرسوم نصّ واحد، والحيّ/sr-only مصفوفات: التكرار على نصّ يمرّ محرفًا
+    // محرفًا فلا يجد شيئًا — وقعت فعلًا فمرّ الغرس أخضر بلا إصابة.
+    for (const [cls, list] of [["مرسوم", [got.drawn]], ["sr-only", got.sr], ["حيّ", got.live]]) {
+      for (const s of list) {
+        const at = s.indexOf(t.bad);
+        if (at < 0) continue;
+        hits.push(`${route} [${cls}]: «${t.bad}» — ${t.why} — في «…${s.slice(Math.max(0, at - 40), at + t.bad.length + 40).replace(/\s+/g, " ")}…»`);
+      }
+    }
+  }
 }
 
 console.log(`غطّى الفحص ${routes.length} مسارًا: مرسوم ${drawnChars} محرفًا · sr-only ${srEls} عنصرًا · مناطق حيّة ${liveEls} عنصرًا`);
@@ -146,6 +173,12 @@ console.log(`  الرموز المفحوصة: ${TOKENS.join(" · ")} · وكلم
 if (PLANT) {
   // غرسان في نصّ واحد: كائن مُسلسَل، ونقطتان ملتصقتان بحرف. كل صنف على حدة،
   // لأنّ غرسًا واحدًا لا يُثبت أنّ القاعدة الثانية تعمل.
+  if (PLANT === "epicenter") {
+    const termHits = hits.filter((h) => h.includes("«البؤرة»"));
+    if (!termHits.length) fatal("غرس المصطلح لم يُكشف — حُقن «موقع البؤرة» في صفحة الموجات والفحص مرّ أخضر");
+    console.log(`✓ الغرس كُشف: ${termHits.length} إصابة لمصطلح «البؤرة» في مسار الموجات`);
+    process.exit(0);
+  }
   if (PLANT === "expo") {
     const expoHits = hits.filter((h) => h.includes("ترميز أسّي"));
     if (!expoHits.length) fatal("غرس الترميز الأسّي لم يُكشف — حُقن «0.0e+0 g» في الصفحة والفحص مرّ أخضر");

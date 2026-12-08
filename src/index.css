@@ -319,7 +319,19 @@ canvas { display: block; }
   /* المختبرات: المسرح المرن ينهار ارتفاعه على الورق فيقصّ لوحة التحكم كلها.
      نجعل المسرح كتلة عادية ولوحة التحكم تتدفق مع الصفحة بدل أن تُثبَّت وتُقصّ. */
   .lab-stage { min-height: 0 !important; overflow: visible !important; border: 0 !important; background: #fff !important; }
-  .lab-stage > .absolute { position: static !important; width: auto !important; max-width: none !important; max-height: none !important; overflow: visible !important; margin: 0 0 8px 0 !important; }
+
+  /* صفحة الصفائح: اللقطة تحلّ محلّ القماش على الورق. بلا هذه القاعدة يتمدّد
+     الحاوي بـflex-1 إلى ارتفاع الشاشة، فتُدفع اللقطة إلى الصفحة الثانية
+     وتُترك الأولى بعنوان فقط وصفحة ثالثة فارغة — قيس ذلك على مخرَج الطباعة. */
+  .lab-stage:has(#plates-print-canvas) { flex: none !important; }
+  #plates-print-canvas { display: block !important; width: 100% !important; height: auto !important; }
+  /* لوحة التحكّم تُرفع إلى التدفّق على الورق. القاعدة تطابق `.absolute` وحدها،
+     فلوحة كُتبت `sm:absolute` (الزلازل) أو `md:absolute` (وسم الصفائح) تبقى
+     مثبَّتة داخل مسرح ارتفاعه صفر، فيُطبع منها أول شاشة فقط — قِيس على
+     الزلازل: 10 أسطر من أصل 40. لا نُطابق كل بادئة (`[class*=":absolute"]`
+     جرّبتها فدفعت الورقة إلى مئات الصفحات)، بل نُعلِم اللوحة نفسها. */
+  .lab-stage > .absolute,
+  .lab-stage > .print-flow { position: static !important; width: auto !important; max-width: none !important; max-height: none !important; overflow: visible !important; margin: 0 0 8px 0 !important; }
 
   /* البطل على الورق: صورة داكنة تحت نص أسود = نص غير مقروء، فنُخفي الصورة والحجاب ونُبيّض الخلفية */
   .hero { background: #fff !important; border: 1px solid #d4d4d4 !important; }

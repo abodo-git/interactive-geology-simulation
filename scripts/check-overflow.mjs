@@ -18,6 +18,10 @@ const PORT = 9336;
 const SIZES = [[390, 844], [360, 640]];
 const ROUTES = ["home", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "glossary", "history", "safety"];
 
+// الغرس: عنصر أعرض من الشاشة داخل الصفحة. البوّابة يجب أن تراه خارجًا عن
+// الشاشة أو يمدّ المستند أفقيًا. القصّ الرأسي والتلميح المغطّي لم يُغرَزا.
+const PLANT = process.env.OVERFLOW_PLANT === "wide";
+
 // يشغّل خادم المعاينة بنفسه إن لم يُمرَّر OVERFLOW_BASE، حتى يعمل داخل npm run verify.
 let server = null;
 if (!process.env.OVERFLOW_BASE) {
@@ -133,6 +137,9 @@ for (const [W, H] of SIZES) {
     await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 3, mobile: true, screenWidth: W, screenHeight: H });
     await send("Page.navigate", { url: `${BASE}#/${route}` });
     await sleep(2600);
+    if (PLANT && checks === 0) {
+      await evaluate(`(() => { const d = document.createElement('div'); d.style.cssText = 'width:2000px;height:10px'; document.body.appendChild(d); return 1; })()`);
+    }
     checks++;
     const m = JSON.parse(await evaluate(MEASURE));
     const bad = m.docOverflow > 0 || m.clipped.length || m.vclipped.length || m.offscreen.length || m.overlaps.length;
@@ -151,5 +158,10 @@ for (const [W, H] of SIZES) {
 ws.close();
 closeTree(proc);
 stop();
+if (PLANT) {
+  if (!failures) { console.error("✗ الغرس لم يُكشف — أُضيف عنصر أعرض من الشاشة ومرّت كل الحالات"); process.exit(1); }
+  console.log(`✓ الغرس كُشف: ${failures} من ${checks} حالة سقطت بعنصر أعرض من الشاشة؛ والقصّ الرأسي والتلميح المغطّي لم يُغرَزا فلم يُشهَدا حمراوين`);
+  process.exit(0);
+}
 if (failures) { console.error(`\n✗ ${failures} حالة فاشلة من ${checks}`); process.exit(1); }
-console.log(`\n✓ ${checks} حالة سليمة: ${ROUTES.length} مسارًا × ${SIZES.length} مقاسين، المحوران معًا`);
+console.log(`\n✓ ${checks} حالة سليمة: ${ROUTES.length} مسارًا × ${SIZES.length} مقاسين، المحوران معًا · التجاوز الأفقي وحده غُرِس`);

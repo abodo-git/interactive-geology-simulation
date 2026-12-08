@@ -13,6 +13,10 @@ const BASE = process.env.FOCUS_BASE || `http://127.0.0.1:${PORT_WEB}/`;
 const PORT = 9358;
 const ALL = ["layers", "volcano", "quake", "plates", "waves", "rock", "time"];
 const ROUTES = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
+
+// الغرس: إلغاء كل حلقات التركيز. البوّابة يجب أن ترى عنصرًا يُبلَغ بالـTab وبلا
+// مؤشر. لا يُغرس شقّ «لم يُبلَغ بالـTab»، فسطر النجاح يقول ذلك.
+const PLANT = process.env.FOCUS_PLANT === "noring";
 const MAX_STOPS = 80;
 // إن قُتل الفحص قبل أن ينتهي فهو لم ينجح: نصرّح بالفشل بدل أن يمرّ بصمت
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.error(`\n✗ قُتل الفحص بـ${sig} قبل أن يكمل — لا يُعدّ ناجحًا`); process.exit(1); });
@@ -114,6 +118,9 @@ for (const route of ROUTES) {
   await send("Page.navigate", { url: `${BASE}#/${route}` });
   await sleep(2200);
   const t0 = Date.now();
+  if (PLANT && results.length === 0) {
+    await evaluate(`(() => { const st = document.createElement('style'); st.textContent = '*{outline:none!important;box-shadow:none!important}'; document.head.appendChild(st); return 1; })()`);
+  }
   const c = JSON.parse(await evaluate(COLLECT));
   const seen = new Map();
   let prevKey = null, repeats = 0;
@@ -141,7 +148,12 @@ writeFileSync("/tmp/focus-table.json", JSON.stringify(results, null, 1));
 ws.close();
 closeTree(proc);
 stopServer();
+if (PLANT) {
+  if (!failures) { console.error("✗ الغرس لم يُكشف — أُلغيت كل حلقات التركيز ومرّت كل المسارات"); process.exit(1); }
+  console.log(`✓ الغرس كُشف: ${failures} من ${ROUTES.length} مسارًا سقط بحلقة مفقودة بعد إلغاء كل الحلقات؛ وشقّ «لم يُبلَغ بالـTab» لم يُغرس فلم يُشهَد أحمر`);
+  process.exit(0);
+}
 if (failures) { console.error(`\n✗ ${failures} من ${ROUTES.length} معامل فيها عنصر بلا مؤشر تركيز أو لا يُبلغ بالـTab`); process.exit(1); }
-console.log(`\n✓ ${ROUTES.length} معامل: كل عنصر قابل للتركيز يُبلغ بالـTab وله مؤشر`);
+console.log(`\n✓ ${ROUTES.length} معامل: كل عنصر قابل للتركيز يُبلغ بالـTab وله مؤشر · الحلقة وحدها غُرست؛ شقّ البلاغ بالـTab لم يُشهَد أحمر`);
 // الخروج الصريح: بلا هذا يبقى المقبس مفتوحًا فيُقتل الفحص بعد أن يقول إنه نجح
 process.exit(0);

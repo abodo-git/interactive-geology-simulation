@@ -98,6 +98,12 @@ const CASES = [
 
 const toneOf = () => evaluate(`(() => { const v = document.querySelector('[data-testid="lab-verdict"]'); return v ? v.getAttribute("data-tone") : null; })()`);
 
+// الغرس: تحريف الجملة المنقوشة في الصفحة (ما يقرأه الطالب) بعد تشغيل أوّل
+// حالة. البوّابة تُقارن الجملة بإعادة حساب من بيانات الحلقة، فيجب أن ترى
+// الاختلاف. شقّ «الكرة تتبع المنزلق» لم يُغرَز.
+const PLANT = process.env.VERDICT_PLANT === "text";
+let planted = false;
+
 for (const c of CASES) {
   if (!(await clickText(c.solid ? "صلب" : "سائل"))) fail(`${c.label}: لم أجد زر الحالة`);
   await sleep(150);
@@ -107,6 +113,22 @@ for (const c of CASES) {
   await sleep(900);
   const tone = await toneOf();
   if (tone !== c.tone) fail(`${c.label}: الحكم ظهر بـ«${tone}» والمتوقّع «${c.tone}»`);
+  if (PLANT && !planted) {
+    planted = true;
+    // React يعيد رسم الجملة بعد كل خطوة، فالتحريف مرة واحدة يُمحى قبل القراءة.
+    // مراقب على الصفحة كلها يعيد التحريف ما دام غائبًا — الغرس يبقى حتى تُقرأ.
+    await evaluate(`(() => {
+      const fix = () => {
+        const v = document.querySelector('[data-testid="lab-verdict"]');
+        if (!v || v.dataset.planted === '1') return;
+        v.dataset.planted = '1';
+        v.textContent = v.textContent.replace(/[0-9٠-٩]+/g, '');
+      };
+      new MutationObserver(fix).observe(document.body, { childList: true, characterData: true, subtree: true });
+      fix();
+      return true;
+    })()`);
+  }
   const r = await check(c.label, c.solid);
   console.log(`✓ ${c.label}: ${tone} · ${r.n} اختلاف من ${r.total} محطة`);
   console.log(`  «${r.verdict.slice(0, 90)}…»`);
@@ -139,6 +161,11 @@ console.log(`✓ الكرة تتبع المختبر: حد اللب المبني 
 
 // كل الفحوص نُفِّذت حتى آخر سطر: الإخفاقات تُجمع وتُطبع معًا. توقّف الملف
 // عند أول إخفاق كان يخفي بقية الفحوص، فيبقى نصف البوابة كودًا لم يُشاهد.
+if (PLANT) {
+  if (!failures.length) { console.error("✗ الغرس لم يُكشف — حُرِّفت الجملة المنقوشة ومرّت كل الحالات"); process.exit(1); }
+  console.log(`✓ الغرس كُشف: ${failures.length} إخفاق بعد تحريف رقم في الجملة المنقوشة؛ وشقّ «الكرة تتبع المنزلق» لم يُغرَز فلم يُشهَد أحمر`);
+  process.exit(0);
+}
 if (failures.length) {
   console.error(`\n✗ ${failures.length} إخفاق:`);
   for (const f of failures) console.error("  ✗ " + f);

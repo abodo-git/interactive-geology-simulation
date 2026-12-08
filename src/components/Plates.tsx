@@ -74,6 +74,14 @@ function makeLabel(text: string, color: string): THREE.Sprite {
   return s;
 }
 
+// شرح أنواع الحدود من مصدر واحد: الشاشة تطبعه في لوحتها، والطباعة تطبعه في
+// كتلة الورق. نصّان مكتوبان بيدين ينحرفان، ونصّ واحد لا ينحرف.
+const BOUNDARY_NOTE: Record<string, string> = {
+  divergent: "توليد قشرة جديدة — ظهور محيطية",
+  convergent: "انغماس — خنادق وجبال وبراكين",
+  transform: "انزلاق جانبي — زلازل ضحلة عنيفة",
+};
+
 export default function Plates() {
   const mountRef = useRef<HTMLDivElement>(null);
   const [webgl, setWebgl] = useState(() => hasWebGL());
@@ -453,6 +461,19 @@ export default function Plates() {
     };
     animate();
 
+    // لقطة الطباعة: القماش لا يُطبع. نرسم إطارًا ونقرأه في اللحظة نفسها —
+    // toDataURL بعد render مباشرةً يعمل بلا preserveDrawingBuffer، فلا ندفع
+    // ذاكرةً في كل تحميل مقابل فائدةٍ لا تظهر إلا عند الطباعة.
+    const captureForPrint = () => {
+      try {
+        renderer.render(scene, camera);
+        const url = renderer.domElement.toDataURL("image/png");
+        const img = document.getElementById("plates-print-canvas") as HTMLImageElement | null;
+        if (img) img.src = url;
+      } catch { /* تبقى الورقة بلا صورة، والوسم يشرح ما عليها */ }
+    };
+    window.addEventListener("beforeprint", captureForPrint);
+
     const onResize = () => {
       applyLabelScale();
       fitGlobe();
@@ -464,6 +485,7 @@ export default function Plates() {
     ro.observe(mount);
 
     return () => {
+      window.removeEventListener("beforeprint", captureForPrint);
       cancelAnimationFrame(raf);
       delete (window as unknown as { __plateLabels?: () => unknown }).__plateLabels;
       delete (window as unknown as { __plateSetPose?: (deg: number) => unknown }).__plateSetPose;
@@ -498,7 +520,19 @@ export default function Plates() {
       <div className="lab-stage relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#04060b] md:block">
         {webgl ? (
           <>
-          <div ref={mountRef} className="relative min-h-[180px] flex-1 md:absolute md:inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" aria-describedby="viz-desc" />
+          <div ref={mountRef} className="relative min-h-[180px] flex-1 print:hidden md:absolute md:inset-0" role="img" aria-label="كرة أرضية ثلاثية الأبعاد بحدود الصفائح التكتونية" aria-describedby="viz-desc" />
+          {/* القماش لا يُطبع. تُلتقط إطارٌ منه عند beforeprint وتُطبع اللقطة
+              مكانه، وإلا خرجت الورقة بعنوان وأزرار بلا خريطة. */}
+          <img id="plates-print-canvas" alt="لقطة الكرة الأرضية بحدود الصفائح وأسهم حركتها عند الطباعة" className="hidden w-full rounded-xl border border-white/10 print:block" />
+          <section className="hidden print:block" aria-label="وسم أنواع الحدود">
+            <h3 className="mt-2 font-display text-[15px] font-black text-white">أنواع الحدود الثلاثة</h3>
+            <ul className="mt-1 space-y-1">
+              {(Object.keys(boundaryTypeAr) as (keyof typeof boundaryTypeAr)[]).map((k) => (
+                <li key={k} className="text-[13px] text-slate-300">— {boundaryTypeAr[k]}: {BOUNDARY_NOTE[k]}</li>
+              ))}
+            </ul>
+            <p className="mt-1 text-[12px] muted-ink">السرعات المطلقة من نموذج NNR-MORVEL56 (2011)، والأسهم البرتقالية تُظهر اتجاه حركة كل صفيحة.</p>
+          </section>
           <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: ${selected.kind}، السرعة ${selected.speed}` : "لم تُختر صفيحة بعد. انقر أي موقع على الكرة."}</p>
           <p id="viz-desc" className="sr-only">كرة أرضية عليها حدود الصفائح وأسهم اتجاه حركتها. النقر على موقع يعرض اسم الصفيحة وسرعتها ونوع الحدود.</p>
         </>
@@ -509,7 +543,7 @@ export default function Plates() {
           />
         )}
 
-        <div data-overlay-zone className="w-full shrink-0 space-y-1 border-t border-white/[0.06] p-1 md:space-y-3 md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[270px] md:max-w-[calc(100%-24px)] max-h-[calc(100%-190px)] overflow-y-auto md:max-h-[calc(100%-24px)] md:border-0 md:p-0">
+        <div data-overlay-zone className="print-flow w-full shrink-0 space-y-1 border-t border-white/[0.06] p-1 md:space-y-3 md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[270px] md:max-w-[calc(100%-24px)] max-h-[calc(100%-190px)] overflow-y-auto md:max-h-[calc(100%-24px)] md:border-0 md:p-0">
           <div className="flex gap-2">
             <button className={`btn flex-1 !py-1.5 text-[13px] ${spin ? "btn-primary" : "btn-ghost"}`} onClick={() => setSpin(!spin)}>
               <RotateCw className="size-4" /> دوران
@@ -547,7 +581,7 @@ export default function Plates() {
           {legendOpen && (
             <div id="plates-legend-detail" className="space-y-1 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 md:hidden">
               {(Object.keys(boundaryTypeAr) as (keyof typeof boundaryTypeAr)[]).map((k) => (
-                <div key={k} className="text-[13px] muted-ink">{boundaryTypeAr[k]}: {k === "divergent" ? "توليد قشرة جديدة — ظهور محيطية" : k === "convergent" ? "انغماس — خنادق وجبال وبراكين" : "انزلاق جانبي — زلازل ضحلة عنيفة"}</div>
+                <div key={k} className="text-[13px] muted-ink">{boundaryTypeAr[k]}: {BOUNDARY_NOTE[k]}</div>
               ))}
             </div>
           )}
@@ -559,7 +593,7 @@ export default function Plates() {
                   <span className="h-1.5 w-7 rounded-full" style={{ background: boundaryColors[k], boxShadow: `0 0 10px ${boundaryColors[k]}` }} />
                   <div>
                     <div className="text-[12px] font-black text-slate-200">{boundaryTypeAr[k]}</div>
-                    <div className="text-[13px] muted-ink">{k === "divergent" ? "توليد قشرة جديدة — ظهور محيطية" : k === "convergent" ? "انغماس — خنادق وجبال وبراكين" : "انزلاق جانبي — زلازل ضحلة عنيفة"}</div>
+                    <div className="text-[13px] muted-ink">{BOUNDARY_NOTE[k]}</div>
                   </div>
                 </div>
               ))}

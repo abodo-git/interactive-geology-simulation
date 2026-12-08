@@ -1,10 +1,22 @@
 // حراسة مقياس الأرض في مختبر الطبقات:
 // 1) منفّذ الأشعة في المتصفح يجب أن يطابق مرجع بايثون على مقاطع ثابتة (لا ينجرف صامتاً).
 // 2) الفيزياء نفسها: لب سائل يقطع موجات S، ولب صلب يمرّرها، وتغيير عمق الحد يحرّك الحافتين.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { buildProfile, curve, trace } from "../src/utils/rays.mjs";
 
-const ref = JSON.parse(readFileSync("scripts/fixtures/rays-reference.json", "utf8"));
+// الغرس: تحريف قيمة في المرجع — الأرضية التي يُقاس عليها المنفّذ. البوّابة
+// يجب أن ترى انحرافًا، وإلا فهي تقارن شيئًا بنفسه. فيزياء النموذج (لب سائل
+// مقابل صلب، وعمق الحد) لم تُغرَز، فسطر النجاح يقول ذلك.
+const PLANT = process.env.RAYS_PLANT === "fixture";
+const FIXTURE = "scripts/fixtures/rays-reference.json";
+if (PLANT) {
+  const orig = readFileSync(FIXTURE, "utf8");
+  const j = JSON.parse(orig);
+  j[0].edges.caustic = j[0].edges.caustic + 3;
+  writeFileSync(FIXTURE, JSON.stringify(j, null, 1));
+  process.on("exit", () => { try { writeFileSync(FIXTURE, orig); } catch { /* */ } });
+}
+const ref = JSON.parse(readFileSync(FIXTURE, "utf8"));
 const failures = [];
 const fail = (m) => { failures.push(m); };
 const causticOf = (pts) => {
@@ -76,6 +88,11 @@ console.log(`✓ لب سائل: S تنتهي ${liquid.S_end}° · لب صلب: S
 
 // كل الفحوص نُفِّذت حتى آخر سطر: الإخفاقات تُجمع وتُطبع معًا. توقّف الملف
 // عند أول إخفاق كان يخفي بقية الفحوص، فيبقى نصف البوابة كودًا لم يُشاهد.
+if (PLANT) {
+  if (!failures.length) { console.error("✗ الغرس لم يُكشف — حُرِّف الكاوستيك في المرجع بثلاث درجات ومرّ كل شيء"); process.exit(1); }
+  console.log(`✓ الغرس كُشف: ${failures.length} إخفاق بعد تحريف المرجع؛ والفيزياء (لب سائل/صلب، عمق الحد) لم تُغرَز فلم تُشهَد حمراء`);
+  process.exit(0);
+}
 if (failures.length) {
   console.error(`\n✗ ${failures.length} إخفاق:`);
   for (const f of failures) console.error("  ✗ " + f);

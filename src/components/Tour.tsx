@@ -58,7 +58,7 @@ export default function Tour({ go, onClose }: { go: (p: PageId) => void; onClose
 
         <p className="mt-2.5 text-[13.5px] leading-[1.95] text-slate-300">{step.text}</p>
 
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex gap-1">
             {STEPS.map((s, n) => (
               <button key={s.page} onClick={() => { blip(520); setI(n); }} aria-label={`المحطة ${n + 1}`}

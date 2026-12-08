@@ -107,7 +107,7 @@ if (BUILD_PRINT !== BASELINE_PRINT) {
 }
 const DSF = 2;
 
-const ALL = ["home", "home@search", "home@tour", "home@advisor", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
+const ALL = ["home", "home@search", "home@tour", "home@advisor", "plates@error", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
 // الحالات داخل الصفحة تُفتح بالنقر لا بالمسار. صفحة الاختبار أكثر صفحة نصًّا
 // وأقلّها هامشًا، وحالتاها قيسَتا مرة بسكربت عابر ثم رُفع حبر الشريط ولم يُعَد
 // قياسهما — فدخلتا البوّابة كي لا تعودا خارجها.
@@ -161,6 +161,23 @@ const STATES = {
       : process.env.CONTRAST_ADVISOR_PLANT === "1" ? "تباين منخفض داخل اللوحة" : null;
     if (plantTxt) {
       await evaluate(`(() => { const d = document.querySelector('[data-panel="advisor"]'); const n = document.createElement('p'); n.textContent = ${JSON.stringify(plantTxt)}; n.style.cssText = 'font-size:12px;color:#3f4753;background:#0b0e14;padding:2px 6px'; d.append(n); return 1; })()`);
+      await sleep(200);
+    }
+    return null;
+  },
+  // حاجز الأخطاء: الحالة التي لا يراها أحد حتى تنكسر. تُبلغ بمنع حزمة الصفحة من
+  // الشبكة ثم إعادة التحميل — وهذا فشل حقيقي على GitHub Pages حين يبدّل نشرٌ أسماء
+  // الحزم، لا خطأ مصنوع بيد. تُقاس داخل [role="alert"] وحده.
+  error: async () => {
+    await send("Network.enable");
+    await send("Network.setBlockedURLs", { urls: ["*assets/Plates-*"] });
+    await send("Page.reload", { ignoreCache: true });
+    await sleep(2600);
+    const has = await evaluate(`!!document.querySelector('[role="alert"]')`);
+    await send("Network.setBlockedURLs", { urls: [] });
+    if (!has) return "حاجز الأخطاء لم يظهر بعد منع حزمة الصفحة — الحالة لا تُقاس";
+    if (process.env.CONTRAST_ERROR_PLANT === "1") {
+      await evaluate(`(() => { const a = document.querySelector('[role="alert"]'); const n = document.createElement('p'); n.textContent = 'تباين منخفض داخل حاجز الأخطاء'; n.style.cssText = 'font-size:12px;color:#3f4753;background:#0b0e14;padding:2px 6px'; a.append(n); return 1; })()`);
       await sleep(200);
     }
     return null;
@@ -234,13 +251,13 @@ const STATES = {
 // لوحة المستشار صار لها مدخل على سطح المكتب (زرّ معنون في الشريط العلوي)،
 // فتُقاس عند العرضين: لوحة فوق الصفحة الفعلية خلفها، والضبابية مطفأة، وكلّ نصّ
 // داخل [data-panel="advisor"] — ولكلّ عرض نباته، فحالة سطح المكتب يمكن أن تُخفق.
-const WIDE_ROUTES = ["home", "home@search", "home@tour", "home@advisor", "layers", "volcano", "quake", "plates", "waves", "rock"];
+const WIDE_ROUTES = ["home", "home@search", "home@tour", "home@advisor", "layers", "volcano", "quake", "plates", "plates@error", "waves", "rock"];
 // الشريحة: العريض صار 118 ثانية، وسقف الأمر الواحد 120 — فتشغيله كاملًا صار
 // يفشل بلا تقرير. شريحتان بحدّين مكتوبين، والاتحاد يُشترط أن يساوي القائمة كلها
 // بلا تكرار. الشريحة ليست تقليل قياس: كل مسار يُقاس، لكن على دفعتين.
 const WIDE_SHARDS = [
   ["home", "home@search", "home@tour", "home@advisor", "layers", "volcano"],
-  ["quake", "plates", "waves", "rock"],
+  ["quake", "plates", "plates@error", "waves", "rock"],
 ];
 {
   const flat = WIDE_SHARDS.flat();
@@ -325,7 +342,7 @@ const CLIP_BASELINE = {
   "home@360x780": 4, "home@search@360x780": 3,
   "home@tour@360x780": 0,
   "home@advisor@360x780": 0,
-  "layers@360x780": 4, "volcano@360x780": 3, "quake@360x780": 4, "plates@360x780": 0,
+  "layers@360x780": 4, "volcano@360x780": 3, "quake@360x780": 4, "plates@360x780": 0, "plates@error@360x780": 0,
   "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18,
   // 2026-12-07: quiz@review 5 ← 6. صفحة النتيجة صار فيها مدخل «ملخص المحاولات»
   // (صفّ أزرار ثالث)، فارتفع صفّها 40 بكسل عند 360 ونزل سطر مراجعة واحد تحت
@@ -348,7 +365,7 @@ const CLIP_BASELINE = {
   // (يُمرَّر إليهما ويُقرآن). هذا أثر مقيس لشريط مقصود، لا حدّ أُنزل: الطيّة لم تتحرّك
   // في أي مسار آخر عند العرضين، وصفر نصّ مغطّى في كلّها.
   "layers@1440x900": 3, "volcano@1440x900": 0, "quake@1440x900": 3,
-  "plates@1440x900": 0, "waves@1440x900": 1,
+  "plates@1440x900": 0, "plates@error@1440x900": 0, "waves@1440x900": 1,
   // 2026-12-08 (ج): rock من 1 إلى 2 بالسبب نفسه: شريط المستشار العلوي يحجز 44 بكسل،
   // فنزل «دورة الصخور، مهمة أخرى» تحت الطيّة. مقيس لا مقدَّر.
   "rock@1440x900": 2,

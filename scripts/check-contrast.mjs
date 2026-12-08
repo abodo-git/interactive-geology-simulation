@@ -84,9 +84,12 @@ console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"} INPUTS ${INPUTS_PRINT} BUIL
 // 2026-12-08 (ب): أُعيد القياس بعد قراءة بطاقة الجولة (نصّها 13.5px، عدّادها 11px،
 // وصفّ أزرارها يلتفّ عند 360 بدل أن يفيض). الأرضيات وطرائق القياس لم تُمَسّ؛
 // الخطّ تغيّر لأنّ المصدر تغيّر، وهو ما يُسجَّل في الإيداع نفسه.
-const BASELINE_PRINT = "85791eb3765bc78f";
-const BASELINE_INPUTS = "2c8fb6b802759547";
-const BASELINE_BUILT = "2026-12-08T17:18:42.181Z";
+// 2026-12-08 (ج): أُعيد القياس بعد أن صار للمستشار مدخل على سطح المكتب (زرّ
+// معنون في شريط علوي جديد يحجز 52 بكسل من أعلى main)، وصارت لوحته تُقاس عند
+// العرضين. الأرضيات وطرائق القياس لم تُمَسّ؛ الخطّ تغيّر لأنّ المصدر تغيّر.
+const BASELINE_PRINT = "ce756bc1c44f5c7d";
+const BASELINE_INPUTS = "96504a7232fcea1e";
+const BASELINE_BUILT = "2026-12-08T17:26:12.967Z";
 // الحارس الميكانيكي: هل تغيّر المصدر منذ أن قيس الخطّ؟ المقارنة ببصمة المصدر لا
 // بزمن الإيداع، لأنّ البناء يسبق الإيداع دائمًا في المسار السليم، فمقارنة زمن البناء
 // بزمن الإيداع كانت سترفض كلّ تسجيل صحيح. بصمة المصدر ترفض الحالة التي وقعت فعلًا:
@@ -138,21 +141,26 @@ const STATES = {
   // السطح صار معتمًا بما يكفي ليقرأ النصّ فوق أسوأ خلفية (رئيسية)، فالضبابية زينة.
   advisor: async () => {
     const r = await evaluate(`(() => {
-      // الزرّ معرّف بـaria-label: عند العرض الواسع لا يُرسم نصّ «المساعد» تحته،
-      // فالبحث بالنصّ وحده يجد الزرّ على 360 ولا يجده على 1440.
+      // الزرّ معرّف بـaria-label: على 360 الشريط السفلي يعرض «المساعد» تحته،
+      // وعلى سطح المكتب الشريط العلوي يعرض «المساعد الجيولوجي» — والبحث بـ
+      // aria-label يجدهما معًا بلا أن يعرف أيّ شريط يعمل الآن.
       const b = [...document.querySelectorAll('button')].filter((x) => x.getBoundingClientRect().width > 0 && ((x.getAttribute('aria-label') || '') === 'المستشار الجيولوجي' || (x.textContent || '').trim() === 'المساعد'))[0];
       if (!b) return 'no-button';
       b.click();
       return 'clicked';
     })()`);
-    if (r !== "clicked") return "لم يُوجد زرّ «المساعد» في الشريط السفلي";
+    if (r !== "clicked") return "لم يُوجد زرّ يفتح لوحة المستشار (الشريط السفلي على 360، الشريط العلوي على سطح المكتب)";
     await sleep(800);
     const open = await evaluate(`!!document.querySelector('[data-panel="advisor"]')`);
     if (!open) return "لوحة المستشار لم تُفتح بالنقرة";
     await evaluate(`(() => { const st = document.createElement('style'); st.id = 'no-blur'; st.textContent = '*{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}'; document.head.append(st); return 1; })()`);
     await sleep(250);
-    if (process.env.CONTRAST_ADVISOR_PLANT === "1") {
-      await evaluate(`(() => { const d = document.querySelector('[data-panel="advisor"]'); const n = document.createElement('p'); n.textContent = 'تباين منخفض داخل اللوحة'; n.style.cssText = 'font-size:12px;color:#3f4753;background:#0b0e14;padding:2px 6px'; d.append(n); return 1; })()`);
+    // نبات لكلّ عرض على حدة: نبات 360 لا يُثبت أنّ حالة سطح المكتب يمكن أن تُخفق.
+    const plantTxt = process.env.CONTRAST_ADVISOR_WIDE_PLANT === "1"
+      ? "تباين منخفض داخل اللوحة عند العرض الواسع"
+      : process.env.CONTRAST_ADVISOR_PLANT === "1" ? "تباين منخفض داخل اللوحة" : null;
+    if (plantTxt) {
+      await evaluate(`(() => { const d = document.querySelector('[data-panel="advisor"]'); const n = document.createElement('p'); n.textContent = ${JSON.stringify(plantTxt)}; n.style.cssText = 'font-size:12px;color:#3f4753;background:#0b0e14;padding:2px 6px'; d.append(n); return 1; })()`);
       await sleep(200);
     }
     return null;
@@ -223,16 +231,15 @@ const STATES = {
 };
 // المقاسات: الهاتف يقيس كل المسارات، والعريض يقيس المسارات التي تُرسم بطاقاتها
 // فوق المشهد — وهي الحالة التي لا تُثبتها الحسابات على الألوان المعلنة.
-// لوحة المستشار في ALL وحدها (٣٦٠). زرّها الوحيد في الشريط السفلي، والشريط
-// السفلي md:hidden: على سطح المكتب لا يوجد مدخل يفتحها اليوم، فقياسها على ١٤٤٠
-// كان سيقيس لوحة لا يستطيع أحد فتحها. الباب المفتوح: إضافة مدخل على سطح المكتب،
-// ثم تُضاف إلى WIDE_ROUTES ويُعاد القياس.
-const WIDE_ROUTES = ["home", "home@search", "home@tour", "layers", "volcano", "quake", "plates", "waves", "rock"];
+// لوحة المستشار صار لها مدخل على سطح المكتب (زرّ معنون في الشريط العلوي)،
+// فتُقاس عند العرضين: لوحة فوق الصفحة الفعلية خلفها، والضبابية مطفأة، وكلّ نصّ
+// داخل [data-panel="advisor"] — ولكلّ عرض نباته، فحالة سطح المكتب يمكن أن تُخفق.
+const WIDE_ROUTES = ["home", "home@search", "home@tour", "home@advisor", "layers", "volcano", "quake", "plates", "waves", "rock"];
 // الشريحة: العريض صار 118 ثانية، وسقف الأمر الواحد 120 — فتشغيله كاملًا صار
 // يفشل بلا تقرير. شريحتان بحدّين مكتوبين، والاتحاد يُشترط أن يساوي القائمة كلها
 // بلا تكرار. الشريحة ليست تقليل قياس: كل مسار يُقاس، لكن على دفعتين.
 const WIDE_SHARDS = [
-  ["home", "home@search", "home@tour", "layers", "volcano"],
+  ["home", "home@search", "home@tour", "home@advisor", "layers", "volcano"],
   ["quake", "plates", "waves", "rock"],
 ];
 {
@@ -335,11 +342,22 @@ const CLIP_BASELINE = {
   // ما بقي مقصوصًا في هذه الأعداد نصّ محتوى تحت الطيّة داخل حاوية تمرير الصفحة:
   // يُمرَّر إليه ويُقرأ، ولا يُقاس تباينه لأنه لا يُرسم عند اللقطة. أعداد الشريط
   // نفسها لم تبقَ في سطر أساس: البوّابة ترفض أي نصّ مقصوص داخل شريط الأقسام.
-  "home@1440x900": 0, "home@search@1440x900": 0, "layers@1440x900": 1, "volcano@1440x900": 0, "quake@1440x900": 3,
-  "plates@1440x900": 0, "waves@1440x900": 1, "rock@1440x900": 1,
+  "home@1440x900": 0, "home@search@1440x900": 0,
+  // 2026-12-08 (ج): layers عند 1440 من 1 إلى 3. شريط المستشار العلوي يحجز 44 بكسل
+  // من أعلى main، فنزل سطران من نصّ الطبقات تحت الطيّة داخل حاوية تمرير الصفحة
+  // (يُمرَّر إليهما ويُقرآن). هذا أثر مقيس لشريط مقصود، لا حدّ أُنزل: الطيّة لم تتحرّك
+  // في أي مسار آخر عند العرضين، وصفر نصّ مغطّى في كلّها.
+  "layers@1440x900": 3, "volcano@1440x900": 0, "quake@1440x900": 3,
+  "plates@1440x900": 0, "waves@1440x900": 1,
+  // 2026-12-08 (ج): rock من 1 إلى 2 بالسبب نفسه: شريط المستشار العلوي يحجز 44 بكسل،
+  // فنزل «دورة الصخور، مهمة أخرى» تحت الطيّة. مقيس لا مقدَّر.
+  "rock@1440x900": 2,
   // 2026-12-08 (ب): بطاقة الجولة تُقاس عند العرضين أيضاً (الحالات تُوسَّع للمسار
   // الأساس على 1440 كما على 360). المقيس عند 1440×900: صفر مقصوص.
   "home@tour@1440x900": 0,
+  // 2026-12-08 (ج): المستشار عند العرض الواسع. مدخله زرّ معنون في الشريط العلوي،
+  // والشريط يحجز 52 بكسل من أعلى main، فما تحت الطيّة قيس على البناء الجديد.
+  "home@advisor@1440x900": 0,
 };
 if (CLIP_BASELINE.__seed !== CLIP_SEED) {
   console.error(`re-measure: seed changed - lines were measured with ${CLIP_BASELINE.__seed}, gate now uses ${CLIP_SEED}`);

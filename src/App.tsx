@@ -263,6 +263,17 @@ export default function App() {
     <div className="h-screen w-full overflow-hidden bg-abyss">
       <a href="#main-content" className="skip-link">تخطَّ إلى المحتوى</a>
 
+      {/* شريط علوي — سطح المكتب. مدخل المستشار: زرّه الوحيد كان في الشريط
+          السفلي، والشريط السفلي md:hidden، فلم يكن على سطح المكتب مدخل يفتحه
+          أصلًا. الزرّ هنا لا يزاحم قائمة الأدوات على ارتفاعها (check:rail) ولا
+          يغطّي محتوى: الشريط يحجز مساحته وmain يبدأ تحته. */}
+      <header aria-label="شريط الأدوات" className={`fixed left-0 right-[76px] top-0 z-40 items-center justify-start border-b border-white/[0.07] bg-[rgba(10,12,17,0.92)] px-4 py-0.5 backdrop-blur-xl ${focus ? "hidden" : "hidden md:flex"}`}>
+        <button onClick={() => setAiOpen((v) => !v)} aria-label="المستشار الجيولوجي" aria-expanded={aiOpen}
+          className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-[12px] font-black text-slate-200 transition-colors hover:bg-white/10 hover:text-white">
+          <Sparkles className="size-4 text-magma" aria-hidden="true" /> المساعد الجيولوجي
+        </button>
+      </header>
+
       {/* التسمية 11px. "الموسوعة" أعرض تسمية: 49.8px في خليّة 49px عند 1120
           و1440، أي 0.4px خارج الزرّ من كل جهة — بلا قصّ ولا تمرير أفقي ولا
           تلامس مع الجارة. القياس مسجَّل هنا كي لا يُعاد اكتشافه، ويُعاد إن
@@ -366,7 +377,7 @@ export default function App() {
       </nav>
 
       {/* المحتوى */}
-      <main data-page={page} id="main-content" className={`h-full ${focus ? "" : "pb-[116px] md:pb-0 md:pr-[76px]"}`}>
+      <main data-page={page} id="main-content" className={`h-full ${focus ? "" : "pb-[116px] md:pb-0 md:pr-[76px] md:pt-[44px]"}`}>
         <div className="page-frame h-full p-3 md:p-5" key={page}>
           <ErrorBoundary key={page}>
           <Suspense fallback={<PageFallback />}>

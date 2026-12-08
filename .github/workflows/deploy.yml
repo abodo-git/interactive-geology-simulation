@@ -1,9 +1,18 @@
 name: 🌋 Deploy GeoLab to GitHub Pages
 
+# اسم التشغيل يقول ما هو قبل أي سطر: تشغيل غرس لا يُقرأ كتشغيل عادي.
+run-name: ${{ (inputs.plant && inputs.plant != 'none') && format('⚠️ PLANT RUN ({0}) — red is the expected result', inputs.plant) || 'Deploy GeoLab' }}
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      plant:
+        description: "غرس متعمّد في بوّابة الطباعة. الأحمر هو النتيجة المتوقّعة. اتركه none للتشغيل العادي."
+        type: choice
+        options: [none, print-hide-stage, print-uniform, print-frozen]
+        default: none
 
 permissions:
   contents: read
@@ -77,8 +86,40 @@ jobs:
       - name: Pixel gate dependency
         run: python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
 
+      # تشغيل غرس: يُمرَّر العيب المتعمّد إلى بوّابة الطباعة، والباقي كما هو.
+      # الشرط الذي يحمي: الافتراضي none، فدفعة عادية لا تُشغّل غرسًا أبدًا.
+      - name: Plant run notice
+        if: ${{ inputs.plant && inputs.plant != 'none' }}
+        run: |
+          echo "::warning title=PLANT RUN::This run injects a deliberate defect (${{ inputs.plant }}) into the print gate's subject. A RED gates job is the expected result and does NOT mean main is broken."
+          {
+            echo "## ⚠️ Plant run: \`${{ inputs.plant }}\`"
+            echo ""
+            echo "This is not a normal run. It injects a deliberate defect into the print gate's subject."
+            echo ""
+            echo "- **Red gates job = the plant fired = the expected result.** It does not mean main is broken."
+            echo "- **Green gates job = the plant did not fire.** The gate never saw the defect, so the gate is not proven for it."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Render gates
+        env:
+          PRINT_PLANT: ${{ inputs.plant == 'print-hide-stage' && '1' || inputs.plant == 'print-uniform' && 'uniform' || inputs.plant == 'print-frozen' && 'frozen' || '' }}
+          PRINT_PLANT_CI: ${{ inputs.plant && inputs.plant != 'none' && '1' || '' }}
         run: npm run verify:render
+
+      - name: Plant run result
+        if: ${{ always() && inputs.plant && inputs.plant != 'none' }}
+        run: |
+          {
+            echo "## ⚠️ Plant run result: \`${{ inputs.plant }}\`"
+            echo ""
+            echo "Gates job outcome: **${{ job.status }}**"
+            echo ""
+            echo "| outcome | meaning |"
+            echo "|---|---|"
+            echo "| failure | the plant fired and the gate went red — the expected result |"
+            echo "| success | the plant did not fire; the gate never saw it |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # مسار المستخدم، لا المكوّن: نقرات حقيقية عبر الاختبار وعودة بزر الخلف.
   # خلية مستقلة عن البوّابات حتى لا يُخفي فشلُها نجاحَها ولا العكس.

@@ -1,4 +1,5 @@
 import { SECTION } from "../data/copy.ts";
+import { pgaText } from "../utils/format";
 import { quakeMaxMw } from "../data/content";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadTab, saveTab } from "../utils/viewState";
@@ -941,7 +942,7 @@ export default function Earthquake() {
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
                   <div className="text-[13px] font-bold muted-ink flex items-center justify-center gap-1"><Gauge className="size-3" /> PGA المتوقع</div>
-                  <div className="font-display text-sm font-black" style={{ color: mmi.color }}>{expectedPGA < 0.001 ? expectedPGA.toExponential(1) : expectedPGA.toFixed(3)} g</div>
+                  <div className="font-display text-sm font-black" style={{ color: mmi.color }}>{pgaText(expectedPGA)} g</div>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
                   <div className="text-[13px] font-bold muted-ink flex items-center justify-center gap-1"><Clock className="size-3" /> مدة المحاكاة</div>
@@ -956,7 +957,7 @@ export default function Earthquake() {
                   لا يُترك أسفل لوحة طويلة يحتاج القارئ إلى تمريرها ليجده. */}
               <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3 py-2 border border-white/[0.06]">
                 <span className="text-[13px] font-bold text-slate-400">التسارع الأرضي PGA الآن</span>
-                <span className="font-display text-sm font-black text-red-300">{pga < 0.001 ? pga.toExponential(1) : pga.toFixed(3)} g</span>
+                <span className="font-display text-sm font-black text-red-300">{pgaText(pga)} g</span>
               </div>
               {/* شريط تعليمي مختصر */}
               <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-[13px] leading-relaxed text-slate-400">
@@ -977,7 +978,7 @@ export default function Earthquake() {
 
         {/* إجراء التشغيل عنصر واحد: في التدفق تحت المشهد على الجوال، وفي زاوية
             اللوحة على الشاشة الواسعة. نسختان تفترقان مع أول تعديل. */}
-        <div className="order-2 mx-3 mt-3 flex gap-2 sm:absolute sm:bottom-3 sm:right-3 sm:mx-0 sm:mt-0 sm:w-[292px]">
+        <div className="print-flow order-2 mx-3 mt-3 flex gap-2 sm:absolute sm:bottom-3 sm:right-3 sm:mx-0 sm:mt-0 sm:w-[292px]">
           <button onClick={() => apiRef.current.trigger()} disabled={active} className="btn btn-danger flex-1">
             <Zap className="size-4" /> {active ? "الأرض تهتز الآن..." : "إطلاق الزلزال"}
           </button>
@@ -986,7 +987,7 @@ export default function Earthquake() {
           </button>
         </div>
         {/* السيزموجراف */}
-        <div className="order-3 mx-3 mb-3 mt-3 sm:order-none sm:absolute sm:bottom-3 sm:left-3 sm:right-auto sm:mb-0 sm:mt-0 sm:w-[400px]">
+        <div className="print:hidden order-3 mx-3 mb-3 mt-3 sm:order-none sm:absolute sm:bottom-3 sm:left-3 sm:right-auto sm:mb-0 sm:mt-0 sm:w-[400px]">
           <div className="glass rounded-2xl p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1002,7 +1003,10 @@ export default function Earthquake() {
                 <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-red-400" />Z رأسي</span>
               </div>
             </div>
-            <div className="relative">
+            {/* على الورق: القماش مخفي بالقاعدة العامة، وطبقة «لا إشارة بعد»
+                مثبّتة فوقه فتقع على صفّ العنوان وتزدحم النصوص. الراسم أداة
+                حيّة لا تُطبع بلا أثر، فيُخفى القماش وطبقته ويبقى اسمه ومحاوره. */}
+            <div className="relative print:hidden">
               <canvas ref={seismoRef} width={380} height={120} className="w-full rounded-lg border border-white/[0.08]" aria-hidden="true" />
               {!active && <p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[13px] font-bold text-slate-400">لا إشارة بعد — شغّل الزلزال ليبدأ التسجيل</p>}
             </div>

@@ -63,6 +63,9 @@ const up = async () => {
 //   uniform  يجعل اللقطة لونًا واحدًا   → يجب أن يسقط قياس التباين
 //   frozen   يجمّد أول لقطة             → يجب أن يسقط فرق تغيير الحالة
 const PLANT = process.env.PRINT_PLANT || "";
+// في CI الغرس لا يُقلَب: البوّابة تحكم كما تحكم في أي يوم، فالأحمر هو المتوقّع
+// والأخضر يعني أن الغرس لم يشتعل — ويُقال ذلك صراحةً لا بصمت.
+const PLANT_CI = process.env.PRINT_PLANT_CI === "1";
 const PLANT_HTML = {
   "1": "<style>@media print{.lab-stage{display:none!important}}</style>",
   uniform: "<script>(function(){var o=HTMLCanvasElement.prototype.toDataURL;HTMLCanvasElement.prototype.toDataURL=function(){var c=document.createElement('canvas');c.width=this.width||8;c.height=this.height||8;var g=c.getContext('2d');g.fillStyle='#0a0a0a';g.fillRect(0,0,c.width,c.height);return o.call(c);};})();</script>",
@@ -228,6 +231,15 @@ try {
   for (const f of capFails) console.error("✗ " + f);
   if (capFails.length) failed++;
 
+  if (PLANT && PLANT_CI) {
+    restore();
+    if (failed) {
+      console.log(`⚠ غرس «${PLANT}» اشتعل كما هو متوقّع: ${failed} إخفاق. هذا أحمر مقصود، لا انحدار على main.`);
+      process.exit(1);
+    }
+    console.error(`✗ غرس «${PLANT}» لم يشتعل: كل الفحوص مرّت خضراء، فالبوّابة لم تُثبت أنها ترى هذا العيب.`);
+    process.exit(0);
+  }
   if (PLANT) {
     // يُحكم على الغرس بما يزعم إسقاطه، لا على أيّ حمرة: غرسٌ يسقط لسبب آخر
     // لا يثبت أن البوّابة ترى العيب الذي غُرس.

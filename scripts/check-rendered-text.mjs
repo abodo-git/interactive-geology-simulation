@@ -25,7 +25,7 @@ import { spawn, execFileSync } from "node:child_process";
 const ROUTES_ALL = ["home", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "glossary", "history", "safety"];
 const pick = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const routes = pick.length ? pick : ROUTES_ALL;
-const PLANT = process.env.RENDERED_PLANT === "1";
+const PLANT = process.env.RENDERED_PLANT || "";
 
 // ما لا يجوز أن يُرسم. الأربعة الأولى رصدت فعلًا، والبقية نفس العلّة بلغة أخرى.
 const TOKENS = ["[object Object]", "undefined", "NaN", "null", "None", "True", "False", "{{", "}}", "%s", "${", "&amp;", "&#"];
@@ -36,6 +36,9 @@ const ALLOW_LATIN = new Set(["km", "kg", "cm", "mm", "ms", "g", "m", "s", "pa"])
 const LATIN = /\b[a-z]{2,}\b/g;
 // نقطتان أو فاصلة أو فاصلة منقوطة يلتصق بها حرف (عربي أو لاتيني) بلا فراغ.
 const WELD = /[:،؛](?=[\u0621-\u064Aa-zA-Z])/g;
+// ترميز أسّي مرسوم: «0.0e+0 g». صحيح حسابيًا ولا يُقرأ، ووقع فعلًا في لوحة
+// الزلازل قبل أوّل هزة. الصياغة للعرض لا تُخرج أسًّا.
+const EXPO = /\d(?:\.\d+)?[eE][+-]?\d/g;
 
 const PORT_WEB = 5500 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
@@ -93,6 +96,10 @@ const scan = (route, cls, s) => {
     const at = m.index;
     hits.push(`${route} [${cls}]: «${m[0]}» ملتصقة في «…${s.slice(Math.max(0, at - 40), at + 40).replace(/\s+/g, " ")}…»`);
   }
+  for (const m of s.matchAll(EXPO)) {
+    const at = m.index;
+    hits.push(`${route} [${cls}]: ترميز أسّي «${m[0]}» في «…${s.slice(Math.max(0, at - 40), at + m[0].length + 40).replace(/\s+/g, " ")}…»`);
+  }
   for (const m of s.matchAll(LATIN)) {
     if (ALLOW_LATIN.has(m[0])) continue;
     const at = m.index;
@@ -105,7 +112,16 @@ for (const route of routes) {
   await send("Page.navigate", { url: "about:blank" });
   await send("Page.navigate", { url: `${BASE}#/${route}` });
   await sleep(1400);
-  if (PLANT) {
+  if (PLANT === "expo") {
+    await evaluate(`(() => {
+      const main = document.querySelector('main') || document.body;
+      const p = document.createElement('p');
+      p.textContent = 'التسارع الأرضي PGA الآن 0.0e+0 g';
+      main.append(p);
+      return true;
+    })()`);
+    await sleep(200);
+  } else if (PLANT) {
     await evaluate(`(() => {
       let el = document.querySelector('[aria-live]');
       if (!el) { el = document.createElement('p'); el.setAttribute('aria-live','polite'); document.body.append(el); }
@@ -125,11 +141,17 @@ for (const route of routes) {
 }
 
 console.log(`غطّى الفحص ${routes.length} مسارًا: مرسوم ${drawnChars} محرفًا · sr-only ${srEls} عنصرًا · مناطق حيّة ${liveEls} عنصرًا`);
-console.log(`  الرموز المفحوصة: ${TOKENS.join(" · ")} · وكلمة لاتينية صغيرة داخل نصّ عربي (باستثناء ${[...ALLOW_LATIN].join("، ")}) · ونقطة أو فاصلة ملتصقة بحرف`);
+console.log(`  الرموز المفحوصة: ${TOKENS.join(" · ")} · وكلمة لاتينية صغيرة داخل نصّ عربي (باستثناء ${[...ALLOW_LATIN].join("، ")}) · ونقطة أو فاصلة ملتصقة بحرف · وترميز أسّي (0.0e+0)`);
 
 if (PLANT) {
   // غرسان في نصّ واحد: كائن مُسلسَل، ونقطتان ملتصقتان بحرف. كل صنف على حدة،
   // لأنّ غرسًا واحدًا لا يُثبت أنّ القاعدة الثانية تعمل.
+  if (PLANT === "expo") {
+    const expoHits = hits.filter((h) => h.includes("ترميز أسّي"));
+    if (!expoHits.length) fatal("غرس الترميز الأسّي لم يُكشف — حُقن «0.0e+0 g» في الصفحة والفحص مرّ أخضر");
+    console.log(`✓ الغرس كُشف: ${expoHits.length} إصابة للترميز الأسّي`);
+    process.exit(0);
+  }
   const objHits = hits.filter((h) => h.includes("[object Object]"));
   const weldHits = hits.filter((h) => h.includes("ملتصقة"));
   if (!objHits.length) fatal("الغرس الأول لم يُكشف — «[object Object]» حُقن في منطقة حيّة والفحص مرّ أخضر");

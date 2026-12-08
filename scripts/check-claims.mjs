@@ -30,7 +30,11 @@ for (const l of committed.split("\n")) {
   if (!l.startsWith("| ") || l.startsWith("| #")) continue;
   const cols = l.split("|");
   positions.add(cols[4]?.trim());
-  for (const p of (cols[5] || "").split("،")) if (p.trim() && p.trim() !== "—" && !p.trim().endsWith("…")) positions.add(p.trim());
+  // العمود يحمل علامة الوراثة: «↳» يرث و«✓» روجع بمعناه. تُنزع قبل المقارنة.
+  for (const raw of (cols[5] || "").split("،")) {
+    const p = raw.trim().replace(/^(?:↳|✓)\s*/u, "");
+    if (p && p !== "—" && !p.endsWith("…")) positions.add(p);
+  }
 }
 const orphans = Object.keys(reviews).filter((k) => !positions.has(k.split(" ‖ ").slice(-1)[0]));
 const plant = process.argv.includes("--plant");
@@ -65,7 +69,7 @@ if (process.argv.includes("--plant-meaning")) {
   const row = generated.split("\n").find((l) => l.startsWith("| ") && !l.startsWith("| #") && l.split("|")[5]?.trim() && l.split("|")[5].trim() !== "—");
   if (!row) { console.error("✗ الغرس لم يجد ادّعاءً متعدّد المواضع"); process.exit(1); }
   const cols = row.split("|").map((x) => x.trim());
-  const claim = cols[2], firstPos = cols[4], otherPos = cols[5].split("،")[0].trim();
+  const claim = cols[2], firstPos = cols[4], otherPos = cols[5].split("،")[0].trim().replace(/^(?:↳|✓)\s*/u, "");
   const k1 = `${claim} ‖ ${firstPos}`, k2 = `${claim} ‖ ${otherPos}`;
   reviews[k1] = { ...(reviews[k1] || { source: "غرس" }), status: "خطأ" };
   delete reviews[k2];

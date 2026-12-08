@@ -132,7 +132,10 @@ if (process.argv.includes("--unreviewed")) {
 list.forEach((r, i) => {
   const rev = reviews[rk(r)] ?? {};
   const status = rev.status === "صحيح" ? "✓" : rev.status === "خطأ" ? "✗" : rev.status === "مشتّت" ? "○" : rev.status === "خيار" ? "◇" : "☐";
+  // ↳ موضع يرث مراجعة الموضع الأول لأن الأرقام تصف الشيء نفسه؛ ✓ موضع روجع بمعناه
+  // بمفتاحه. الجدول يقول أيّهما، فلا يقرأ القارئ ✓ على معنى لم يُراجَع.
   const others = r.places.filter((w) => w !== r.where);
-  const other = others.length === 0 ? "—" : others.slice(0, 3).join("، ") + (others.length > 3 ? "…" : "");
+  const mark = (w) => `${ownReview(r.claim, w) ? "✓" : "↳"} ${w}`;
+  const other = others.length === 0 ? "—" : others.slice(0, 3).map(mark).join("، ") + (others.length > 3 ? "…" : "");
   console.log(`| ${i + 1} | ${cell(r.claim)} | ${cell(r.text)} | ${cell(r.where)} | ${cell(other)} | ${r.count} | ${cell(rev.source)} | ${status} |`);
 });

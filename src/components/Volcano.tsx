@@ -630,7 +630,7 @@ export default function Volcano() {
               <SliderRow label="نسبة السيليكا SiO₂" value={silica} display={`${silica}%`} min={45} max={78} step={1}
                 onChange={setSilica} tone="gold" hint="تتحكم في اللزوجة: بازلت (50%) سائل — ريولايت (70%) لزج" />
               <SliderRow label="ضغط الغازات المحتبسة" value={gas} display={`${gas}%`} min={0} max={100} step={1}
-                onChange={setGas} hint="بخار الماء وCO₂ وSO₂ المحبوسة داخل الماغما" />
+                onChange={setGas} hint="الغازات المحتبسة داخل الماغما: بخار الماء وCO₂ وSO₂" />
               <div className="grid grid-cols-2 gap-2 border-t border-white/[0.07] pt-3">
                 <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
                   <div className="text-[13px] font-bold muted-ink">اللزوجة النسبية</div>

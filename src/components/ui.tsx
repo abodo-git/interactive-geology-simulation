@@ -116,7 +116,7 @@ export function NoWebGL({ title, items }: { title: string; items: string[] }) {
         </div>
         <h2 className="font-display text-lg font-black text-white mb-1">{title}</h2>
         <p className="text-[13px] leading-relaxed text-slate-400">
-          متصفحك لا يستطيع العرض ثلاثي الأبعاد (WebGL)، أو أن تسريع الرسوميات معطّل. جرّب متصفحاً حديثاً مثل Chrome أو Edge، أو فعّل تسريع الرسوميات من إعدادات المتصفح. إليك أهم المعلومات من هذه الوحدة:
+          متصفحك لا يعرض الرسوميات ثلاثية الأبعاد (WebGL)، أو أن تسريع الرسوميات فيه معطّل. جرّب متصفحاً حديثاً مثل Chrome أو Edge، أو فعّل تسريع الرسوميات من إعدادات المتصفح. هذه أهم المعلومات من الوحدة:
         </p>
         {items.length > 0 && (
           <ul className="mt-4 space-y-2 text-right">

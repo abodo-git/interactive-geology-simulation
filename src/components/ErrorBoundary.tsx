@@ -31,12 +31,12 @@ export default class ErrorBoundary extends Component<Props, State> {
           </div>
           <h2 className="mb-1 font-display text-lg font-black text-white">تعذّر عرض هذه الوحدة</h2>
           <p className="text-[13px] leading-relaxed text-slate-400">
-            حدث خطأ غير متوقع أثناء تشغيل المحاكاة، وغالباً سببه تسريع الرسوميات في المتصفح. أعد المحاولة، وإن تكرر الخطأ جرّب متصفحاً آخر.
+            توقّف عرض هذه الوحدة أثناء التشغيل. أعد المحاولة، وإن تكرّر الخطأ جرّب متصفحاً آخر.
           </p>
           <button onClick={this.reset} className="btn btn-primary mt-4">
             <RotateCcw className="size-4" /> إعادة المحاولة
           </button>
-          <p className="mt-3 break-words text-[10px] text-slate-600" dir="ltr">{this.state.error.message}</p>
+          <p className="mt-3 select-text break-words text-[11px] text-slate-400" dir="ltr">{this.state.error.message}</p>
         </div>
       </div>
     );

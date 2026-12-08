@@ -56,7 +56,7 @@ function PageFallback() {
     <div className="grid h-full place-items-center muted-ink" role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-3">
         <Loader2 className="size-7 animate-spin text-magma" />
-        <span className="text-[12px] font-bold">جارٍ تحميل المحاكاة…</span>
+        <span className="text-[12px] font-bold">جارٍ التحميل…</span>
       </div>
     </div>
   );

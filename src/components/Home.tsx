@@ -60,7 +60,7 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
               { k: "layers", v: String(earthLayers.length), l: "طبقات أرضية قابلة للاستكشاف" },
               { k: "mw", v: String(quakeMaxMw), l: "أقصى قوة زلزال بالمحاكاة (Mw)" },
               { k: "plates", v: String(plates.length), l: "صفيحة تكتونية بحركتها الحقيقية" },
-              { k: "vei", v: String(volcanoVeiMax), l: "أقصى مؤشر انفجار بركاني VEI" },
+              { k: "vei", v: String(volcanoVeiMax), l: "أقصى مؤشر انفجار بركاني بالمحاكاة VEI" },
             ].map((s) => (
               <div key={s.l} className="rounded-2xl border border-white/12 bg-black/45 px-4 py-3 backdrop-blur-md">
                 <div data-stat={s.k} className="font-display text-2xl font-black text-ember">{s.v}</div>

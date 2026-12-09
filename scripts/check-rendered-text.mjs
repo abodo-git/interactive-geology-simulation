@@ -100,6 +100,9 @@ const collect = () => {
 };
 
 const hits = [];
+// وحدة مكرّرة: القيمة صحيحة والوحدة تُطبع مرتين، فيُقرأ «660 – 2890 كم كم».
+// وُجدت في نصّ حيّ (sr-only) على #/layers: depthKm يحمل «كم» والقالب أضافها.
+const DOUBLED_UNIT = /(كم|°م|غيغاباسكال|سم\/سنة)(\s+)\1/g;
 
 // العنوان والوصف: كل مسار يوصف بنفسه.
 // لماذا: وسم الوصف كان واحدًا في index.html لكل الرابط، يسمّي الطبقات والزلازل
@@ -221,6 +224,13 @@ for (const route of routes) {
   drawnChars += got.drawn.length;
   srEls += got.sr.length;
   liveEls += got.live.length;
+  for (const [cls, list] of [["مرسوم", [got.drawn]], ["sr-only", got.sr], ["حيّ", got.live]]) {
+    for (const txt of list) {
+      for (const m of String(txt).matchAll(DOUBLED_UNIT)) {
+        hits.push(`${route} [${cls}]: وحدة مكرّرة «${m[0]}» — الوحدة تُطبع مرتين`);
+      }
+    }
+  }
   scan(route, "مرسوم", got.drawn);
   for (const s of got.sr) scan(route, "sr-only", s);
   for (const s of got.live) scan(route, "حيّ", s);
@@ -307,6 +317,6 @@ if (hits.length) {
   if (hits.length > 40) console.error(`  … و${hits.length - 40} أخرى`);
   process.exit(1);
 }
-console.log("✓ النصّ المرسوم: لا كائن مُسلسَل، ولا قيمة غير معرَّفة، ولا قالب لم يُنفَّذ، ولا كلمة لاتينية شاردة، ولا نقطة ملتصقة بحرف");
+console.log("✓ النصّ المرسوم: لا كائن مُسلسَل، ولا قيمة غير معرَّفة، ولا قالب لم يُنفَّذ، ولا كلمة لاتينية شاردة، ولا نقطة ملتصقة بحرف، ولا وحدة مكرّرة بعد قيمتها");
 console.log(`✓ العنوان والوصف: ${descChecked} مسارًا يحمل وصفه من nav.ts في الوسم، ووصف الرئيسية هو نفسه في index.html وnav.ts، ولا وصفين متطابقين (${NAV_ITEMS.length} وصفًا، من 60 إلى 200 محرفًا، كلٌّ يسمّي صفحته)`);
 process.exit(0);

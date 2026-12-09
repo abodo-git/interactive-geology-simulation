@@ -396,7 +396,7 @@ export default function EarthLayers() {
         {webgl ? (
           <>
           <div ref={mountRef} className="absolute inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" aria-describedby="viz-desc" />
-          <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: العمق ${selected.depthKm} كم، الحرارة ${selected.temp}، الحالة ${selected.state}` : "لم تُختر طبقة بعد. انقر أي طبقة داخل النموذج."}</p>
+          <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: العمق ${selected.depthKm}، الحرارة ${selected.temp}، الحالة ${selected.state}` : "لم تُختر طبقة بعد. انقر أي طبقة داخل النموذج."}</p>
           <p id="viz-desc" className="sr-only">كرة أرضية نصفها مقطوع: القشرة، الوشاح العلوي والسفلي، النواة الخارجية والداخلية. مقياس التفكيك يفصل الأغلفة، والنقر على طبقة يعرض عمقها وحرارتها وحالتها. النسب الحقيقية تُقرأ في المقطع المسطّح فوق الكرة.</p>
         </>
         ) : (

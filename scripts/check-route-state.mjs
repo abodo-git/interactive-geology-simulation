@@ -177,6 +177,31 @@ const platesFailBefore = failures.length;
   if (platesChecked && failures.length === platesFailBefore) lines.push(`الصفائح: ${platesChecked} اختيارًا — القائمة واللوحة والرابط والقماش إلى الحالة نفسها`);
 }
 
+// اختيار الطبقة: المنطقة الحيّة تنطق ما رسمته اللوحة، بلا وحدة مكرّرة.
+// لماذا: نصّ sr-only على #/layers كان يقول «العمق 660 – 2890 كم كم» لأن depthKm
+// يحمل «كم» والقالب أضافها ثانية. لا عين تراه، وقارئ الشاشة يقرأه مرتين.
+// وما يُقاس: بعد نقر زرّ طبقة، المنطقة الحيّة تحمل اسم الطبقة و«layer=» في
+// الرابط، ولا تحمل وحدة مكرّرة.
+let layerChecked = 0;
+{
+  const DOUBLED = /(كم|°م|غيغاباسكال|سم\/سنة)\s+\1/;
+  await open("#/layers");
+  await waitFor(`document.querySelectorAll('button [data-legend-layer]').length >= 3`);
+  const clicked = await ev(`(() => { const b = [...document.querySelectorAll('button')].filter((x) => x.offsetParent !== null && x.querySelector('[data-legend-layer]'))[2]; if (!b) return ""; b.click(); return b.innerText.replace(/\\s+/g, " ").trim(); })()`);
+  await sleep(800);
+  const live = await ev(`(() => { const m = document.querySelector('main'); const el = [...m.querySelectorAll('[role=status],[aria-live]')].map((e) => e.innerText.replace(/\\s+/g, " ").trim()).filter(Boolean); return el[0] || ""; })()`);
+  const hash = await ev(`location.hash`);
+  const panel = await ev(`(document.querySelector('[data-selected-layer]') || {}).innerText || ''`);
+  if (!clicked) failures.push("اختيار الطبقة: زرّ الطبقة الثالث غير موجود");
+  else {
+    if (!live.includes(panel)) failures.push(`اختيار الطبقة: المنطقة الحيّة «${live.slice(0, 70)}» لا تحمل اسم الطبقة «${panel}»`);
+    const m = String(live).match(DOUBLED);
+    if (m) failures.push(`اختيار الطبقة: المنطقة الحيّة تقول «${m[0]}» — الوحدة مرتين في «${live.slice(0, 90)}»`);
+    if (!hash.includes("layer=")) failures.push(`اختيار الطبقة: الرابط «${hash}» لا يحمل layer=`);
+    if (!m && live.includes(panel) && hash.includes("layer=")) { layerChecked++; lines.push(`الطبقة: «${panel}» — المنطقة الحيّة تنطقها بلا وحدة مكرّرة، والرابط ${hash}`); }
+  }
+}
+
 console.log(lines.join("\n"));
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
 // العدد من البيانات لا من ثابت: تشغيل صفحة واحدة لا يقول «خمس»

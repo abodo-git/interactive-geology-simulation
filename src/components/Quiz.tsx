@@ -1,5 +1,5 @@
 import { ALL } from "../data/copy.ts";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BrainCircuit, CheckCircle2, XCircle, RotateCcw, Trophy, Lightbulb, Shuffle, ListChecks, ClipboardList } from "lucide-react";
 import { quiz, type Question } from "../data/content";
 import { simFor } from "../data/worksheet";
@@ -146,8 +146,22 @@ export default function Quiz() {
     setDone(false);
   };
 
+  // على هاتف 360x764 يقيس الجواب نتيجته ثم يترك الشرح وزرّ «التالي» تحت الشاشة:
+  // قيس على البناء المنشور — الشرح يبدأ عند 765 من 764، والزرّ عند 919. فيرى
+  // الطالب تغيّر لون الخيار فقط ولا شيء يدلّه على أن تحت الشاشة شرحًا. الزرّ
+  // نفسه هو هدف التمرير: block:"nearest" لا يحرّك شيئًا على سطح يتّسع لهما.
+  const nextRef = useRef<HTMLButtonElement | null>(null);
+  const pickedHere = useRef(false);
+  useEffect(() => {
+    if (!pickedHere.current || picked === null) return;
+    pickedHere.current = false;
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    nextRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [picked]);
+
   const pick = (i: number) => {
     if (picked !== null) return;
+    pickedHere.current = true;
     setPicked(i);
     setAnswers((a) => [...a, { item, picked: i }]);
     if (i === item.a) { setStreak((s) => s + 1); blip(880); }
@@ -295,7 +309,7 @@ export default function Quiz() {
             </div>
           )}
           {picked !== null && (
-            <button onClick={next} className="btn btn-primary mt-4 w-full">
+            <button ref={nextRef} onClick={next} className="btn btn-primary mt-4 w-full">
               {idx + 1 >= total ? "عرض النتيجة النهائية" : "السؤال التالي"}
             </button>
           )}

@@ -21,6 +21,7 @@
 import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { earthLayers, plates, quakeMaxMw, volcanoVeiMax } from "../src/data/content.ts";
 
 const ROUTES_ALL = ["home", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "glossary", "history", "safety"];
@@ -99,6 +100,37 @@ const collect = () => {
 };
 
 const hits = [];
+
+// العنوان والوصف: كل مسار يوصف بنفسه.
+// لماذا: وسم الوصف كان واحدًا في index.html لكل الرابط، يسمّي الطبقات والزلازل
+// والبراكين والصفائح والاختبار والموسوعة والسلامة، ولا يسمّي الموجات والصخور
+// والزمن والكوارث — فلا يصف الصفحة التي فُتحت. والعنوان كان يتبع المسار وحده.
+// ما يُقاس هنا: وصف كل مسار مكتوب من كلمات صفحته، ويسمّي اسم صفحته، ولا يشارك
+// مسارًا آخر وصفه، ووصف الرئيسية هو نفسه المكتوب في index.html (نسختان تفترقان
+// بصمت)، والتطبيق يضعه فعلًا في الوسم عند فتح المسار.
+// الغرس: RENDERED_PLANT=metadesc يكتب وصف الرئيسية على صفحة الطبقات.
+const NAV_SRC = readFileSync(new URL("../src/nav.ts", import.meta.url), "utf8");
+const NAV_ITEMS = [...NAV_SRC.matchAll(/id: "([a-z]+)"[\s\S]*?title: "([^"]+)", desc: "([^"]+)"/g)]
+  .map((m) => ({ id: m[1], title: m[2], desc: m[3] }));
+const HTML_DESC = (readFileSync(new URL("../index.html", import.meta.url), "utf8").match(/<meta name="description" content="([^"]+)"/) || [])[1] || "";
+const nameOf = (title) => title.split(/ [|—] /)[0];
+const DESC_BY_ID = new Map(NAV_ITEMS.map((n) => [n.id, n.desc]));
+const TITLE_BY_ID = new Map(NAV_ITEMS.map((n) => [n.id, n.title]));
+if (NAV_ITEMS.length !== ROUTES_ALL.length) hits.push(`nav.ts: قرأت ${NAV_ITEMS.length} وصفًا لـ${ROUTES_ALL.length} مسارًا — لا أقيس ما لم أقرأه`);
+for (const id of ROUTES_ALL) {
+  const d = DESC_BY_ID.get(id), t = TITLE_BY_ID.get(id);
+  if (!d) { hits.push(`nav.ts: لا وصف للمسار ${id}`); continue; }
+  if (!t) { hits.push(`nav.ts: لا عنوان للمسار ${id}`); continue; }
+  if (!d.includes(nameOf(t))) hits.push(`nav.ts: وصف ${id} لا يسمّي صفحته «${nameOf(t)}»`);
+  if (d.length < 60) hits.push(`nav.ts: وصف ${id} ${d.length} محرفًا — أقصر من سطر يصف صفحة`);
+  if (d.length > 200) hits.push(`nav.ts: وصف ${id} ${d.length} محرفًا — أطول من سطر`);
+}
+const dupDescs = [...DESC_BY_ID.entries()];
+for (let i = 0; i < dupDescs.length; i++) for (let j = i + 1; j < dupDescs.length; j++) {
+  if (dupDescs[i][1] === dupDescs[j][1]) hits.push(`nav.ts: ${dupDescs[i][0]} و${dupDescs[j][0]} يشتركان في الوصف نفسه — وصف مشترك لا يصف واحدًا منهما`);
+}
+if (DESC_BY_ID.get("home") !== HTML_DESC) hits.push("index.html: وصف الرئيسية المكتوب في الوسم ليس وصفها في nav.ts — نسختان تفترقان بصمت");
+let descChecked = 0;
 const scan = (route, cls, s) => {
   for (const t of TOKENS) {
     let at = s.indexOf(t);
@@ -172,6 +204,9 @@ for (const route of routes) {
       return true;
     })()`);
     await sleep(200);
+  } else if (PLANT === "metadesc" && route === "layers") {
+    await evaluate(`(() => { const t = document.querySelector('meta[name="description"]'); if (t) t.setAttribute('content', ${JSON.stringify(HTML_DESC)}); return !!t; })()`);
+    await sleep(200);
   } else if (PLANT) {
     await evaluate(`(() => {
       let el = document.querySelector('[aria-live]');
@@ -189,6 +224,16 @@ for (const route of routes) {
   scan(route, "مرسوم", got.drawn);
   for (const s of got.sr) scan(route, "sr-only", s);
   for (const s of got.live) scan(route, "حيّ", s);
+  {
+    const seenTitle = await evaluate(`document.title`);
+    const seenDesc = await evaluate(`(document.querySelector('meta[name="description"]') || {}).content || ""`);
+    const wantTitle = TITLE_BY_ID.get(route), wantDesc = DESC_BY_ID.get(route);
+    if (wantDesc) {
+      if (seenDesc !== wantDesc) hits.push(`${route}: الوصف المرسوم «${String(seenDesc).slice(0, 60)}» ليس وصف المسار «${String(wantDesc).slice(0, 60)}»`);
+      else descChecked++;
+    }
+    if (wantTitle && seenTitle !== wantTitle) hits.push(`${route}: العنوان المرسوم «${seenTitle}» ليس «${wantTitle}»`);
+  }
   if (route === "home") {
     const tiles = await evaluate(`(() => JSON.stringify([...document.querySelectorAll('[data-stat]')].map((e) => [e.dataset.stat, (e.textContent || "").trim()])))()`);
     for (const [k, v] of JSON.parse(tiles || "[]")) {
@@ -236,6 +281,12 @@ if (PLANT) {
     console.log(`✓ الغرس كُشف: ${termHits.length} إصابة لمصطلح «البؤرة» في مسار الموجات`);
     process.exit(0);
   }
+  if (PLANT === "metadesc") {
+    const descHits = hits.filter((h) => h.includes("الوصف المرسوم"));
+    if (!descHits.length) fatal("غرس الوصف لم يُكشف — كُتب وصف الرئيسية على صفحة الطبقات والفحص مرّ أخضر");
+    console.log(`✓ الغرس كُشف: ${descHits[0]}`);
+    process.exit(0);
+  }
   if (PLANT === "expo") {
     const expoHits = hits.filter((h) => h.includes("ترميز أسّي"));
     if (!expoHits.length) fatal("غرس الترميز الأسّي لم يُكشف — حُقن «0.0e+0 g» في الصفحة والفحص مرّ أخضر");
@@ -257,4 +308,5 @@ if (hits.length) {
   process.exit(1);
 }
 console.log("✓ النصّ المرسوم: لا كائن مُسلسَل، ولا قيمة غير معرَّفة، ولا قالب لم يُنفَّذ، ولا كلمة لاتينية شاردة، ولا نقطة ملتصقة بحرف");
+console.log(`✓ العنوان والوصف: ${descChecked} مسارًا يحمل وصفه من nav.ts في الوسم، ووصف الرئيسية هو نفسه في index.html وnav.ts، ولا وصفين متطابقين (${NAV_ITEMS.length} وصفًا، من 60 إلى 200 محرفًا، كلٌّ يسمّي صفحته)`);
 process.exit(0);

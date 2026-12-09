@@ -178,7 +178,13 @@ export default function App() {
       window.history.replaceState(null, "", target);
     }
     const meta = NAV.find((n) => n.id === page);
-    if (meta) document.title = meta.title;
+    // العنوان والوصف يتبعان الصفحة معاً: وصف واحد للرابط كله كان يوصف صفحة
+    // الوحدة بكلمات الرئيسية، فلا يصف ما فُتح ولا يسمّي وحدته.
+    if (meta) {
+      document.title = meta.title;
+      const tag = document.querySelector('meta[name="description"]');
+      if (tag && tag.getAttribute("content") !== meta.desc) tag.setAttribute("content", meta.desc);
+    }
     try { localStorage.setItem(LAST_PAGE_KEY, page); } catch { /* لا شيء */ }
   }, [page]);
 

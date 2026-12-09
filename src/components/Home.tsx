@@ -112,7 +112,7 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
         </a>
         <a href="#/plan" className="flex items-center gap-2 rounded-xl border border-wave/25 bg-wave/[0.06] px-3 py-2.5 text-[12.5px] font-bold text-wave transition-colors hover:bg-wave/15">
           <CalendarClock className="size-4 shrink-0" />
-          خطة حصة: خمس وأربعون دقيقة لكل وحدة، من ملاحظتها، على ورقة واحدة
+          خطة حصة: 40 أو 45 أو 50 دقيقة لكل وحدة، من ملاحظتها، على ورقة واحدة
           <ArrowLeft className="ms-auto size-3.5 shrink-0" />
         </a>
       </div>

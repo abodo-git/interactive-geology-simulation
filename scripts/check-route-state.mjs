@@ -17,6 +17,8 @@ import { spawn, execFileSync } from "node:child_process";
 const PORT_WEB = 5900 + Math.floor(Math.random() * 90), PORT = 9700 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
 const PLANT = process.env.ROUTE_STATE_PLANT === "1";
+// نبات الاتجاه المعاكس: النقر لا يكتب الرابط، وهو العطب الذي كان في لوحة الخطة
+const WRITE_PLANT = process.env.ROUTE_WRITE_PLANT === "1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [], lines = [];
 
@@ -68,6 +70,14 @@ const waitFor = async (expr, ms = 6000) => {
   }
 };
 
+const PLAN_MARK = `(() => {
+  const chips = [...document.querySelectorAll('button[aria-label^="حصة"]')];
+  const pressed = chips.filter((x) => x.getAttribute('aria-pressed') === 'true').map((x) => x.textContent.trim()).join(',');
+  const sum = [...document.querySelectorAll('.plan-panel span')].map((s) => s.textContent.trim()).find((t) => /^\\d+ دقيقة$/.test(t)) || '';
+  return { hash: location.hash, pressed, sum };
+})()`;
+const clickChip = (n) => ev(`(() => { const b = [...document.querySelectorAll('button[aria-label^="حصة"]')].find((x) => x.textContent.trim() === '${n}'); if (!b) return false; b.click(); return true; })()`);
+
 const ONLY = process.env.ROUTE_ONLY || "";
 for (const c of CASES.filter((x) => !ONLY || x.name.includes(ONLY))) {
   await open(c.a);
@@ -94,8 +104,36 @@ for (const c of CASES.filter((x) => !ONLY || x.name.includes(ONLY))) {
   lines.push(`${c.name}: «${String(fresh).slice(0, 40)}» — التبديل داخل الصفحة يطابق الفتح الجديد`);
 }
 
+// الاتجاه المعاكس: الاختيار داخل اللوحة يصل إلى الرابط.
+// لماذا: طول الحصة يُقرأ من الرابط (p=)، وكان الزرّ يغيّر اللوحة وحدها. فمن
+// اختار 50 وطبع، ثم حدّث الصفحة أو أرسل الرابط لزميل، حصل على 45 والورقة
+// المطبوعة تقول 50. وهذا عكس ما تقيسه الحالات أعلاه: هناك الرابط يقود الشاشة،
+// وهنا الشاشة يجب أن تقود الرابط، وإلا فالحالة التي لا يعرفها الرابط تُفقد.
+// والإثبات: ROUTE_WRITE_PLANT=1 يعيد الرابط بعد النقر، فيجب أن يُقرأ إخفاقًا.
+let writeChecked = 0;
+for (const [start, wantMis] of [["#/plan/quake", false], ["#/plan/quake?m=2", true]]) {
+  await open(start);
+  await waitFor(`!!document.querySelector('.plan-panel')`);
+  const clicked = await clickChip(50);
+  if (!clicked) { failures.push(`الاختيار في ${start}: زرّ «حصة 50 دقيقة» غير موجود`); continue; }
+  await sleep(700);
+  if (WRITE_PLANT) await ev(`history.replaceState(null, "", ${JSON.stringify(start)})`);
+  const after = (await ev(PLAN_MARK)) || {};
+  const hash = String(after.hash || "");
+  if (!/(?:^|[?&])p=50(?:&|$)/.test(hash)) failures.push(`الاختيار في ${start}: الرابط بعد النقر «${hash}» ولا يحمل p=50`);
+  if (wantMis && !/(?:^|[?&])m=2(?:&|$)/.test(hash)) failures.push(`الاختيار في ${start}: الرابط بعد النقر «${hash}» فقد m=2`);
+  await open(hash || start);
+  const reloaded = (await waitFor(PLAN_MARK)) || {};
+  if (reloaded.pressed !== "50") failures.push(`إعادة تحميل ${hash}: الزرّ المضغوط «${reloaded.pressed}» لا 50 — الاختيار لم ينجُ من التحديث`);
+  if (reloaded.sum !== "50 دقيقة") failures.push(`إعادة تحميل ${hash}: المدّة المعروضة «${reloaded.sum}» لا «50 دقيقة»`);
+  if (reloaded.pressed === "50" && reloaded.sum === "50 دقيقة" && /p=50/.test(hash)) {
+    writeChecked++;
+    lines.push(`الاختيار يكتب الرابط: ${start} ← ${hash} — وبعد إعادة التحميل 50 دقيقة`);
+  }
+}
+
 console.log(lines.join("\n"));
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
 // العدد من البيانات لا من ثابت: تشغيل صفحة واحدة لا يقول «خمس»
-console.log(`✓ حالة الرابط: ${lines.length} صفحات مقيسة، وكل واحدة تتبع رابطها بعد التركيب`);
+console.log(`✓ حالة الرابط: ${lines.length} صفحات مقيسة، وكل واحدة تتبع رابطها بعد التركيب، و${writeChecked} اختيارًا في لوحة الخطة يكتب رابطه وينجو من إعادة التحميل`);
 done(0);

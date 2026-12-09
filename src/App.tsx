@@ -412,7 +412,7 @@ export default function App() {
       {note && <TeachingNote page={note} onClose={closeNote} />}
       {mis && <Misconceptions onClose={closeMis} />}
       {summary && <AttemptSummary onClose={closeSummary} />}
-      {plan && <LessonPlan page={plan.page} mis={plan.mis} period={plan.period} onClose={closePlan} />}
+      {plan && <LessonPlan page={plan.page} mis={plan.mis} period={plan.period} onClose={closePlan} onPeriod={(p) => setPlan((prev) => (prev ? { ...prev, period: p } : prev))} />}
       {!focus && <AIExpert open={aiOpen} onOpenChange={setAiOpen} />}
     </div>
   );

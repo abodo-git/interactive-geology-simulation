@@ -104,7 +104,7 @@ function PlanList({ onClose }: { onClose: () => void }) {
   );
 }
 
-export default function LessonPlan({ page, mis = null, period: periodProp = null, onClose }: { page: PageId | "list"; mis?: number | null; period?: number | null; onClose: () => void }) {
+export default function LessonPlan({ page, mis = null, period: periodProp = null, onClose, onPeriod }: { page: PageId | "list"; mis?: number | null; period?: number | null; onClose: () => void; onPeriod?: (p: number) => void }) {
   const data = page === "list" ? null : planFor(page, mis);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -112,12 +112,21 @@ export default function LessonPlan({ page, mis = null, period: periodProp = null
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   const title = useMemo(() => (page === "list" ? "" : (CAT as Record<string, string>)[page] ?? page), [page]);
-  // طول الحصة: يُقرأ من الرابط (p=40) وإلا 45. التغيير في اللوحة لا يغيّر
-  // الرابط: المعلم يجرّب الأطوال قبل الطباعة، والرابط يبقى ما فتحه.
+  // طول الحصة: يُقرأ من الرابط (p=40) وإلا 45. والاختيار بالزرّ يُكتب في
+  // الرابط أيضاً: المعلم يختار 50 ويطبع، ثم يحدّث الصفحة أو يرسل الرابط
+  // لزميل — وبلا هذا يعود إلى 45 والورقة التي بين يديه تقول 50.
   const [period, setPeriod] = useState<number>(() => (periodProp !== null && (PERIODS as readonly number[]).includes(periodProp) ? periodProp : 45));
-  // الرابط يقود اللوحة: تغيير p في الهاش يعيد الطول، والاختيار بالزرّ لا
-  // يغيّر الرابط فلا يُعاد ضبطه من تحته.
+  // الرابط يقود اللوحة: تغيير p في الهاش يعيد الطول.
   useEffect(() => { if (periodProp !== null) setPeriod(periodProp); }, [periodProp]);
+  const choosePeriod = (p: number) => {
+    setPeriod(p);
+    onPeriod?.(p);
+    const q = new URLSearchParams();
+    if (mis !== null) q.set("m", String(mis));
+    q.set("p", String(p));
+    const target = `#/plan/${page}?${q.toString()}`;
+    if (window.location.hash !== target) window.history.replaceState(null, "", target);
+  };
   const times = useMemo(() => planTimes(period), [period]);
   const sum = times.reduce((n, m) => n + m, 0);
   if (page === "list") return <PlanList onClose={onClose} />;
@@ -134,7 +143,7 @@ export default function LessonPlan({ page, mis = null, period: periodProp = null
           <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11.5px] font-bold text-slate-300">{sum} دقيقة</span>
           <span className="flex items-center gap-1">
             {PERIODS.map((p) => (
-              <button key={p} onClick={() => setPeriod(p)} aria-pressed={p === period} aria-label={`حصة ${p} دقيقة`}
+              <button key={p} onClick={() => choosePeriod(p)} aria-pressed={p === period} aria-label={`حصة ${p} دقيقة`}
                 className={`cursor-pointer rounded-md px-1.5 py-0.5 text-[11px] font-black ${p === period ? "bg-wave/20 text-wave" : "bg-white/[0.04] text-slate-400 hover:bg-white/[0.08]"}`}>
                 {p}
               </button>

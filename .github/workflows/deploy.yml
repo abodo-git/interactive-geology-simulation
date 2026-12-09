@@ -72,8 +72,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Chrome
-        run: google-chrome --version || google-chrome-stable --version
+      # كروم مثبَّت لا كروم الصورة: في 2026-12-09 طبع 158.0.8127.88 سبعة معامل
+      # في 187–207 ث، وعلق 158.0.8127.107 على plates مرّتين عند سقف 180 ث، والفرق
+      # الوحيد بين التشغيلين هو رقعة كروم التي وصلت بها الصورة. بيئة اختبار بلا
+      # نسخة مثبَّتة ليست بوابة بل قطعة نقد. النسخة أدناه هي التي نجحت، ومصدرها
+      # Chrome for Testing (158.0.8127.88 موجودة في فهرسه).
+      - name: Chrome (pinned to the green build)
+        id: chrome
+        uses: browser-actions/setup-chrome@v2.2.0
+        with:
+          chrome-version: '158.0.8127.88'
+      - name: Pin it on PATH and say which one it is
+        run: |
+          sudo ln -sf "$(readlink -f '${{ steps.chrome.outputs.chrome-path }}')" /usr/local/bin/google-chrome
+          which google-chrome
+          google-chrome --version
+          echo "chrome processes now: $(ps -eo comm | grep -c chrome || true)"
 
       # بوّابات النموذج والرسم: أشعّة، أرقام، تجاوز، مختبر، تركيز، وصولية.
       # كانت تعمل عندي فقط ولم تكن في CI إطلاقًا، فلم تحمِ شيئًا.
@@ -113,6 +127,7 @@ jobs:
 
       - name: Render gates
         env:
+          EXPECTED_CHROME: '158.0.8127.88'
           PRINT_PLANT: ${{ inputs.plant == 'print-hide-stage' && '1' || inputs.plant == 'print-uniform' && 'uniform' || inputs.plant == 'print-frozen' && 'frozen' || '' }}
           PRINT_PLANT_CI: ${{ inputs.plant && inputs.plant != 'none' && '1' || '' }}
           PRINT_UNMEASURED_PLANT: ${{ inputs.plant == 'print-unmeasured' && '1' || '' }}
@@ -153,7 +168,22 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
+      # نفس كروم البوّابات المثبَّت: مسار المستخدم هو آخر مكان يجوز فيه أن
+      # ينزلق المتصفّح بين تشغيلين. نصف تثبيت = قطعة نقد بأحد وجهين مطليّ.
+      - name: Chrome (pinned to the green build)
+        id: chrome
+        uses: browser-actions/setup-chrome@v2.2.0
+        with:
+          chrome-version: '158.0.8127.88'
+      - name: Pin it on PATH and say which one it is
+        run: |
+          sudo ln -sf "$(readlink -f '${{ steps.chrome.outputs.chrome-path }}')" /usr/local/bin/google-chrome
+          which google-chrome
+          google-chrome --version
+          echo "chrome processes now: $(ps -eo comm | grep -c chrome || true)"
       - name: Journey walk
+        env:
+          EXPECTED_CHROME: '158.0.8127.88'
         run: npm run check:journey
 
   # دلالة «KILLED عند الحدّ» في المشغّل المحلي لم تكن مُختبَرة حيث تهمّ: كان

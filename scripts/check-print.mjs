@@ -27,6 +27,28 @@ if (!existsSync(join(DIST, "index.html"))) {
 const chrome = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]
   .find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 if (!chrome) { console.error("✗ لم أجد Chrome لطباعة الصفحات."); process.exit(1); }
+// من طبع ماذا: النسخة والمسار وعدد عمليات كروم الحيّة قبل أوّل طبعة. في
+// 2026-12-09 طبع 158.0.8127.88 سبعة معامل في 187–207 ث، وعلق 158.0.8127.107
+// على plates مرّتين عند سقف 180 ث، والفرق الوحيد بين التشغيلين هو رقعة كروم التي
+// وصلت بها صورة المشغّل. سطرٌ لا يُطبع لا يُقارن، فتُقرأ الحادثة التالية من
+// السجلّ نفسه لا من التخمين.
+{
+  const ver = execFileSync(chrome, ["--version"], { encoding: "utf8" }).trim();
+  const n = execFileSync("sh", ["-c", "ps -eo stat,comm | awk '$1 !~ /Z/ && $2 ~ /chrome/' | wc -l"], { encoding: "utf8" }).trim();
+  // الحيّة فقط: الجثث (Z) لا تعمل ولا تُنافس، وعدّها كان سيجعل الرقم كذبة.
+  console.log(`· كروم الطباعة: ${chrome} · ${ver} · عمليات كروم حيّة الآن: ${n}`);
+  // متصفّح غير مثبَّت بيئةٌ غير مثبَّتة: في 2026-12-09 طبع 158.0.8127.88 سبعة
+  // معامل، وعلق 158.0.8127.107 على plates مرّتين عند السقف، فقُرئ التعليق
+  // عيبًا في الورقة. EXPECTED_CHROME يُمرَّر من خطّ الأنابيب؛ وحين يُمرَّر
+  // يوقف الفحص نفسه بالصوت العالي قبل أن يقيس، لأن «تغيّر المتصفّح» خبرٌ
+  // يُقال في أوّل سطر لا يُستنتج من ثلاث دقائق صمت.
+  const want = (process.env.EXPECTED_CHROME || "").trim();
+  if (want && !ver.includes(want)) {
+    console.error(`✗ توقّف القياس: المتصفّح تغيّر — المتوقّع ${want} والمُقاس ${ver}. لم تُفتح ورقة ولم يُحكم على شيء.`);
+    process.exit(2);
+  }
+  if (!want) console.log("  (EXPECTED_CHROME غير مضبوط: النسخة مطبوعة أعلاه ولا يُقارَن بها أحد)");
+}
 const has = (b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } };
 if (!has("pdftotext") || !has("pdfinfo")) { console.error("✗ أحتاج pdftotext وpdfinfo (poppler-utils)."); process.exit(1); }
 
@@ -167,6 +189,7 @@ try {
   const unmeasured = [];
   for (const r of MINE) {
     const pdf = join(tmpdir(), `print-${r.route}.pdf`);
+    const t0 = Date.now();
     try {
       execFileSync(chrome, [...PRINT_FLAGS, `--print-to-pdf=${pdf}`, `${ORIGIN}/#/${r.route}`], { stdio: "ignore", timeout: PRINT_TIMEOUT_MS });
     } catch (e) {
@@ -181,6 +204,7 @@ try {
         continue;
       }
     }
+    console.log(`  ${r.route}: ${Date.now() - t0}ms`);
     const text = execFileSync("pdftotext", [pdf, "-"], { encoding: "utf8" });
     const lines = text.split("\n").filter((l) => l.replace(/[\u200e\u200f\u202a-\u202e]/g, "").trim().length > 0).length;
     const pages = Number((execFileSync("pdfinfo", [pdf], { encoding: "utf8" }).match(/^Pages:\s+(\d+)/m) || [, 0])[1]);

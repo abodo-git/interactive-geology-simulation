@@ -175,6 +175,21 @@ const platesFailBefore = failures.length;
   }
   // سطر نجاح لا يُطبع إذا أخفق شيء في هذا القسم: نجاح بجانب إخفاق يقرأ «مرّ»
   if (platesChecked && failures.length === platesFailBefore) lines.push(`الصفائح: ${platesChecked} اختيارًا — القائمة واللوحة والرابط والقماش إلى الحالة نفسها`);
+// الحالة الفارغة لا تأمر بما لا يفعله الجميع: صار للصفيحة قائمة، وللطبقة أزرار
+// في غرفة التحكم، والنقر على القماش ليس الطريق الوحيد ولا طريق من يستعمل المفتاح.
+// الجملتان كانتا تقولان «انقر» في المنطقة الحيّة (شوهدتا حمراوين قبل التغيير).
+{
+  const before = failures.length;
+  let clean = 0;
+  for (const r of ["#/plates", "#/layers"]) {
+    await open(r);
+    const live = await ev(`(() => { const m = document.querySelector('main'); const el = [...m.querySelectorAll('[role=status],[aria-live]')].map((e) => e.innerText.replace(/\\s+/g, " ").trim()).filter(Boolean); return el[0] || ""; })()`);
+    if (!live) failures.push(`الحالة الفارغة ${r}: لا منطقة حيّة تنطق الحالة قبل الاختيار`);
+    else if (String(live).includes("انقر")) failures.push(`الحالة الفارغة ${r}: المنطقة الحيّة تأمر بالنقر «${String(live).slice(0, 60)}» — وللقائمة أو الأزرار طريق آخر`);
+    else clean++;
+  }
+  if (clean === 2 && failures.length === before) lines.push("الحالة الفارغة: المنطقة الحيّة على #/plates و#/layers تنطق الحالة بلا أمر بنقر");
+}
 }
 
 // اختيار الطبقة: المنطقة الحيّة تنطق ما رسمته اللوحة، بلا وحدة مكرّرة.

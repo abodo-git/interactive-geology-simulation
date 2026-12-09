@@ -2,6 +2,16 @@
 // الطريقة: نبني dist، نخدمه بـ vite preview محلياً، نطبع كل مسار إلى PDF بـ Chrome، ونعدّ أسطر النص.
 // الخلفية: جذر المختبر flex h-full واللوحة مثبتة absolute، فكان الصندوق ينهار على الورق
 // ويُقصّ كل شيء، فتخرج ثلاثة معامل برأس فقط (4 أسطر). هذه الحراسة تمنع عودة ذلك بصمت.
+//
+// ثلاثة مخرجات لا مخرجان، ولكلٍّ رمز خروج:
+//   0 — قِيس كل معمل ومرّ.
+//   1 — قِيس معمل وسقط: نصّ ناقص، أو صفحة بلا نصّ، أو ورقة انتهت في ثلثها، أو تصادم.
+//   2 — تعذّر القياس: كروم لم يُكمل الطباعة مرّتين، فالبوّابة لم ترَ الورقة أصلًا.
+// الرمز 2 يفشل البناء كالرمز 1، لكنه يقول شيئًا آخر: «لم أنظر» لا «الورقة مكسورة».
+// السبب: في 2026-12-09 سقط هذا الفحص في CI لأن كروم انقضى سقفه مرّتين على quake
+// (spawnSync ETIMEDOUT) بينما ستة معامل طُبعت سليمة، فقرأ الأحمر كأنه عيب في الورقة.
+// بوّابة لا تفرّق «العيب موجود» من «لم أستطع أن أنظر» تعلّم الناس أن يتجاهلوها.
+
 import { spawn, execFileSync } from "node:child_process";
 import { inflateSync } from "node:zlib";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -146,11 +156,15 @@ try {
   // يمنح آلة CI البطيئة وقتًا بدل أن يُترجم بطؤها إلى «الصفحة لا تُطبع».
   const PRINT_FLAGS = ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
     "--no-pdf-header-footer", "--window-size=1440,1000", "--virtual-time-budget=9000", "--disable-dev-shm-usage"];
-  const PRINT_TIMEOUT_MS = 180000;
+  // غرس «تعذّر القياس»: سقف 1 ملّي ثانية يجعل المحاولتين تنقضيان حتمًا، فيُقرأ
+  // الرمز 2 ورسالته بدل أن يُدّعى. PRINT_UNMEASURED_PLANT=1
+  const PRINT_TIMEOUT_MS = process.env.PRINT_UNMEASURED_PLANT === "1" ? 1 : 180000;
   const rows = [];
   const tailNotes = [];
   const plantHits = [];
   let failed = 0, textFailed = 0;
+  // ما لم يُقس أصلًا: كروم انقضى سقفه مرّتين. لا يُعدّ فشلًا في الورقة ولا نجاحًا لها.
+  const unmeasured = [];
   for (const r of MINE) {
     const pdf = join(tmpdir(), `print-${r.route}.pdf`);
     try {
@@ -161,7 +175,10 @@ try {
       try {
         execFileSync(chrome, [...PRINT_FLAGS, `--print-to-pdf=${pdf}`, `${ORIGIN}/#/${r.route}`], { stdio: "ignore", timeout: PRINT_TIMEOUT_MS });
       } catch (e2) {
-        console.error(`✗ ${r.route}: فشلت الطباعة مرّتين (${e2.message})`); failed++; continue;
+        // لا failed++ هنا: الورقة لم تُقرأ، فلا حكم عليها. تُسمّى وتُترك للرمز 2.
+        console.error(`⚠ ${r.route}: تعذّر القياس — كروم لم يُكمل الطباعة في محاولتين (${e2.message}). هذا ليس حكمًا على الورقة.`);
+        unmeasured.push(`${r.route} (${e2.message})`);
+        continue;
       }
     }
     const text = execFileSync("pdftotext", [pdf, "-"], { encoding: "utf8" });
@@ -358,8 +375,18 @@ try {
     restore();
     process.exit(process.exitCode || 0);
   }
-  if (failed) { console.error(`✗ إخفاق في الطباعة: ${textFailed} من ${ROUTES.length} معامل بنصّ ناقص، و${capFails.length} إخفاق لقطة`); process.exitCode = 1; }
-  else console.log(`✓ الطباعة سليمة: ${MINE.length} من ${ROUTES.length} معامل بجسم حقيقي · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يعيد صندوقًا إلى absolute — عائلة عيب الزلازل؛ تصادم من سبب آخر لم يُشهَد أحمر · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة لا يُسقط إلا ${PRINT_PLANT_REACH.join("، ")} — البقية تطبع جسمها خارج .lab-stage، فلم يُشهَد أن هذه البوّابة تُسقطها على عيب حقيقي`);
+  if (failed || unmeasured.length) {
+    const measured = ROUTES.length - unmeasured.length;
+    if (failed) {
+      console.error(`✗ إخفاق في الطباعة: ${textFailed} من ${ROUTES.length} معامل بنصّ ناقص، و${capFails.length} إخفاق لقطة` +
+        (unmeasured.length ? ` · وتعذّر قياس ${unmeasured.length}: ${unmeasured.join("، ")}` : ""));
+    } else {
+      console.error(`⚠ تعذّر القياس، لا حكم على الورقة: ${unmeasured.length} من ${ROUTES.length} معملًا لم يُطبع أصلًا (${unmeasured.join("، ")})، و${measured} قِيس سليمًا.`);
+      console.error("  هذا رمز الخروج 2: كروم لم يُكمل الطباعة، فلم تُقرأ الورقة. أعد التشغيل؛ لا تصلح ورقةً لم تُقرأ.");
+    }
+    process.exitCode = failed ? 1 : 2;
+  }
+  else if (!unmeasured.length) console.log(`✓ الطباعة سليمة: ${MINE.length} من ${ROUTES.length} معامل بجسم حقيقي · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يعيد صندوقًا إلى absolute — عائلة عيب الزلازل؛ تصادم من سبب آخر لم يُشهَد أحمر · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة لا يُسقط إلا ${PRINT_PLANT_REACH.join("، ")} — البقية تطبع جسمها خارج .lab-stage، فلم يُشهَد أن هذه البوّابة تُسقطها على عيب حقيقي`);
 } finally {
   preview.kill("SIGTERM");
 }

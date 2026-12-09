@@ -241,6 +241,34 @@ export default function Plates() {
       labelSprites.push({ name: p.name, sprite: lbl });
     });
 
+    // الخطّ قبل القياس. تُبنى الحبّة من `measureText` في أوّل رسم، وقد لا يكون
+    // خطّ Cairo جاهزًا بعد، فيُحسب عرض النصّ على خطّ بديل ثم يُرسم بالخطّ النهائي
+    // فتتجاوز الجملة حدّها (قيس على البناء نفسه: كوكوس 274←289، أنتاركتيكا
+    // 293←305، الكاريبي 272←281، أمريكا الجنوبية 391←399، الأفريقية 320←327،
+    // أمريكا الشمالية 411←415). فتُعاد التسميات بعد وصول الخطّ: الحبّة تُقاس على
+    // الخطّ الذي ستُرسم به. لا يُكبَّر PILL_MAX ولا يُصغَّر الخطّ — العيب في وقت
+    // القياس لا في سقفه.
+    let labelsAlive = true;
+    document.fonts
+      ?.load('bold 40px Cairo')
+      .then(() => {
+        if (!labelsAlive) return;
+        labelSprites.forEach((entry) => {
+          const next = makeLabel(entry.name, "#f97316");
+          const old = entry.sprite;
+          next.position.copy(old.position);
+          next.scale.copy(old.scale);
+          next.visible = old.visible;
+          next.renderOrder = old.renderOrder;
+          labelsGroup.add(next);
+          labelsGroup.remove(old);
+          old.material.map?.dispose();
+          old.material.dispose();
+          entry.sprite = next;
+        });
+      })
+      .catch(() => { /* يبقى القياس الأوّل: لا يُخفى إخفاق الخطّ، ولا يُبنى عليه نجاح */ });
+
     // علامة الصفيحة المختارة: حلقة على الكرة نفسها. الاسم في اللوحة وحدها
     // لا يقول أي صفيحة تُوصف، وعلى الهاتف التسميات العائمة مُطفأة، فالحلقة هي
     // ما يربط الاسم بموضعه على النموذج.
@@ -493,6 +521,7 @@ export default function Plates() {
     ro.observe(mount);
 
     return () => {
+      labelsAlive = false;
       window.removeEventListener("beforeprint", captureForPrint);
       cancelAnimationFrame(raf);
       delete (window as unknown as { __plateLabels?: () => unknown }).__plateLabels;

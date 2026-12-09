@@ -58,7 +58,7 @@ export default function Home({ go, startTour, openSheet }: { go: (p: PageId) => 
           <div className="anim-fade-up mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-3xl" style={{ animationDelay: "320ms" }}>
             {[
               { k: "layers", v: String(earthLayers.length), l: "طبقات أرضية قابلة للاستكشاف" },
-              { k: "mw", v: String(quakeMaxMw), l: "أقصى شدة زلزال بالمحاكاة (Mw)" },
+              { k: "mw", v: String(quakeMaxMw), l: "أقصى قوة زلزال بالمحاكاة (Mw)" },
               { k: "plates", v: String(plates.length), l: "صفيحة تكتونية بحركتها الحقيقية" },
               { k: "vei", v: String(volcanoVeiMax), l: "أقصى مؤشر انفجار بركاني VEI" },
             ].map((s) => (

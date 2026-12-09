@@ -24,7 +24,7 @@ export function describeSimState(): string {
   return [
     simState.earthLayer ? `الطبقة المحددة في نموذج الأرض: ${simState.earthLayer} (تفكيك ${(simState.explode * 100) | 0}%)` : "نموذج طبقات الأرض: بدون طبقة محددة",
     `البركان: سيليكا ${v.silica}%، غاز ${v.gas}%، الحالة: ${v.erupting ? "يثور الآن" : "خامل"}، النمط: ${v.style}`,
-    `الزلزال: شدة ${q.mag} Mw، الفالق ${faultAr}، عمق البؤرة ${q.depth} كم، المدة ${q.duration} ث، ${q.active ? "هزة نشطة" : "ساكن"}${q.lastReport ? `، آخر تقرير: ${q.lastReport}` : ""}`,
+    `الزلزال: قوة ${q.mag} Mw، الفالق ${faultAr}، عمق البؤرة ${q.depth} كم، المدة ${q.duration} ث، ${q.active ? "هزة نشطة" : "ساكن"}${q.lastReport ? `، آخر تقرير: ${q.lastReport}` : ""}`,
     simState.plate ? `الصفيحة المحددة: ${simState.plate}` : "الصفائح: بدون تحديد",
   ].join("\n");
 }

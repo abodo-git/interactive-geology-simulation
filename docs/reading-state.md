@@ -4,7 +4,7 @@
 التخطيط والتباين والطباعة والمنطق؛ ولا تقرأ جملةً واحدة. والفرق بين الاثنين
 هو الفرق بين ورقة تُطبع بلا عيب وورقة تقول شيئًا خطأً بلا عيب.
 
-## مُبوَّب — ٤٥ فحصًا في `verify`، تُشغَّل بـ`node scripts/verify-local.mjs`
+## مُبوَّب — ٤٦ فحصًا في `verify`، تُشغَّل بـ`node scripts/verify-local.mjs`
 
 العدد مقروء من `package.json` لا مكتوب بيد: `verify` = `verify:code` (١٣) +
 `verify:render` (٢٩)، و`npm run prepush` يشغّل `verify:code` وحده في نحو ٢٠ ثانية.
@@ -12,8 +12,8 @@
 و`check:inventory` هو ما يفرض ذلك: يفكّ السكربتين ويُفشل البناء إذا خالف
 هذا العنوانُ العدَّ.
 
-المصدر (١٦): typecheck، build، vocab، data، model، isolation، dist، copy،
-notes، numerals، claims، inventory، teaching-links، plan-numbers، rays، words.
+المصدر (١٧): typecheck، build، vocab، data، model، isolation، dist، copy،
+notes، numerals، claims، mw-wording، inventory، teaching-links، plan-numbers، rays، words.
 
 العرض والطباعة (٢٩): overflow، lab، stage، labels، rendered، search،
 text-layout [١] و[٢]، contrast [١] و[٢]، contrast wide [١] و[٢]، sim [١] و[٢]،

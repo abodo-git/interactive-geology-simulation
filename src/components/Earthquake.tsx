@@ -636,7 +636,7 @@ export default function Earthquake() {
             const part = buildings.filter((b) => b.state === 1).length;
             const ok = buildings.length - total - part;
             const depthLbl = quakeDepth <= 70 ? "ضحل" : quakeDepth <= 300 ? "متوسط" : "عميق";
-            const rep = `شدة ${quakeMag.toFixed(1)} Mw • عمق ${depthLbl} (${quakeDepth} كم) • مدة ${quakeDuration} ث • فالق ${FAULT_INFO[quakeFault].name}: انهيار كلي ${total}، جزئي ${part}، سليم ${ok} — إزاحة دائمة ${(perm * 100).toFixed(0)} سم، أعلى PGA ${maxPgaLive.toFixed(3)}g`;
+            const rep = `قوة ${quakeMag.toFixed(1)} Mw • عمق ${depthLbl} (${quakeDepth} كم) • مدة ${quakeDuration} ث • فالق ${FAULT_INFO[quakeFault].name}: انهيار كلي ${total}، جزئي ${part}، سليم ${ok} — إزاحة دائمة ${(perm * 100).toFixed(0)} سم، أعلى PGA ${maxPgaLive.toFixed(3)}g`;
             setReport(rep);
             simState.quake.lastReport = rep;
           }

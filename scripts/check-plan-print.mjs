@@ -256,10 +256,49 @@ for (const period of [40, 45, 50]) {
   periodsDone.push(period); planPages += ppages;
 }
 
+// الاختيار ثم الطباعة: الورقة والرابط شيء واحد في الاتجاهين.
+// ما فوق يفتح الرابط ويقرأ الورقة، أي الرابط يقود الورقة. وهنا العكس: المعلم
+// ينقر «حصة 50 دقيقة» ثم يطبع. فإن غيّر الزرّ اللوحة وترك الرابط على 45، طبعت
+// الورقة 50 والرابط يقول 45 — وهو العطب الذي كان في لوحة الخطة.
+// الحكم: مجموع الفترات المرسومة = الطول الذي في الرابط، لا غيره.
+await send("Page.navigate", { url: `${BASE}#/plan/layers` });
+for (let i = 0; i < 40; i++) { await sleep(300); if (await ev(`!!document.querySelector('.note-panel')`)) break; }
+let chipDone = false;
+const chipOk = await ev(`(() => { const b = [...document.querySelectorAll('button[aria-label^="حصة"]')].find((x) => x.textContent.trim() === '50'); if (!b) return false; b.click(); return true; })()`);
+if (!chipOk) failures.push("الاختيار ثم الطباعة: زرّ «حصة 50 دقيقة» غير موجود");
+await sleep(700);
+await send("Emulation.setEmulatedMedia", { media: "print" });
+const picked = await ev(`(() => {
+  const a = document.querySelector('.note-panel');
+  if (!a) return { mounted: false };
+  const secs = [...a.querySelectorAll('section')];
+  return {
+    mounted: true,
+    chips: secs.slice(0, 4).map((x) => (x.querySelector('span')?.innerText || '').trim()),
+    header: (a.querySelector('h2')?.parentElement?.innerText || '').trim(),
+    hash: location.hash,
+  };
+})()`);
+if (!picked || !picked.mounted) failures.push("الاختيار ثم الطباعة: الخطة لم تُركَّب بعد النقر");
+else {
+  const inUrl = (() => { const m = String(picked.hash).match(/[?&]p=([0-9]+)/); return m ? +m[1] : 45; })();
+  const cells = picked.chips.map((c) => +String(c).replace(/[^0-9]/g, "")).filter((n) => Number.isFinite(n));
+  const drawnTotal = cells.reduce((s, n) => s + n, 0);
+  const drawnHead = (() => { const m = String(picked.header).match(/([0-9]+)\s*دقيقة/); return m ? +m[1] : NaN; })();
+  if (cells.length !== 4) failures.push(`الاختيار ثم الطباعة: الفترات لم تُقرأ (${JSON.stringify(picked.chips)})`);
+  if (drawnTotal !== inUrl) failures.push(`الاختيار ثم الطباعة: الورقة تجمع ${drawnTotal} دقيقة والرابط «${picked.hash}» يقول ${inUrl} — الورقة والرابط اختلفا`);
+  if (drawnHead !== inUrl) failures.push(`الاختيار ثم الطباعة: ترويسة الورقة تقول ${drawnHead} والرابط «${picked.hash}» يقول ${inUrl}`);
+  const cpdf = await send("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.47, marginBottom: 0.47, marginLeft: 0.47, marginRight: 0.47 });
+  const cpages = (Buffer.from(cpdf.result?.data ?? "", "base64").toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+  if (cpages !== 1) failures.push(`الاختيار ثم الطباعة: ${cpages} صفحات في PDF والخطة صفحة واحدة`);
+  if (drawnTotal === inUrl && drawnHead === inUrl && cpages === 1) { chipDone = true; lines.push(`الاختيار ثم الطباعة: الزرّ 50 ← «${picked.hash}» · ${cells.join(" + ")} = ${drawnTotal} · ${cpages} صفحة`); }
+}
+
 console.log(lines.join("\n"));
 if (PLANT) console.log("  (نبات شغّال)");
 if (PLANT_MIS) console.log("  (نبات: الخطة تتجاهل الخطأ المسمّى وتفتح على الأول)");
 if (PLANT_PERIOD) console.log("  (نبات: توزيع نسبي يقتطع من الحركة)");
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
-console.log(`✓ طباعة خطة الحصة: ${periodsDone.length} حصة (${periodsDone.join(" و")} دقيقة) في ${planPages} صفحة A4، كل حصة ورقة واحدة، والورقة هي الخطة وحدها`);
+console.log(`✓ طباعة خطة الحصة: ${periodsDone.length} حصة (${periodsDone.join(" و")} دقيقة) في ${planPages} صفحة A4، كل حصة ورقة واحدة، والورقة هي الخطة وحدها` +
+  (chipDone ? `، وحصة 50 المختارة من الزرّ تُطبع 50 على ورقة واحدة ورابطها يحملها (${periodsDone.length + 1} ورقة مقيسة)` : ""));
 done(0);

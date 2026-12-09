@@ -75,13 +75,28 @@ median measures: with 60 samples the p10 was the 7th smallest, so one sample mov
 - Floor unchanged at 3:1. The estimator changed, not the floor. Every plant (LABELS_SIL_PLANT and the rest) still has
   to fail after the change.
 
-## The label edge over dark water (open)
+## The label edge over dark water (closed 2026-12-09)
 The binding side is now N.America right, and the crop shows why: that edge sits over near-black ocean and the pill's own
 fill is nearly the same value, so there is almost no edge to measure. A dark casing adds nothing there; the dark casing
 A/B helped on bright terrain, which is why it moved the min only 0.24. The targeted A/B is a light outer stroke, run on
 CI with the bar stated before measuring: at least +1.0 margin on CI's worst side, and no drop in text-against-fill.
 If a light stroke cannot hold both bright terrain and dark water, the answer is an opaque fill that contrasts with both,
 and that is a design decision.
+
+**أُغلق على CI بالأرقام، ٩ ديسمبر.** الشرط كُتب قبل القياس: هامش +1.0 على أسوأ جهة عند
+CI، وألّا ينزل النصّ/التعبئة. قُرئ من سجلّ التشغيل نفسه (f6c506e، الوظيفة gates):
+0°→5.53 · 90°→7.09 · 180°→4.68 · 270°→12.39، الأسوأ 4.68 عند 180°، الوسيط الأدنى 4.99،
+النصّ/التعبئة 15.06، الحدّ 3، الهامش 1.68. أي 4.68 فوق 3.0 بـ1.68 (الشرط 1.0)، والنصّ/
+التعبئة لم ينزل (15.03 → 15.06). والخطّ الفاتح هو المُشحون افتراضيًا منذ 2026-12-07.
+
+**وما لا يُنسب إليه:** جزء من الحركة (2.72 → 4.68) ليس من الحدّ وحده بل من هندسة
+الحبّة التي تغيّرت في الليلة نفسها: الحبّة صارت أوسع، فموضع الحافة المقيس وقع على
+بكسلات أخرى. فالأرقام صحيحة على الهندسة الحالية، ولا تُقرأ كتحسين للحدّ وحده.
+
+**ولماذا لا يُغلق هذا بجسم الحبّة:** يُطبع «تعبئة الحبّة مقابل الأرض» في الوضعيات
+الأربع عند 1.0–1.01 مع رقم الحدّ 3، وهو سطر للعلم لا للحكم: الجسم هو الفاصل والحدّ زخرفة
+على حافّته (تعليق `check-labels`)، فلا تُخفى الحبّة على المحيط الأسود بجسمها بل بحدّها
+الفاتح وحبرها. والحكم في هذه البوّابة على الحدّ والحبر، وهو ما أُغلق أعلاه.
 
 **السبب وُجد، ٩ ديسمبر (قياس لا استنتاج).** الحبّة تُقاس قبل أن يُحمَّل خطّ Cairo:
 `makeLabel` يبني الحبّة من `measureText` في أوّل رسم، والخطّ البديل أعرض أو أضيق من
@@ -94,8 +109,11 @@ and that is a design decision.
 فالإصلاح ليس تكبير `PILL_MAX` ولا تصغير الخطّ: هو ألّا تُبنى الحبّة قبل أن يكون
 الخطّ جاهزًا (`document.fonts.load('bold 40px Cairo')` ثم `ready`)، أو إعادة بنائها
 بعده. وهو من العائلة نفسها: قيمة قيست في وقت، استُعملت بعد أن تغيّر شرطها.
-**مفتوح**: يُنفَّذ ثم يُعاد قياس خطّ الأساس للتباين والتسميات معًا، لأن موضع الحدّ
-سيتحرّك.
+**أُصلح، ٩ ديسمبر (f6c506e).** تُنتظر `document.fonts.load('bold 40px Cairo')` ثم
+تُعاد التسميات الاثنتا عشرة، فتُقاس الحبّة على الخطّ الذي سيُرسم به النصّ. لم يُرفع
+`PILL_MAX` ولم يُصغَّر الخطّ. المقيس بعده على البناء: لا تسمية يتجاوز نصّها مساحتها،
+وأطولها «الصفيحة الهندية الأسترالية» 471 مقابل 471؛ وأُعيد قياس خطّ الأساس للتباين
+(18 مسارًا عند 360 و6+5 عند 1440، كلها نظيفة) والتسميات معًا، لأن موضع الحدّ تحرّك.
 
 ## Glossary: a page that opens filtered by an old search (fixed 2026-12-06)
 Searching a term from inside the glossary wrote it to sessionStorage for the case where the glossary was not mounted

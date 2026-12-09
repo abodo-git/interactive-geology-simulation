@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       plant:
-        description: "غرس متعمّد في بوّابة الطباعة. الأحمر هو النتيجة المتوقّعة. اتركه none للتشغيل العادي."
+        description: "فشل متعمّد: عيب مزروع في موضوع بوّابة، أو تعذّر قياس مزروع. الأحمر (بما فيه الرمز 2) هو النتيجة المتوقّعة. اتركه none للتشغيل العادي."
         type: choice
-        options: [none, print-hide-stage, print-uniform, print-frozen, stage-inflate]
+        options: [none, print-hide-stage, print-uniform, print-frozen, print-unmeasured, stage-inflate]
         default: none
 
 permissions:
@@ -97,20 +97,25 @@ jobs:
       - name: Plant run notice
         if: ${{ inputs.plant && inputs.plant != 'none' }}
         run: |
-          echo "::warning title=PLANT RUN::This run injects a deliberate defect (${{ inputs.plant }}) into the print gate's or the stage gate's subject. A RED gates job is the expected result and does NOT mean main is broken."
+          echo "::warning title=PLANT RUN::This run injects a deliberate failure (${{ inputs.plant }}). A RED gates job is the expected result and does NOT mean main is broken."
           {
             echo "## ⚠️ Plant run: \`${{ inputs.plant }}\`"
             echo ""
-            echo "This is not a normal run. It injects a deliberate defect into the print or stage gate's subject."
+            echo "This is not a normal run. It injects a deliberate failure, of one of two kinds:"
+            echo ""
+            echo "- **A defect in the gate's subject** (print-hide-stage, print-uniform, print-frozen, stage-inflate): the thing the gate measures is wrong on purpose, and the gate must go red for it."
+            echo "- **A planted inability to measure** (print-unmeasured): the browser budget is set to 1ms, so the print gate cannot read any sheet. It must report \`تعذّر القياس\` and exit **2**, not the exit-1 red that means «the sheet is broken». A gate that cannot tell «the thing is wrong» from «I could not look» teaches everyone to ignore it, and this choice exists to prove that distinction stays."
             echo ""
             echo "- **Red gates job = the plant fired = the expected result.** It does not mean main is broken."
-            echo "- **Green gates job = the plant did not fire.** The gate never saw the defect, so the gate is not proven for it."
+            echo "- **Green gates job = the plant did not fire.** The gate never saw the failure, so the gate is not proven for it."
+            echo "- **For print-unmeasured, the expected red is exit code 2 with «تعذّر القياس، لا حكم على الورقة».** Exit 1 there would be the bug: it would blame the sheet for a browser that never opened it."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Render gates
         env:
           PRINT_PLANT: ${{ inputs.plant == 'print-hide-stage' && '1' || inputs.plant == 'print-uniform' && 'uniform' || inputs.plant == 'print-frozen' && 'frozen' || '' }}
           PRINT_PLANT_CI: ${{ inputs.plant && inputs.plant != 'none' && '1' || '' }}
+          PRINT_UNMEASURED_PLANT: ${{ inputs.plant == 'print-unmeasured' && '1' || '' }}
           STAGE_PLANT: ${{ inputs.plant == 'stage-inflate' && 'stage-inflate' || '' }}
           STAGE_PLANT_CI: ${{ inputs.plant && inputs.plant != 'none' && '1' || '' }}
         run: npm run verify:render
@@ -127,6 +132,8 @@ jobs:
             echo "|---|---|"
             echo "| failure | the plant fired and the gate went red — the expected result |"
             echo "| success | the plant did not fire; the gate never saw it |"
+            echo ""
+            echo "For \`print-unmeasured\`, read the print gate's last line: it must say «تعذّر القياس، لا حكم على الورقة» and report exit code 2. Exit 1 there means the gate blamed the sheet for a browser that never opened it, which is the defect this choice exists to catch."
           } >> "$GITHUB_STEP_SUMMARY"
 
   # مسار المستخدم، لا المكوّن: نقرات حقيقية عبر الاختبار وعودة بزر الخلف.

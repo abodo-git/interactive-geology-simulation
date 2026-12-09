@@ -83,6 +83,20 @@ CI with the bar stated before measuring: at least +1.0 margin on CI's worst side
 If a light stroke cannot hold both bright terrain and dark water, the answer is an opaque fill that contrasts with both,
 and that is a design decision.
 
+**السبب وُجد، ٩ ديسمبر (قياس لا استنتاج).** الحبّة تُقاس قبل أن يُحمَّل خطّ Cairo:
+`makeLabel` يبني الحبّة من `measureText` في أوّل رسم، والخطّ البديل أعرض أو أضيق من
+النهائي، فتُحسب `pw` على قياس خطأ ثم تُرسم الجملة بالخطّ النهائي فتتجاوز حدّها.
+قيست التسميات الاثنتا عشرة على البناء الحالي بعد `document.fonts.ready`: كل واحدة
+تجاوزت قياسها الأوّل — كوكوس ٢٧٤ ← ٢٨٩، أنتاركتيكا ٢٩٣ ← ٣٠٥، الكاريبي ٢٧٢ ← ٢٨١،
+أمريكا الجنوبية ٣٩١ ← ٣٩٩، الأفريقية ٣٢٠ ← ٣٢٧، أمريكا الشمالية ٤١١ ← ٤١٥ — أي أن
+`tw + 2×PILL_PAD` ناقص في كل حبّة، والزيادة تُرسم خارج الحدّ.
+
+فالإصلاح ليس تكبير `PILL_MAX` ولا تصغير الخطّ: هو ألّا تُبنى الحبّة قبل أن يكون
+الخطّ جاهزًا (`document.fonts.load('bold 40px Cairo')` ثم `ready`)، أو إعادة بنائها
+بعده. وهو من العائلة نفسها: قيمة قيست في وقت، استُعملت بعد أن تغيّر شرطها.
+**مفتوح**: يُنفَّذ ثم يُعاد قياس خطّ الأساس للتباين والتسميات معًا، لأن موضع الحدّ
+سيتحرّك.
+
 ## Glossary: a page that opens filtered by an old search (fixed 2026-12-06)
 Searching a term from inside the glossary wrote it to sessionStorage for the case where the glossary was not mounted
 yet; the mounted page applied it through its listener and the stored copy stayed, so the next visit opened filtered by

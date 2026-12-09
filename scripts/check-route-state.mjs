@@ -132,8 +132,53 @@ for (const [start, wantMis] of [["#/plan/quake", false], ["#/plan/quake?m=2", tr
   }
 }
 
+// الصفائح: الطريق بلا فأرة يصل إلى الحالة نفسها التي يصل إليها النقر على الكرة.
+// لماذا: اختيار الصفيحة كان Raycast على القماش وحده، فلا لوحة مفاتيح ولا قارئ
+// شاشة يبلغ صفيحة. القائمة تنادي choose نفسه، فالحالة واحدة: اللوحة والرابط
+// والوسم. وما يُقاس هنا: نصّ الزرّ = نصّ اللوحة حرفًا بحرف، والرابط يقول الصفيحة
+// نفسها في الطريقين، ونقر القماش يصل إلى ما يصل إليه الزرّ.
+// والإثبات: PLATES_PANEL_PLANT=1 يغيّر كلمة في نصّ اللوحة، فيجب أن يُقرأ إخفاقًا.
+let platesChecked = 0;
+const platesFailBefore = failures.length;
+{
+  const PANEL = `(document.querySelector('[data-selected-plate]') || {}).innerText || ''`;
+  await open("#/plates");
+  await waitFor(`!!document.querySelector('[data-plate-select]')`);
+  const ids = await ev(`[...document.querySelectorAll('[data-plate-select] option[data-plate-id]')].map((o) => o.dataset.plateId)`);
+  if (!Array.isArray(ids) || ids.length < 3) failures.push(`اختيار الصفيحة: قرأت ${Array.isArray(ids) ? ids.length : "لا"} خيارًا — القائمة غائبة أو ناقصة`);
+  const pickFromSelect = (id) => ev(`(() => { const s = document.querySelector('[data-plate-select]'); if (!s) return ""; const o = s.querySelector('option[data-plate-id="${id}"]'); if (!o) return ""; s.value = "${id}"; s.dispatchEvent(new Event("change", { bubbles: true })); return o.textContent.trim(); })()`);
+  for (const idx of [0, 3]) {
+    const id = ids && ids[idx];
+    if (!id) continue;
+    const label = await pickFromSelect(id);
+    await sleep(700);
+    const panel = await ev(PANEL);
+    const hash = await ev(`location.hash`);
+    if (!label) { failures.push(`اختيار الصفيحة: الخيار ${id} غير موجود`); continue; }
+    if (panel !== label) failures.push(`الصفائح: الخيار يقول «${label}» واللوحة تقول «${panel}» — نسختان افترقتا`);
+    if (!hash.includes(`p=${id}`)) failures.push(`الصفائح: الرابط بعد الاختيار «${hash}» ولا يحمل p=${id}`);
+    platesChecked++;
+  }
+  // الطريق الآخر: نقر على القماش عند مرساة صفيحة أخرى
+  const anchor = await ev(`(() => { try { const a = window.__plateAnchors ? window.__plateAnchors() : []; const t = a.find((x) => x && x.facing && x.p && x.p.id !== ${JSON.stringify(ids && ids[0] || "")}); return t ? JSON.stringify({ id: t.p.id, name: t.p.name, x: t.x, y: t.y }) : ""; } catch { return ""; } })()`);
+  if (!anchor) failures.push("الصفائح: لم أقرأ مراسي الصفائح من الصفحة — لا أقيس طريق القماش");
+  else {
+    const a = JSON.parse(anchor);
+    const box = JSON.parse(await ev(`(() => { const c = document.querySelector('canvas'); const r = c.getBoundingClientRect(); return JSON.stringify({ x: r.x, y: r.y }); })()`));
+    for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: box.x + a.x, y: box.y + a.y, button: "left", clickCount: 1 });
+    await sleep(800);
+    const panel = await ev(PANEL);
+    const hash = await ev(`location.hash`);
+    if (panel !== a.name) failures.push(`الصفائح: نقر القماش أعطى «${panel}» والمرساة تقول «${a.name}»`);
+    if (!hash.includes(`p=${a.id}`)) failures.push(`الصفائح: نقر القماش ترك الرابط «${hash}» ولا يحمل p=${a.id}`);
+    if (panel === a.name && hash.includes(`p=${a.id}`)) platesChecked++;
+  }
+  // سطر نجاح لا يُطبع إذا أخفق شيء في هذا القسم: نجاح بجانب إخفاق يقرأ «مرّ»
+  if (platesChecked && failures.length === platesFailBefore) lines.push(`الصفائح: ${platesChecked} اختيارًا — القائمة واللوحة والرابط والقماش إلى الحالة نفسها`);
+}
+
 console.log(lines.join("\n"));
 if (failures.length) { for (const f of failures) console.error("✗ " + f); done(1); }
 // العدد من البيانات لا من ثابت: تشغيل صفحة واحدة لا يقول «خمس»
-console.log(`✓ حالة الرابط: ${lines.length} صفحات مقيسة، وكل واحدة تتبع رابطها بعد التركيب، و${writeChecked} اختيارًا في لوحة الخطة يكتب رابطه وينجو من إعادة التحميل`);
+console.log(`✓ حالة الرابط: ${lines.length} صفحات مقيسة، وكل واحدة تتبع رابطها بعد التركيب، و${writeChecked} اختيارًا في لوحة الخطة يكتب رابطه وينجو من إعادة التحميل، واختيار الصفائح من الزرّ ومن القماش إلى الحالة نفسها`);
 done(0);

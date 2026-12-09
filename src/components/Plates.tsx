@@ -6,6 +6,7 @@ import { plates, boundaries, boundaryTypeAr, boundaryColors, type Plate } from "
 import { simState } from "../store";
 import { hasWebGL } from "../utils/webgl";
 import { readParam, writeParam } from "../utils/viewState";
+import { prefersReducedMotion, useReducedMotion } from "../utils/motion";
 import { PageHeader, Panel, Badge, NoWebGL } from "./ui";
 import earthTex from "../assets/earth.jpg";
 
@@ -88,7 +89,10 @@ export default function Plates() {
   const globeRef = useRef<THREE.Mesh | null>(null);
   const [selected, setSelected] = useState<Plate | null>(null);
   const selectedRef = useRef<Plate | null>(null);
-  const [spin, setSpin] = useState(true);
+  // من طلب تقليل الحركة لا تُدار الكرة من نفسها؛ الزرّ يبقى، والاستجابة تبقى.
+  const reduceMotion = useReducedMotion();
+  const [spin, setSpin] = useState(() => !prefersReducedMotion());
+  useEffect(() => { if (reduceMotion) setSpin(false); }, [reduceMotion]);
   const chooseRef = useRef<((bb: Plate | null) => void) | null>(null);
   // رابط آخر إلى صفيحة أخرى والصفحة مركّبة: الاختيار يتبع الرابط
   useEffect(() => {
@@ -589,6 +593,29 @@ export default function Plates() {
               <Tags className="size-4" /> الأسماء
             </button>
           </div>
+          {/* اختيار الصفيحة بلا فأرة: قائمة منسدلة أصلية، يقرأها قارئ الشاشة
+              ويتناولها المفتاح بلا تدريب، وتأخذ سطرًا واحدًا فلا تقصّ شيئًا في
+              عمود ضيّق. وهي تنادي choose نفسه الذي يناديه النقر على الكرة،
+              فالحالة واحدة: اللوحة والوسم والرابط. والنصّ من plates نفسها التي
+              يقرأ منها المشهد واللوحة، فلا نسخة ثانية تفترق. */}
+          <label className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] px-2 py-1.5">
+            <span className="shrink-0 text-[11.5px] font-black text-slate-300">الصفيحة</span>
+            <select
+              data-plate-select
+              aria-label="اختر صفيحة"
+              value={selected?.id ?? ""}
+              onChange={(e) => {
+                const p = plates.find((x) => x.id === e.target.value) ?? null;
+                chooseRef.current?.(p);
+              }}
+              className="min-w-0 flex-1 cursor-pointer rounded-lg border border-white/10 bg-[#0b0e15] px-1.5 py-1 text-[12px] font-bold text-slate-200"
+            >
+              <option value="">— بلا اختيار —</option>
+              {plates.map((p) => (
+                <option key={p.id} value={p.id} data-plate-id={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </label>
           {/* الهاتف: أسماء الحدود رقاقاتٍ بلا شرح، والشرح خلف تفصيل يُفتح عند
               الطلب. الوسم مرجع يُقرأ مرة، والكرة هي ما جاء الشخص ليلمسه —
               فالشاشة الصغيرة تعطيها مساحتها. */}

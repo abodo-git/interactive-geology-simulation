@@ -28,6 +28,28 @@ and print the margin. Never lower a floor to get green; change the subject or fi
 - Plants (each must exit 1): LABELS_PLANT, LABELS_OVERLAP_PLANT, LABELS_TAP_PLANT, LABELS_LIMB_PLANT,
   RING_PLANT, LABELS_INK_PLANT, LABELS_REACH_PLANT, LABELS_SIL_PLANT.
 
+## Touch targets (check-tap.mjs)
+- Two rects, and they answer different questions. The **full box** carries the 44x44 floor (tolerance 0.05px, declared and derived in the file).
+  The **visible rect** carries the tap: the box intersected with every ancestor that clips, clamped at zero, because a point outside a
+  clipping ancestor lands on something the user cannot touch. An empty intersection is 0, never negative: a fully clipped element has no
+  visible part, and a negative height in a failure message reads like a measurement.
+- Three questions per element, counted separately and printed as three numbers:
+  1. covered at rest - the element where the user sees it.
+  2. covered when centred - scrolled to the middle of the viewport, so "not reachable at all" is not reported as "badly placed".
+  3. smaller than a full target even when centred - the visible rect is under 44x44 after centring, so no scroll can make it tappable at size.
+- Exclusion rule, and why it is not a weakening: an element showing less than a full 44x44 at rest is not asked the rest-position question
+  (the user does not see a target to tap); it is counted by name and reason, and it is then asked the centring question, where the same floor
+  applies to the visible rect. So the exclusion cannot hide a defect: anything that stays under 44 visible when centred is a named failure
+  (question 3). Today that number is 0, and the five excluded elements all show 44x44 when centred.
+- Clearance: a measured control's box must not come within 8px of the nav's top edge. A control on the edge passes or fails by whichever
+  pixel the layout lands on, so the count flips between runs; at 8px the thing that flipped is illegal rather than tolerated.
+- Plants, each must exit 1, and each guards a different number:
+  - `TAP_PLANT=1` - shrinks the first button to 30x30: guards the 44 floor.
+  - `TAP_PLANT=bar` - appends a fixed 120px overlay over the bottom of the viewport, touching no layout at all: guards the covered-at-rest
+    count (0 -> 7 named elements). This is the plant for "a bar came back over the content": nothing else in the gate would move.
+  - `TAP_PLANT=nav` - restores the pre-fix shell (fixed nav, non-flex root, main at 100vh): guards the never-at-size count (0 -> 4 named
+    elements on volcano and plates, each showing 0 height even when centred).
+
 ## Design decision: single-tone pill kept
 A two-tone pill (dark casing + opaque fill) was tried because the first instrument read the old pill at 2.06.
 That instrument sampled the border at its nominal centre, which often lands on the dim anti-aliased edge.

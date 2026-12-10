@@ -115,7 +115,11 @@ const PROBE = `(() => {
       }
       p = p.parentElement;
     }
-    return { top, bottom, left, right, width: right - left, height: bottom - top };
+    // التقاطع الفارغ صفر لا سالب: عنصر مقصوص كلّه ليس «بطول سالب» بل بلا
+    // جزء مرئي. السالب كان يمرّ من عتبة الأرضية كأنه رقم، فيُطبع -19.88 في
+    // رسالة عيب ويُقرأ كأنه قياس. الصفر يقول الحقيقة: لا شيء مرئي.
+    const w = Math.max(0, right - left), h = Math.max(0, bottom - top);
+    return { top, bottom, left, right, width: w, height: h };
   };
   const points = (el) => {
     const r = visibleRect(el);
@@ -155,7 +159,7 @@ const PROBE = `(() => {
       if (gap >= 0 && gap < CLEARANCE) closeCalls.push({ el: label(el), gap: Number(gap.toFixed(2)) });
     }
   }
-  // تمريرة ١ — في موضعه: هل يصل الإصبع إليه حيث يراه المستخدم؟
+  // تمريرة 1 — في موضعه: هل يصل الإصبع إليه حيث يراه المستخدم؟
   // ومن لم يظهر منه هدفٌ كامل (دون 44 مرئيًّا) لا يُسأل هذا السؤال: المستخدم
   // لا يرى هدفًا فيُلمسه. يُعدّ باسمه، ويُسأل عنه في التمريرة الثانية حيث
   // يُدحرج إلى الوسط فيظهر كاملًا. الأرضية 44 على الصندوق لم تُمَسّ.
@@ -170,12 +174,22 @@ const PROBE = `(() => {
     testedRest += p1.tested;
     if (p1.misses.length) hitFails.push({ phase: "rest", el: label(el), tag: el.tagName.toLowerCase(), tested: p1.tested, misses: p1.misses });
   }
-  // تمريرة ٢ — موسَّطًا: يُدحرج إلى وسط الشاشة ثم يُسأل السؤال نفسه. الأول عيب
+  // تمريرة 2 — موسَّطًا: يُدحرج إلى وسط الشاشة ثم يُسأل السؤال نفسه. الأول عيب
   // في موضعه، والثاني «لا يُوصل إليه أصلًا»، وهما سؤالان لا سؤال واحد.
   for (const el of measured) {
     try { el.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) { /* لا شيء */ }
     const r2 = el.getBoundingClientRect();
     if (r2.bottom < 0 || r2.top > window.innerHeight) continue;
+    // الأرضية نفسها على المرئي هنا، وإلا صار استثناء الموضع سترًا: من لا يظهر
+    // منه هدفٌ كامل ولو وُسِّط في وسط الشاشة لا يستطيع المستخدم لمسه بأي حال،
+    // فهو عيب يُسمّى لا عنصر يُستثنى. ومن ظهر كاملًا هنا نُقِل من الاستثناء
+    // إلى الشهادة: التوسيط هو ما يجعل الاستثناء مشروعًا.
+    const vr2 = visibleRect(el);
+    if (vr2.height < ${FLOOR} - ${TOL} || vr2.width < ${FLOOR} - ${TOL}) {
+      hitFails.push({ phase: "centredSmall", el: label(el), tag: el.tagName.toLowerCase(),
+        shown: [Number(vr2.width.toFixed(2)), Number(vr2.height.toFixed(2))], tested: 0, misses: [] });
+      continue;
+    }
     const p2 = points(el);
     testedCentred += p2.tested;
     if (p2.misses.length) hitFails.push({ phase: "centred", el: label(el), tag: el.tagName.toLowerCase(), tested: p2.tested, misses: p2.misses });
@@ -213,7 +227,23 @@ for (const route of ROUTES) {
     if (r !== 1) { console.error("✗ نبات nav لم يجد العُقد — لا قياس"); done(2); }
     await sleep(250);
   }
-  if (PLANT && route === "home") {
+  // نبات "bar" يحرس سؤال الموضع وحده: عنصر مثبّت فوق أسفل الشاشة، بلا مسّ
+  // التخطيط ولا حشو ولا مرن — أي أنه لا يستطيع أن يحرّك صندوقًا واحدًا.
+  // فإن لم يرتفع عدّ المكسوّ في موضعه بأسماء، فالبوّابة لا ترى شريطًا يعود
+  // فوق المحتوى، وهذا نصف الإصلاح بلا حارس.
+  if (PLANT === "bar" && route === "home") {
+    const r = await ev(`(() => {
+      const d = document.createElement('div');
+      d.id = 'tap-plant-bar';
+      d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:120px;background:rgba(0,0,0,.55);z-index:9999';
+      document.body.appendChild(d);
+      return 1;
+    })()`);
+    if (r !== 1) { console.error("✗ نبات bar لم يُركَّب — لا قياس"); done(2); }
+    console.log("PLANT bar: شريط مثبّت 120px فوق أسفل الشاشة، بلا مسّ التخطيط");
+    await sleep(200);
+  }
+  if (PLANT === "1" && route === "home") {
     await ev(`(() => { const b = document.querySelector('button'); if (!b) return 0; b.style.minHeight='30px'; b.style.height='30px'; b.style.minWidth='30px'; b.style.width='30px'; return 1; })()`);
     await sleep(200);
   }
@@ -248,22 +278,26 @@ console.log(`\nالجمهور: ${measured} عنصرًا مقيسًا (دلالي
 console.log(`المستثنى بأسبابه: مخفي ${exclTotal.hidden} · معطّل ${exclTotal.disabled} · sr-only ${exclTotal.sr} · داخل أيقونة ${exclTotal.inIcon} · داخل عنصر تفاعلي ${exclTotal.inInteractive} · خارج الشاشة ${exclTotal.offViewport} · ظاهر منه أقلّ من هدف كامل ${exclTotal.partiallyVisible}`);
 const restFails = hitFailsAll.filter((f) => f.phase === "rest");
 const centredFails = hitFailsAll.filter((f) => f.phase === "centred");
+const centredSmallFails = hitFailsAll.filter((f) => f.phase === "centredSmall");
 console.log(`النقرة: ${testedRestTotal} نقطة في الموضع · ${testedCentredTotal} نقطة بعد التوسيط — المركز وأربعة أطراف لكل عنصر مقيس داخل الشاشة، بـelementFromPoint`);
-console.log(`المكسوّ في موضعه: ${restFails.length} · المكسوّ عند توسيطه: ${centredFails.length} (سؤالان: الأول عيب في الموضع، والثاني لا يُوصل إليه أصلًا)`);
+console.log(`المكسوّ في موضعه: ${restFails.length} · المكسوّ عند توسيطه: ${centredFails.length} · أصغر من هدف كامل حتى موسَّطًا: ${centredSmallFails.length} (ثلاثة أسئلة: عيب في الموضع، ولا يُوصل إليه أصلًا، ولا يُرى بحجمه أبدًا)`);
 console.log(`على حدّ الشريط (أقلّ من ${CLEARANCE} بكسل): ${closeCallsAll.length} — مسافة تُطبع لكل واحد، لأن عنصرًا على الحدّ يتقلّب بين تشغيلين`);
 for (const c of closeCallsAll) console.error(`  ✗ ${c.route}: «${c.el}» على ${c.gap} بكسل من حدّ الشريط (المطلوب ${CLEARANCE} على الأقل)`);
-for (const f of hitFailsAll) console.error(`  ✗ ${f.route} [${f.phase === "rest" ? "في موضعه" : "موسَّطًا"}]: <${f.tag}> «${f.el}» — ${f.misses.length} من ${f.tested} نقطة (${f.misses.join("، ")})`);
+for (const f of hitFailsAll) console.error(f.phase === "centredSmall"
+  ? `  ✗ ${f.route} [موسَّطًا]: <${f.tag}> «${f.el}» — يظهر منه ${f.shown[0]}×${f.shown[1]} ولو وُسِّط، أي دون ${FLOOR}×${FLOOR} بأي حال`
+  : `  ✗ ${f.route} [${f.phase === "rest" ? "في موضعه" : "موسَّطًا"}]: <${f.tag}> «${f.el}» — ${f.misses.length} من ${f.tested} نقطة (${f.misses.join("، ")})`);
 if (restFails.length) failures.push(`${restFails.length} عنصرًا يغطّيه غيره في موضعه`);
 if (closeCallsAll.length) failures.push(`${closeCallsAll.length} عنصرًا على أقلّ من ${CLEARANCE} بكسل من حدّ الشريط`);
 if (centredFails.length) failures.push(`${centredFails.length} عنصرًا يغطّيه غيره ولو وُسِّط`);
+if (centredSmallFails.length) failures.push(`${centredSmallFails.length} عنصرًا لا يظهر منه هدف كامل ولو وُسِّط`);
 if (unmeasured.length) {
   console.error(`\n✗ تعذّر القياس، لا حكم على الصفحة: ${unmeasured.length} مسارًا لم تُركَّب (${unmeasured.join("، ")}) — أعد التشغيل؛ لا تُعدّ نظيفة.`);
   done(2);
 }
 if (failures.length) {
   for (const f of failures) console.error("  ✗ " + f);
-  console.error(`\n✗ أهداف اللمس: ${violationsTotal} تحت ${FLOOR}×${FLOOR} · ${restFails.length} يغطّيه غيره في موضعه · ${centredFails.length} يغطّيه غيره ولو وُسِّط · ${closeCallsAll.length} على حدّ الشريط — الصندوق يُقاس خامًّا بلا تقريب، والنقرة تُقاس بـelementFromPoint.`);
+  console.error(`\n✗ أهداف اللمس: ${violationsTotal} تحت ${FLOOR}×${FLOOR} · ${restFails.length} يغطّيه غيره في موضعه · ${centredFails.length} يغطّيه غيره ولو وُسِّط · ${centredSmallFails.length} لا يظهر كاملًا ولو وُسِّط · ${closeCallsAll.length} على حدّ الشريط — الصندوق يُقاس خامًّا بلا تقريب، والنقرة تُقاس بـelementFromPoint.`);
   done(1);
 }
-console.log(`✓ أهداف اللمس: كل ${measured} عنصرًا تفاعليًا مقيسًا عند 360 بلغ ${FLOOR}×${FLOOR} (بتسامح ${TOL}px) · 0 مكسوّ في موضعه · 0 مكسوّ عند توسيطه · 0 على أقلّ من ${CLEARANCE} بكسل من حدّ الشريط · والمستثنى مسمّى بعدده وسببه`);
+console.log(`✓ أهداف اللمس: كل ${measured} عنصرًا تفاعليًا مقيسًا عند 360 بلغ ${FLOOR}×${FLOOR} (بتسامح ${TOL}px) · 0 مكسوّ في موضعه · 0 مكسوّ عند توسيطه · 0 أصغر من هدف كامل ولو موسَّطًا · 0 على أقلّ من ${CLEARANCE} بكسل من حدّ الشريط · والمستثنى مسمّى بعدده وسببه`);
 done(0);

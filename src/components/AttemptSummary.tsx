@@ -138,7 +138,7 @@ export default function AttemptSummary({ onClose }: { onClose: () => void }) {
                     <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <h3 className="text-[12.5px] font-black text-white">{m.cat}</h3>
                       <span className="shrink-0 whitespace-nowrap rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[11px] font-black text-rose-300">أخطأت في {m.missed} من {m.total}</span>
-                      <span className="ms-auto flex shrink-0 items-center gap-2 whitespace-nowrap">
+                      <span className="ms-auto flex shrink-0 basis-full items-center gap-2 whitespace-nowrap sm:basis-auto">
                         {m.plan && (
                           <a href={`#/plan/${m.plan.page}?m=${m.plan.mis}`} onClick={onClose} className="text-[11px] font-bold text-wave hover:underline">خطة الحصة</a>
                         )}

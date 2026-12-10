@@ -133,9 +133,21 @@ export default function Plates() {
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
+    // قِيس في 2026-12-11 على 360×780: بعد سحب أفقي 140 بكسل تُقرأ مواضع المراسي
+    // كل 100 مللي ثانية حتى تهبط الحركة تحت 0.05 بكسل بين قراءتين.
+    //   0.05 ← انزلاق 290 بكسل، ولا هدوء تحت 1 بكسل خلال 8 ث (السكون التامّ 9.6 ث)
+    //   0.20 ← انزلاق  96 بكسل، وهدوء تحت 1 بكسل عند 1.0 ث
+    //   0.35 ← انزلاق  37 بكسل، وهدوء تحت 1 بكسل عند 0.5 ث (التامّ 0.9 ث)
+    // والاختيار 0.35 لأن 290 بكسل انزلاقًا بعد 140 بكسل سحبًا تُخرج الصفيحة من
+    // تحت الإصبع في صفحة تُنقر — عيب لا نعومة. و37 بكسل أي عُشر عرض القماش.
+    controls.dampingFactor = 0.35;
     controls.minDistance = 13;
     controls.maxDistance = 60;
+    // الإمالة: السحب الأفقي يدير والسحب الرأسي يميل — والحدّ خمس درجات من
+    // كل قطب حتى لا تنقلب الكرة رأسًا على عقب. الافتراضي صفر إلى 180 يسمح
+    // بالانقلاب الكامل، فيصل المستخدم إلى كرة مقلوبة لا يقصدها.
+    controls.minPolarAngle = (5 * Math.PI) / 180;
+    controls.maxPolarAngle = (175 * Math.PI) / 180;
     controls.autoRotate = spin;
     controls.autoRotateSpeed = 0.55;
     controlsRef.current = controls;

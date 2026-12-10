@@ -132,7 +132,7 @@ jobs:
       # لم يُشغَّل — ويُفشل المهمّة إن كان فيها إخفاق أو تعذّر قياس أو لم يُشغَّل.
       # السبب: «لم يُشغَّل» كان يُقرأ «نجح» لأنه لا سطر له، و«تعذّر القياس» كان
       # يُقرأ «أخفق» لأنه لا رمز له في السلسلة.
-      - name: Gates (ledger: every expected check reports)
+      - name: "Gates (ledger: every expected check reports)"
         env:
           EXPECTED_CHROME: '158.0.8127.88'
           PRINT_PLANT: ${{ inputs.plant == 'print-hide-stage' && '1' || inputs.plant == 'print-uniform' && 'uniform' || inputs.plant == 'print-frozen' && 'frozen' || '' }}

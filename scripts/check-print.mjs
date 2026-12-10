@@ -325,6 +325,11 @@ try {
   const layout = {};
   const captureShots = async () => {
     const cport = 9700 + Math.floor(Math.random() * 200);
+    // غرس «المتصفّح لم يفتح»: الطريق الذي لا يُستدعى عند الطلب. PRINT_NO_BROWSER=1
+    // يشغّل مسارًا غير موجود، فلا تظهر صفحة، فيُرمى الخطأ نفسه الذي يقع حين
+    // يفشل كروم فعلًا. يُثبت أن ما يقال عن هذا المسار مقيس لا مكتوب:
+    // عدّاد «تعذّر فحص» يتحرّك، ورمز الخروج 2 لا 1، والملخّص يطبع الثلاثة.
+    if (process.env.PRINT_NO_BROWSER === "1") throw new Error("لم يفتح المتصفح");
     const cproc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${cport}`,
       `--user-data-dir=/tmp/cdp-printcap-${process.pid}`, "about:blank"], { stdio: "ignore" });
     try {

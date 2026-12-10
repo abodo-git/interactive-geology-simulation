@@ -437,10 +437,19 @@ for (const route of ROUTES) {
   // مقياس، وقِيس زرّ ارتفاعه 44 في السكون و43.832 أثناء الحركة — أي أن البوّابة
   // كانت تقيس حالة لم تبلغها بعد وتسمّيها عيبًا في الحجم. تنتظر حتى لا تبقى
   // حركة تعمل، بسقف زمني، ثم تقيس.
-  for (let i = 0; i < 20; i++) {
+  // والسقف ليس صمتًا: إن لم تسكن الحركة بعد المحاولات، فالحالة لم تُبلَغ،
+  // والبوّابة تخرج 2 بلا عدّ وتسمّي السبب — لا تقيس حالة متحرّكة وتسمّيها
+  // عيبًا في الحجم.
+  let settled = false;
+  for (let i = 0; i < 20 && !settled; i++) {
     const busy = await ev(`(() => { const a = document.getAnimations ? document.getAnimations() : []; return a.some((x) => x.playState === "running"); })()`);
-    if (!busy) break;
-    await sleep(150);
+    settled = !busy;
+    if (!settled) await sleep(150);
+  }
+  if (!settled) {
+    console.error(`\n✗ شرط مسبق: الحركة لم تسكن على ${route} بعد 20 محاولة (3 ث) — القياس أثناء الحركة يقرأ حالة لم توجد، فلا عدّ يُطبع`);
+    console.error("  هذا رمز الخروج 2: أعد التشغيل؛ لا تُقرأ حالة متحرّكة قياسًا.");
+    done(2);
   }
   let p = null;
   for (let i = 0; i < 8; i++) { p = await ev(PROBE); if (p && p.byWhy) break; await sleep(250); }
@@ -507,5 +516,5 @@ if (failures.length) {
   if (stale.length) console.log(`النباتات: ${PLANTS.length - stale.length} مُثبَتة على هذه الشجرة · غير مُثبَتة: ${stale.length} (${stale.join("، ")}) — تُطبع ولا تمنع`);
   else console.log(`النباتات: كل ${PLANTS.length} مُثبَتة على هذه الشجرة (${TREE})`);
 }
-console.log(`✓ أهداف اللمس: كل ${measured} عنصرًا تفاعليًا مقيسًا عند 360 بلغ ${FLOOR}×${FLOOR} (بتسامح ${TOL}px) · 0 مكسوّ في موضعه · 0 مكسوّ عند توسيطه · 0 أصغر من هدف كامل ولو موسَّطًا · 0 على أقلّ من ${CLEARANCE} بكسل من حدّ الشريط · والمستثنى مسمّى بعدده وسببه`);
+console.log(`✓ أهداف اللمس: كل ${measured} عنصرًا تفاعليًا في ${ROUTES.length} مسارًا عند 360 بلغ ${FLOOR}×${FLOOR} (بتسامح ${TOL}px) · 0 مكسوّ في موضعه · 0 مكسوّ عند توسيطه · 0 أصغر من هدف كامل ولو موسَّطًا · 0 على أقلّ من ${CLEARANCE} بكسل من حدّ الشريط · والمستثنى مسمّى بعدده وسببه`);
 done(0);

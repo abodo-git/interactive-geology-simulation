@@ -75,7 +75,29 @@ if (!page) { console.error("✗ لم يفتح Chrome منفذ التصحيح"); 
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
 let id = 0; const pending = new Map();
-ws.onmessage = (m) => { const msg = JSON.parse(m.data); if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); } };
+// أخطاء الصفحة تُلتقط وقت وقوعها لا بعد فشلها. البوّابة كانت تقول «الشرائط لم
+// تُركَّب خلال 12000ms» ولا تقول لماذا: حزمة لم تُحمّل، أو استثناء أوقف التركيب،
+// أو سياق WebGL لم يُنشأ. عجزُ البوّابة كان يُقرأ عيبًا في الصفحة، فتقفّى الأثر
+// بتشغيلٍ آخر. الآن يُسجَّل أوّل خمسة أخطاء، ويُطبع عددها في كلّ تشغيل ناجح
+// أيضًا: صفحة تُركّب وهي تسجّل أخطاءً صفحة هشّة، والأخطاء إنذارها المبكّر.
+const pageErrors = [];
+ws.onmessage = (m) => {
+  const msg = JSON.parse(m.data);
+  if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); return; }
+  if (msg.method === "Runtime.exceptionThrown") {
+    const d = msg.params?.exceptionDetails || {};
+    const txt = (d.exception && (d.exception.description || d.exception.value)) || d.text || "استثناء بلا وصف";
+    if (pageErrors.length < 5) pageErrors.push("استثناء: " + String(txt).split("\n")[0].slice(0, 160));
+  } else if (msg.method === "Runtime.consoleAPICalled" && msg.params?.type === "error") {
+    const txt = (msg.params.args || []).map((a) => (a.value ?? a.description ?? "")).join(" ").trim();
+    if (txt && pageErrors.length < 5) pageErrors.push("console: " + txt.slice(0, 160));
+  }
+};
+const webglState = async () => await evaluate(`(() => { try { const c = document.createElement('canvas'); const g = c.getContext('webgl2') || c.getContext('webgl'); return g ? (g.getParameter(g.VERSION) || 'webgl') : 'none'; } catch (e) { return 'error: ' + e.message; } })()`);
+const errorsText = () => (pageErrors.length ? pageErrors.join(" | ") : "لا شيء مسجّل");
+// أزمنة التركيب تُجمع وتُطبع في سطر واحد يُقرأ عبر التشغيلات: الرقم الواحد لا
+// يقول إن كان ينجرف قبل أن يفشل، والسطر يجعل التشغيل التالي يقرأ اتجاهًا.
+const readyTimes = [];
 const send = (method, params = {}) => new Promise((res, rej) => {
   const mid = ++id;
   const timer = setTimeout(() => rej(new Error("CDP timeout: " + method)), 25000);
@@ -144,11 +166,13 @@ if (SHARD) console.log(`SHARD ${SHARD}/${SHARDS.length} — ${ONLY}`);
 
 // ── 1) البركان ────────────────────────────────────────────────────────────
 if (ONLY !== "quake") {
+pageErrors.length = 0;
 await send("Page.navigate", { url: BASE + "#/volcano" });
 const rv = await waitFor("شرائط البركان: نسبة السيليكا SiO₂ وضغط الغازات المحتبسة", slidersReady(["نسبة السيليكا SiO₂", "ضغط الغازات المحتبسة"]));
-if (!rv.ok) fail(`volcano: الشرائط لم تُركَّب خلال ${rv.ms}ms — الشرط الذي انتهت مهلته: ${rv.what}`);
+readyTimes.push(`volcano=${rv.ms}ms`);
+if (!rv.ok) fail(`volcano: الشرائط لم تُركَّب خلال ${rv.ms}ms — الشرط الذي انتهت مهلته: ${rv.what} · WebGL: ${await webglState()} · أخطاء الصفحة: ${errorsText()}`);
 else if (READY_PLANT) fail(`volcano: الإثبات السالب — تأخيرُ تركيب الشرائط لم يُفشل الجهوزية`);
-else pass(`volcano: الشرائط جاهزة بعد ${rv.ms}ms`);
+else pass(`volcano: الشرائط جاهزة بعد ${rv.ms}ms${pageErrors.length ? ` · مع ${pageErrors.length} خطأ في الصفحة: ${errorsText()}` : ""}`);
 let veiRuns = 0;
 for (const silica of [45, 50, 60, 70, 78]) {
   for (const gas of [0, 25, 50, 75, 100]) {
@@ -179,10 +203,12 @@ if (!failures.length) pass(`البركان: ${veiRuns} موضعًا (سيليك�
 // ── 2) الزلزال: PGA مقابل النموذج ─────────────────────────────────────────
 if (ONLY !== "volcano") {
 await send("Page.navigate", { url: BASE + "#/quake" });
+pageErrors.length = 0;
 const rq = await waitFor("شرائط الزلزال: مقياس العزم (Mw) وعمق البؤرة (كم)", slidersReady(["مقياس العزم (Mw)", "عمق البؤرة (كم)"]));
-if (!rq.ok) fail(`quake: الشرائط لم تُركَّب خلال ${rq.ms}ms — الشرط الذي انتهت مهلته: ${rq.what}`);
+readyTimes.push(`quake=${rq.ms}ms`);
+if (!rq.ok) fail(`quake: الشرائط لم تُركَّب خلال ${rq.ms}ms — الشرط الذي انتهت مهلته: ${rq.what} · WebGL: ${await webglState()} · أخطاء الصفحة: ${errorsText()}`);
 else if (READY_PLANT) fail(`quake: الإثبات السالب — تأخيرُ تركيب الشرائط لم يُفشل الجهوزية`);
-else pass(`quake: الشرائط جاهزة بعد ${rq.ms}ms`);
+else pass(`quake: الشرائط جاهزة بعد ${rq.ms}ms${pageErrors.length ? ` · مع ${pageErrors.length} خطأ في الصفحة: ${errorsText()}` : ""}`);
 const depth = 15;
 for (const mw of [5.2, 7.2, 9.5]) {
   const a = await setRange("مقياس العزم (Mw)", mw);
@@ -271,6 +297,10 @@ for (const l of lines) console.log(l);
   process.exit(1);
 });
 
+// سطر واحد لكلّ تشغيل، بصيغة تُقرأ آليًّا عبر التشغيلات: زمن تركيب كلّ محاكٍ،
+// وعدد أخطاء الصفحة، وسياق WebGL. هذا ما يجعل «12 ثانية مرّةً واحدة» اتجاهًا أو
+// حادثةً معزولة، بلا انتظار تكرارها.
+console.log(`SIM-READY ${readyTimes.join(" ")} · WebGL: ${await webglState()} · أخطاء الصفحة: ${pageErrors.length}${pageErrors.length ? " — " + errorsText() : ""}`);
 for (const l of lines) console.log(l);
 if (failures.length) {
   console.error(`\n✗ ${failures.length} إخفاقًا في مخرجات المحاكيات:`);

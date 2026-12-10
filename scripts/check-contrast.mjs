@@ -762,6 +762,19 @@ for (const route of ROUTES) {
   const slug = route.replace("@", "-");
   const png = `/tmp/contrast-${slug}-${VIEW.label}-${process.pid}.png`;
   writeFileSync(png, Buffer.from(shotData, "base64"));
+// تشغيل contrast-ink.py: إن لم تعمل الأداة (لا python3، أو لا Pillow، أو صورة غير
+// مقروءة) فالبوّابة لم تنظر، والرمز 2 يقول ذلك. الرمز 1 يعني «الصفحة عطبة» — وهو
+// اتهام بغير دليل. وحين غاب Pillow في CI سابقًا كان الانفجار يُقرأ إخفاقًا في
+// الصفحة، وهو الشكل نفسه الذي جعل تشغيلًا لم يبدأ يُقرأ شجرة معطوبة.
+const runInk = (argsList) => {
+  try {
+    return execFileSync("python3", [new URL("./contrast-ink.py", import.meta.url).pathname, ...argsList], { encoding: "utf8" });
+  } catch (e) {
+    console.error(`✗ تعذّر القياس، لا حكم على الصفحة: contrast-ink.py لم يعمل (${String(e.message).split("\n")[0]}). يحتاج python3 وPillow.`);
+    process.exit(2);
+  }
+};
+
   const meta = `/tmp/contrast-${slug}-${VIEW.label}-${process.pid}.json`;
   writeFileSync(meta, JSON.stringify(parsed.items));
 
@@ -772,7 +785,7 @@ for (const route of ROUTES) {
   if (sk.coveredBoxes && sk.coveredBoxes.length) {
     const cmeta = `/tmp/covered-${slug}-${VIEW.label}-${process.pid}.json`;
     writeFileSync(cmeta, JSON.stringify(sk.coveredBoxes));
-    const cout = execFileSync("python3", [new URL("./contrast-ink.py", import.meta.url).pathname, png, cmeta, String(DSF), "3.0", "3.0"], { encoding: "utf8" });
+    const cout = runInk([png, cmeta, String(DSF), "3.0", "3.0"]);
     const flat = new Set(JSON.parse(cout).bad.map((b) => b.t));
     const visible = sk.coveredBoxes.filter((b) => !flat.has(b.t));
     if (visible.length) failures.push(`${route}: covered() قال إنّ ${visible.length} نصًّا مغطّى والحبر ظاهر في صورته — النموذج خاطئ: «${visible.map((b) => b.t).slice(0, 4).join("، ")}»`);
@@ -893,7 +906,7 @@ for (const route of ROUTES) {
   mkdirSync(INK_DIR, { recursive: true });
   const ink = `${INK_DIR}/ink-${slug}-${VIEW.label}-${process.pid}.json`;
   const tInk0 = Date.now();
-  const out = execFileSync("python3", [new URL("./contrast-ink.py", import.meta.url).pathname, png, meta, String(DSF), String(FLOOR), String(FLOOR_LARGE), ink], { encoding: "utf8" });
+  const out = runInk([png, meta, String(DSF), String(FLOOR), String(FLOOR_LARGE), ink]);
   const res = JSON.parse(out);
   const inkMs = Date.now() - tInk0;
   if (routeMs + inkMs > slowest.ms) { slowest.ms = routeMs + inkMs; slowest.route = route; }

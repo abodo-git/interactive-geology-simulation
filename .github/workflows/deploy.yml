@@ -127,12 +127,12 @@ jobs:
             echo "- **For print-unmeasured, the expected red is the gate's own exit code 2 with «تعذّر القياس، لا حكم على الورقة», followed by the ledger line naming `check:print` as «تعذّر قياسه».** The ledger step exits 1 because an unmeasured check is not a pass; a plain exit-1 red from `check:print` itself would be the bug, since it would blame the sheet for a browser that never opened it."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # سجلّ البوّابات: يشغّل 47 فحصًا بنفس الترتيب الذي كانت تشغّله الخطوتان
-      # السابقتان، ويسجّل لكلّ فحص واحدة من أربع — نجح، أخفق (1)، تعذّر القياس (2)،
+      # سجلّ البوّابات: يشغّل القائمة المتوقّعة (scripts/gates-expected.txt) بنفس
+      # الترتيب الذي كانت تشغّله الخطوتان السابقتان، ويسجّل لكلّ فحص واحدة من أربع — نجح، أخفق (1)، تعذّر القياس (2)،
       # لم يُشغَّل — ويُفشل المهمّة إن كان فيها إخفاق أو تعذّر قياس أو لم يُشغَّل.
       # السبب: «لم يُشغَّل» كان يُقرأ «نجح» لأنه لا سطر له، و«تعذّر القياس» كان
       # يُقرأ «أخفق» لأنه لا رمز له في السلسلة.
-      - name: Gates (ledger, 47 checks, four states)
+      - name: Gates (ledger: every expected check reports)
         env:
           EXPECTED_CHROME: '158.0.8127.88'
           PRINT_PLANT: ${{ inputs.plant == 'print-hide-stage' && '1' || inputs.plant == 'print-uniform' && 'uniform' || inputs.plant == 'print-frozen' && 'frozen' || '' }}

@@ -1,0 +1,57 @@
+# قائمة البوّابات المتوقّعة: سطر لكل فحص، وبالترتيب الذي تُشغَّل به.
+#
+# لماذا ملفٌّ لا عدد: كان العدد يُشتقّ من package.json، فحذف فحص يُنقص المجموع
+# ولا يسمّي شيئًا — 46 فحصًا كلها خضراء تبدو نجاحًا تامًّا. هنا القائمة مكتوبة،
+# والسجلّ يقارن تشغيله بها: فحصٌ في الملف وليس في package.json يُسمّى مفقودًا،
+# وفحصٌ في package.json وليس في الملف يُسمّى غير مسجَّل. والعدد يُقرأ من الملف،
+# فلا يُكتب 47 في مكان آخر.
+#
+# إضافة فحص: أضفه هنا وفي package.json، وإلا أخفق السجلّ. حذف فحص: احذفه من هنا
+# عمدًا فيظهر الحذف في الفرق، لا في صمت مجموع أصغر.
+typecheck
+check:vocab
+check:data
+check:model
+build
+check:isolation
+check:dist
+check:notes
+check:numerals
+check:claims
+check:mw-wording
+check:inventory
+check:teaching-links
+check:plan-numbers
+check:plan-card
+check:hot-rock
+check:rays
+check:words
+check:overflow
+check:lab
+check:stage
+check:labels
+check:rendered
+check:search
+check:text-layout
+check:text-layout:2
+check:contrast
+check:contrast:wide
+check:contrast:wide:2
+check:sim
+check:sim:2
+check:focus
+check:a11y
+check:present
+check:handout
+check:note-print
+check:mis-print
+check:plan-print
+check:sum-print
+check:ws-print
+check:route
+check:floor:1
+check:floor:2
+check:floor:3
+check:rail
+check:touch
+check:print

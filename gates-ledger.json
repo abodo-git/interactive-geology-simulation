@@ -1,0 +1,61 @@
+{
+ "expected": [
+  "typecheck",
+  "check:vocab",
+  "check:data",
+  "check:model",
+  "build",
+  "check:isolation",
+  "check:dist",
+  "check:notes",
+  "check:numerals",
+  "check:claims",
+  "check:mw-wording",
+  "check:inventory",
+  "check:teaching-links",
+  "check:plan-numbers",
+  "check:plan-card",
+  "check:hot-rock",
+  "check:rays",
+  "check:words",
+  "check:overflow",
+  "check:lab",
+  "check:stage",
+  "check:labels",
+  "check:rendered",
+  "check:search",
+  "check:text-layout",
+  "check:text-layout:2",
+  "check:contrast",
+  "check:contrast:wide",
+  "check:contrast:wide:2",
+  "check:sim",
+  "check:sim:2",
+  "check:focus",
+  "check:a11y",
+  "check:present",
+  "check:handout",
+  "check:note-print",
+  "check:mis-print",
+  "check:plan-print",
+  "check:sum-print",
+  "check:ws-print",
+  "check:route",
+  "check:floor:1",
+  "check:floor:2",
+  "check:floor:3",
+  "check:rail",
+  "check:touch",
+  "check:print"
+ ],
+ "list": [
+  "check:contrast"
+ ],
+ "results": [
+  {
+   "name": "check:contrast",
+   "state": "unmeasured",
+   "code": 2
+  }
+ ]
+}

@@ -662,6 +662,37 @@ const collectFor = (rootSel) => `(() => {
   return JSON.stringify({ items: out, skip });
 })()`;
 
+// تجميد الزمن: يوقف rAF ويجمّد الأنيميشن والانتقالات، فتُقرأ الصفحة واللقطة على
+// إطار واحد. الافتراضيّ مشغّل؛ CONTRAST_FREEZE=0 يوقفه للمقارنة أ/ب.
+// الشرط: لا يُجمَّد شيء قبل أن ترسم الصفحة، ولا يبقى مجمّدًا بعد أي خروج.
+const FREEZE_ENABLED = process.env.CONTRAST_FREEZE !== "0";
+let frozen = false;
+const freezePage = async () => {
+  if (!FREEZE_ENABLED || frozen) return;
+  await evaluate(`(() => {
+    window.__raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = () => 0;
+    const st = document.createElement('style');
+    st.id = 'contrast-freeze';
+    st.textContent = '*,*::before,*::after{animation-play-state:paused !important;transition:none !important}';
+    document.head.append(st);
+    return 1;
+  })()`);
+  frozen = true;
+};
+const unfreezePage = async () => {
+  if (!FREEZE_ENABLED || !frozen) return;
+  frozen = false;
+  try {
+    await evaluate(`(() => {
+      if (window.__raf) { window.requestAnimationFrame = window.__raf; delete window.__raf; }
+      const st = document.getElementById('contrast-freeze');
+      if (st) st.remove();
+      return 1;
+    })()`);
+  } catch { /* الصفحة قد تكون انتقلت؛ لا شيء يُفكّ */ }
+};
+
 const failures = [];
 const lines = [];
 const slowest = { route: "—", ms: 0 };
@@ -689,6 +720,9 @@ for (const route of ROUTES) {
   }
   const collect = collectFor(STATE_ROOT[stateName]);
   let rects = null, shotData = null, stable = false, attempts = 0;
+  // التجميد بعد أن رسمت الصفحة وبعد فتح الحالة: قرار الجهوزية لا يمسّه.
+  await freezePage();
+  try {
   for (let attempt = 0; attempt < 3 && !stable; attempt++) {
     attempts = attempt + 1;
     const a = await evaluate(collect);
@@ -696,6 +730,9 @@ for (const route of ROUTES) {
     const b = await evaluate(collect);
     if (a === b && shot.result?.data) { rects = a; shotData = shot.result.data; stable = true; }
     else await sleep(700);
+  }
+  } finally {
+    await unfreezePage();
   }
   if (!stable) { failures.push(`${route}: تغيّر التخطيط بين قراءة الصناديق واللقطة — لم يُقس`); continue; }
   const parsed = JSON.parse(rects);
@@ -860,7 +897,7 @@ for (const route of ROUTES) {
   const res = JSON.parse(out);
   const inkMs = Date.now() - tInk0;
   if (routeMs + inkMs > slowest.ms) { slowest.ms = routeMs + inkMs; slowest.route = route; }
-  lines.push(`⏱ ${route}: ${routeMs + inkMs}ms · انتظار ${tSettle} · قياس ${tMeasure - tSettle} · حبر ${inkMs} · محاولات ${attempts}/3 — إن انقضى سقفُ التشغيل على مسار، فالسطر يقول أوّلًا كم أخذ وأين ذهب، ولا يُقرأ الانقضاء عيبًا في الصفحة`);
+  lines.push(`⏱ ${route}: ${routeMs + inkMs}ms · انتظار ${tSettle} · قياس ${tMeasure - tSettle} · حبر ${inkMs} · محاولات ${attempts}/3 · ${FREEZE_ENABLED ? "الصفحة مجمّدة أثناء اللقطة" : "الصفحة حيّة أثناء اللقطة"} — إن انقضى سقفُ التشغيل على مسار، فالسطر يقول أوّلًا كم أخذ وأين ذهب، ولا يُقرأ الانقضاء عيبًا في الصفحة`);
   if (res.runs < MIN_RUNS) { failures.push(`${route}: ${res.runs} نصًّا مقيسًا فقط (الحدّ ${MIN_RUNS}) — مسار لم يُقس فعليًا لا يُعدّ ناجحًا`); continue; }
   if (res.bad.length) {
     for (const b of res.bad) failures.push(`${route}: «${b.t}» ${b.px}px تباينه ${b.ratio} (الحدّ ${b.floor}) — ${b.color}`);

@@ -362,12 +362,20 @@ const CLIP_UNMEASURED = new Set([]);
 // بدل أن يُعاد القياس بصمت.
 const CLIP_SEED = "20261206";
 const CLIP_BASELINE = {
+  // 2026-12-10: كل الأعداد هنا صارت صفرًا لأن القصّ صار يعني ما يعنيه اسمه:
+  // ما يقطعه حدّ لا مقبض له. وكانت الأعداد السابقة (waves 12، time 18، quiz@review 6،
+  // home 4، layers 4، quake 4، safety 3...) تعدّ نصًّا داخل حاوية تمرير الصفحة،
+  // أي محتوى تحت الطيّة يُمرَّر إليه ويُقرأ — وهو صنف آخر، صار له عدّاده
+  // الخاص («داخل حاوية تمرير يُمرَّر إليها»). الأعداد لم تُنزل بحدّ، بل صار
+  // العدّاد يقيس شيئًا آخر بعد أن صُحّح تعريفه: قِيست المسارات الثمانية عشر
+  // بعده فلم يبق نصّ واحد مقصوص بحدّ لا مقبض له. أيّ عدد غير صفر هنا مستقبلًا
+  // عيب حقيقي، ولا يُسجَّل بلا سبب مكتوب.
   __seed: "20261206",
-  "home@360x780": 4, "home@search@360x780": 3,
+  "home@360x780": 0, "home@search@360x780": 0,
   "home@tour@360x780": 0,
   "home@advisor@360x780": 0,
-  "layers@360x780": 4, "volcano@360x780": 3, "quake@360x780": 5, "plates@360x780": 0, "plates@error@360x780": 0,
-  "waves@360x780": 12, "rock@360x780": 3, "time@360x780": 18,
+  "layers@360x780": 0, "volcano@360x780": 0, "quake@360x780": 0, "plates@360x780": 0, "plates@error@360x780": 0,
+  "waves@360x780": 0, "rock@360x780": 0, "time@360x780": 0,
   // 2026-12-10: quake من 4 إلى 5 وsafety من 3 إلى 4 — بالسبب نفسه في الاثنين:
   // رُفع سقف الطول فدخلت فقرة طويلة (كانت تُتخطّى لطولها قبل عدّ القصّ) فصار
   // يُعدّها الفحص مقصوصة، وهي داخل حاوية تمرير الصفحة مثل بقية أعداد هذا الخطّ:
@@ -377,8 +385,8 @@ const CLIP_BASELINE = {
   // (صفّ أزرار ثالث)، فارتفع صفّها 40 بكسل عند 360 ونزل سطر مراجعة واحد تحت
   // الطيّة. المقيس: ما تحت الطيّة داخل حاوية تمرير الصفحة، يُمرَّر إليه ويُقرأ؛
   // والتباين أعلاه نظيف، ولا فيض عرضي. هذا قياس أُعيد لا حدّ أُنزل.
-  "quiz@360x780": 2, "quiz@answered@360x780": 3, "quiz@review@360x780": 6, "glossary@360x780": 3,
-  "history@360x780": 1, "safety@360x780": 4,
+  "quiz@360x780": 0, "quiz@answered@360x780": 0, "quiz@review@360x780": 0, "glossary@360x780": 0,
+  "history@360x780": 0, "safety@360x780": 0,
   // 2026-12-07 (ب): history@360x780 من 4 إلى 1 — أُعيد القياس على الطبعة baeda7ce71eb2d21
   // بعد تصحيح جملة فيزوف، فقيس سطر واحد مقصوص لا أربعة. سُجّل المقيس لا القديم:
   // خطّ أعلى من المقيس يسمح بثلاثة أسطر تُقصّ بصمت.
@@ -393,11 +401,11 @@ const CLIP_BASELINE = {
   // من أعلى main، فنزل سطران من نصّ الطبقات تحت الطيّة داخل حاوية تمرير الصفحة
   // (يُمرَّر إليهما ويُقرآن). هذا أثر مقيس لشريط مقصود، لا حدّ أُنزل: الطيّة لم تتحرّك
   // في أي مسار آخر عند العرضين، وصفر نصّ مغطّى في كلّها.
-  "layers@1440x900": 3, "volcano@1440x900": 0, "quake@1440x900": 3,
-  "plates@1440x900": 0, "plates@error@1440x900": 0, "waves@1440x900": 1,
+  "layers@1440x900": 0, "volcano@1440x900": 0, "quake@1440x900": 0,
+  "plates@1440x900": 0, "plates@error@1440x900": 0, "waves@1440x900": 0,
   // 2026-12-08 (ج): rock من 1 إلى 2 بالسبب نفسه: شريط المستشار العلوي يحجز 44 بكسل،
   // فنزل «دورة الصخور، مهمة أخرى» تحت الطيّة. مقيس لا مقدَّر.
-  "rock@1440x900": 2,
+  "rock@1440x900": 0,
   // 2026-12-08 (ب): بطاقة الجولة تُقاس عند العرضين أيضاً (الحالات تُوسَّع للمسار
   // الأساس على 1440 كما على 360). المقيس عند 1440×900: صفر مقصوص.
   "home@tour@1440x900": 0,
@@ -496,7 +504,7 @@ if (process.env.CONTRAST_NEGATIVE === "1") {
 const STATE_ROOT = { search: '[role="dialog"]', tour: '[role="dialog"]', advisor: '[data-panel="advisor"]' };
 const collectFor = (rootSel) => `(() => {
   const ROOT = ${rootSel ? `document.querySelector(${JSON.stringify(rootSel)})` : "document.body"};
-  if (!ROOT) return JSON.stringify({ items: [], skip: { clipped: 0, railClipped: 0, railTexts: [], covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [], noRect: 0, offscreen: 0, longHidden: 0, longHiddenTexts: [], longVisible: 0, longVisibleTexts: [] }, rootMissing: true });
+  if (!ROOT) return JSON.stringify({ items: [], skip: { clipped: 0, railClipped: 0, railTexts: [], covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [], noRect: 0, offscreen: 0, scrolled: 0, longHidden: 0, longHiddenTexts: [], longVisible: 0, longVisibleTexts: [] }, rootMissing: true });
   // يُعاد السلف القاصّ نفسه لا true: القصّ سببان مختلفان تحتهما، والحكم عليهما
   // واحد فقط. القصّ بحاوية تمرير الصفحة هو التمرير يعمل (نصّ تحت الطيّة يُمرَّر
   // إليه ويُقرأ، ولا يُقاس تباينه لأنه لا يُرسم عند اللقطة). والقصّ داخل شريط
@@ -510,7 +518,11 @@ const collectFor = (rootSel) => `(() => {
       const ov = cs.overflowY;
       if ((ov === 'auto' || ov === 'scroll' || ov === 'hidden') && e.scrollHeight > e.clientHeight + 1) {
         const b = e.getBoundingClientRect();
-        if (r.top < b.top - 1 || r.bottom > b.bottom + 1) return e;
+        // يُعاد الحدّ ونوعه: حدّ يمكن التمرير إليه (auto/scroll) ليس قصًّا،
+        // فالنصّ يُمرَّر إليه ويُقرأ؛ والقصّ هو ما يقطعه حدّ لا مقبض له
+        // (overflow:hidden بلا تمرير). خلط الاثنين جعل الخطّ يعلو بالتصنيف
+        // لا بالعيب: quake 4←5 وsafety 3←4 في 2026-12-10 بلا نصّ جديد يُقصّ.
+        if (r.top < b.top - 1 || r.bottom > b.bottom + 1) return { e, scrollable: ov === 'auto' || ov === 'scroll' };
       }
       e = e.parentElement;
     }
@@ -543,7 +555,7 @@ const collectFor = (rootSel) => `(() => {
     });
   };
   const out = [];
-  const skip = { clipped: 0, railClipped: 0, railTexts: [], covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [], noRect: 0, offscreen: 0, longHidden: 0, longHiddenTexts: [], longVisible: 0, longVisibleTexts: [] };
+  const skip = { clipped: 0, railClipped: 0, railTexts: [], covered: 0, clippedTexts: [], coveredTexts: [], coveredBoxes: [], noRect: 0, offscreen: 0, scrolled: 0, longHidden: 0, longHiddenTexts: [], longVisible: 0, longVisibleTexts: [] };
   const w = document.createTreeWalker(ROOT, NodeFilter.SHOW_TEXT);
   let n;
   while ((n = w.nextNode())) {
@@ -589,7 +601,12 @@ const collectFor = (rootSel) => `(() => {
     if (r.top < 2 || r.left < 2 || r.bottom > innerHeight - 2 || r.right > innerWidth - 2) { skip.offscreen++; continue; }
     // الطويل المرئيّ على الشاشة: هذا هو الثقب الحقيقي حين يكون السقف مضبوطًا.
     if (t.length > ${LONG_CAP}) { skip.longVisible++; if (skip.longVisibleTexts.length < 4) skip.longVisibleTexts.push(t.slice(0, 22)); continue; }
-    const anc = clippedBy(el, r);
+    const cut = clippedBy(el, r);
+    // شريط الأقسام يبقى قصًّا مهما كان نوع حدّه: عمود بلا مقبض تمرير، وما يخرج
+    // منه لا يصل إليه أحد. فحصُ الشريط قبل قاعدة التمرير، وإلا صار الشريط
+    // «تحت الطيّة» وضاع نباته (اختُبر: نبات الشريط لم يُسقط البوّابة قبل هذا السطر).
+    if (cut && cut.scrollable && !inRail(cut.e)) { skip.scrolled++; continue; }
+    const anc = cut ? cut.e : null;
     if (anc) { skip.clipped++; if (inRail(anc)) { skip.railClipped++; if (skip.railTexts.length < 6) skip.railTexts.push(t.slice(0, 22)); } if (skip.clippedTexts.length < 6) skip.clippedTexts.push(t.slice(0, 22)); continue; }
     if (covered(el, r)) { skip.covered++; if (skip.coveredTexts.length < 6) skip.coveredTexts.push(t.slice(0, 22)); if (skip.coveredBoxes.length < 24) { const c2 = getComputedStyle(el); skip.coveredBoxes.push({ t: t.slice(0, 26), x: Math.round(r.x), y: Math.round(r.y), w: Math.ceil(r.width), h: Math.ceil(r.height), color: c2.color, fs: parseFloat(c2.fontSize) || 0, fw: parseInt(c2.fontWeight, 10) || 400 }); } continue; }
     const cs = getComputedStyle(el);
@@ -650,7 +667,7 @@ for (const route of ROUTES) {
   lines.push(`⤬ ${route}: تخطّى ${sk.covered} مغطّى (الخطّ ${base ?? "—"}) و${sk.clipped} مقصوص (منها ${sk.railClipped} في الشريط، والخطّ ${CLIP_UNMEASURED.has(route) ? "غير مقيس: ترتيب عشوائي" : `${CLIP_BASELINE[key] ?? "—"}`})${sk.coveredTexts.length ? ` — مغطّى: «${sk.coveredTexts.slice(0, 3).join("، ")}»` : ""}`);
   // ما لم يُقس لطوله يُطبع ولا يُبوَّب: رقمه في السطر أعلاه كان صفرًا دائمًا،
   // فيقرأ السطر كأنه قاس كلّ نصّ في الصفحة.
-  lines.push(`   خارج الحساب: ${sk.offscreen} نصًّا تحت الطيّة، ${sk.noRect} بلا صندوق · لم يُقس لطوله: مخفيّ عمدًا ${sk.longHidden} · مرئيّ على الشاشة ${sk.longVisible}${sk.longVisible > 0 ? ` ← ثقب: فقرات يراها الطالب ولا تُقاس («${sk.longVisibleTexts.join("، ")}»)` : ""}`);
+  lines.push(`   خارج الحساب: ${sk.offscreen} تحت الطيّة، ${sk.scrolled} داخل حاوية تمرير يُمرَّر إليها، ${sk.noRect} بلا صندوق · لم يُقس لطوله: مخفيّ عمدًا ${sk.longHidden} · مرئيّ على الشاشة ${sk.longVisible}${sk.longVisible > 0 ? ` ← ثقب: فقرات يراها الطالب ولا تُقاس («${sk.longVisibleTexts.join("، ")}»)` : ""}`);
   const slug = route.replace("@", "-");
   const png = `/tmp/contrast-${slug}-${VIEW.label}-${process.pid}.png`;
   writeFileSync(png, Buffer.from(shotData, "base64"));

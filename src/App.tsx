@@ -304,7 +304,12 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen w-full overflow-hidden bg-abyss">
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-abyss">
+      {/* الشريط السفلي كان ثابتًا (fixed) فوق المحتوى، وmain يحجز له حشوة 116
+          بكسل — حشوةٌ لا تراها اللوحات الموضوعة position:absolute، فتمرّ تحته.
+          وُجد ذلك بقياس النقرة لا الصندوق (check:tap): 12 عنصرًا على 360
+          يأخذ الشريطُ النقرةَ منها. فصار الشريط في التدفّق: يحتلّ ارتفاعه
+          فعليًّا، ولا يحتاج أحد أن يعرف كم هو، ولا حشوة تُنسى ولا تُحدَّث. */}
       <a href="#main-content" className="skip-link">تخطَّ إلى المحتوى</a>
 
       {/* شريط علوي — سطح المكتب. مدخل المستشار: زرّه الوحيد كان في الشريط
@@ -377,7 +382,7 @@ export default function App() {
       </nav>
 
       {/* شريط سفلي — الجوال: صفّان بلا تمرير أفقي. الصف الأول مختبرات، والثاني مرجع وأدوات. */}
-      <nav aria-label="أقسام جيولاب" className={`fixed bottom-0 left-0 right-0 z-50 border-t border-white/[0.08] bg-[#0a0c11]/95 backdrop-blur-xl md:hidden ${focus ? "hidden" : "block"}`}>
+      <nav aria-label="أقسام جيولاب" className={`z-50 shrink-0 border-t border-white/[0.08] bg-[#0a0c11]/95 backdrop-blur-xl md:hidden ${focus ? "hidden" : "block"}`}>
         <div className="grid grid-cols-7 gap-0 px-0.5 pt-1.5">
           {NAV.filter((n) => LAB_IDS.includes(n.id)).map((n) => {
             const on = page === n.id;
@@ -421,7 +426,7 @@ export default function App() {
       </nav>
 
       {/* المحتوى */}
-      <main data-page={page} id="main-content" className={`h-full ${focus ? "" : "pb-[116px] md:pb-0 md:pr-[76px] md:pt-[44px]"}`}>
+      <main data-page={page} id="main-content" className={`min-h-0 flex-1 ${focus ? "" : "md:pr-[76px] md:pt-[44px]"}`}>
         <div className="page-frame h-full p-3 md:p-5" key={page}>
           <ErrorBoundary key={page}>
           <Suspense fallback={<PageFallback />}>

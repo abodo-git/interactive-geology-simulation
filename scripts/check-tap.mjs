@@ -70,7 +70,7 @@ const PROBE = `(() => {
   const SEM = "a[href],button,select,input,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=switch],[role=radio],[role=menuitem]";
   const SVG = new Set(["svg","path","g","circle","rect","line","polyline","polygon","use","text","tspan","defs","clippath","lineargradient","radialgradient","ellipse","marker"]);
   const pop = [], seen = new Set();
-  const excl = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0, offViewport: 0 };
+  const excl = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0, offViewport: 0, partiallyVisible: 0 };
   const add = (el, why) => { if (seen.has(el)) return; seen.add(el); pop.push({ el, why }); };
   for (const el of document.querySelectorAll(SEM)) add(el, "semantic");
   const interactiveAncestor = (el) => { let p = el.parentElement; while (p) { if (seen.has(p)) return true; p = p.parentElement; } return false; };
@@ -99,8 +99,26 @@ const PROBE = `(() => {
   let testedRest = 0, testedCentred = 0;
   const describe = (el) => el.tagName.toLowerCase() + "«" + (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 18) + "»";
   const label = (el) => (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 24) || el.tagName.toLowerCase();
-  const points = (el) => {
+  // ما يراه الإصبع: صندوق العنصر مقصوصًا بما يقصّه عليه كلّ سلف يفيض.
+  // عنصر نصفه خارج حاوية تمرير ليس صندوقه كلّه هدفًا، والنقاط التي تسقط على
+  // الحاوية ليست عيبًا في العنصر بل في موضعه. تُقاس النقرة على المرئيّ.
+  const visibleRect = (el) => {
     const r = el.getBoundingClientRect();
+    let top = r.top, bottom = r.bottom, left = r.left, right = r.right;
+    let p = el.parentElement;
+    while (p && p !== document.documentElement) {
+      const st = getComputedStyle(p);
+      if (st.overflow !== "visible" || st.overflowX !== "visible" || st.overflowY !== "visible") {
+        const pr = p.getBoundingClientRect();
+        top = Math.max(top, pr.top); bottom = Math.min(bottom, pr.bottom);
+        left = Math.max(left, pr.left); right = Math.min(right, pr.right);
+      }
+      p = p.parentElement;
+    }
+    return { top, bottom, left, right, width: right - left, height: bottom - top };
+  };
+  const points = (el) => {
+    const r = visibleRect(el);
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const hx = Math.min(21, r.width / 2 - 1), hy = Math.min(21, r.height / 2 - 1);
     const pts = [["المركز", cx, cy], ["يسارًا", cx - hx, cy], ["يمينًا", cx + hx, cy], ["أعلى", cx, cy - hy], ["أسفل", cx, cy + hy]];
@@ -138,7 +156,16 @@ const PROBE = `(() => {
     }
   }
   // تمريرة ١ — في موضعه: هل يصل الإصبع إليه حيث يراه المستخدم؟
+  // ومن لم يظهر منه هدفٌ كامل (دون 44 مرئيًّا) لا يُسأل هذا السؤال: المستخدم
+  // لا يرى هدفًا فيُلمسه. يُعدّ باسمه، ويُسأل عنه في التمريرة الثانية حيث
+  // يُدحرج إلى الوسط فيظهر كاملًا. الأرضية 44 على الصندوق لم تُمَسّ.
+  const restTargets = [];
   for (const el of measured) {
+    const vr = visibleRect(el);
+    if (vr.height < ${FLOOR} - ${TOL} || vr.width < ${FLOOR} - ${TOL}) { excl.partiallyVisible++; continue; }
+    restTargets.push(el);
+  }
+  for (const el of restTargets) {
     const p1 = points(el);
     testedRest += p1.tested;
     if (p1.misses.length) hitFails.push({ phase: "rest", el: label(el), tag: el.tagName.toLowerCase(), tested: p1.tested, misses: p1.misses });
@@ -160,7 +187,7 @@ const failures = [];
 let violationsTotal = 0;
 const unmeasured = [];
 let measured = 0;
-const exclTotal = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0, offViewport: 0 };
+const exclTotal = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0, offViewport: 0, partiallyVisible: 0 };
 let testedRestTotal = 0, testedCentredTotal = 0;
 const hitFailsAll = [];
 const closeCallsAll = [];
@@ -169,9 +196,22 @@ for (const route of ROUTES) {
   await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
   await send("Page.navigate", { url: `${BASE}#/${route}` });
   await sleep(1500);
+  // نبات "nav" يعيد الهيكل الذي كان قبل الإصلاح، لا شيئًا آخر: الشريط مثبّتًا
+  // خارج التدفّق، والجذر ليس عمودًا مرنًا، والمحتوى بطول الشاشة تحته. إن لم
+  // يُقرأ أحمر فالنبات لا يحرس الإصلاح القائم (عمود مرن والشريط في التدفّق)
+  // بل يحرس إصلاحًا سابقًا، ولا شيء يُثبت أن البوّابة ترى العيب.
   if (PLANT === "nav" && route === "home") {
-    await ev(`(() => { const m = document.getElementById('main-content'); if (!m) return 0; m.style.paddingBottom = '0px'; return 1; })()`);
-    await sleep(200);
+    const r = await ev(`(() => {
+      const nav = document.querySelector('nav'); const m = document.getElementById('main-content');
+      const root = document.querySelector('#root > div') || document.querySelector('div');
+      if (!nav || !m || !root) return 0;
+      root.style.display = 'block'; root.style.height = 'auto'; root.style.overflow = 'visible';
+      nav.style.position = 'fixed'; nav.style.bottom = '0'; nav.style.left = '0'; nav.style.right = '0';
+      m.style.flex = 'none'; m.style.height = '100vh'; m.style.minHeight = '0';
+      return 1;
+    })()`);
+    if (r !== 1) { console.error("✗ نبات nav لم يجد العُقد — لا قياس"); done(2); }
+    await sleep(250);
   }
   if (PLANT && route === "home") {
     await ev(`(() => { const b = document.querySelector('button'); if (!b) return 0; b.style.minHeight='30px'; b.style.height='30px'; b.style.minWidth='30px'; b.style.width='30px'; return 1; })()`);
@@ -205,7 +245,7 @@ for (const route of ROUTES) {
 ws.close();
 
 console.log(`\nالجمهور: ${measured} عنصرًا مقيسًا (دلالي ${byWhyTotal.semantic} · مؤشر ${byWhyTotal.cursor} · تبويب ${byWhyTotal.tabindex}) في ${ROUTES.length} مسارًا`);
-console.log(`المستثنى بأسبابه: مخفي ${exclTotal.hidden} · معطّل ${exclTotal.disabled} · sr-only ${exclTotal.sr} · داخل أيقونة ${exclTotal.inIcon} · داخل عنصر تفاعلي ${exclTotal.inInteractive} · خارج الشاشة ${exclTotal.offViewport}`);
+console.log(`المستثنى بأسبابه: مخفي ${exclTotal.hidden} · معطّل ${exclTotal.disabled} · sr-only ${exclTotal.sr} · داخل أيقونة ${exclTotal.inIcon} · داخل عنصر تفاعلي ${exclTotal.inInteractive} · خارج الشاشة ${exclTotal.offViewport} · ظاهر منه أقلّ من هدف كامل ${exclTotal.partiallyVisible}`);
 const restFails = hitFailsAll.filter((f) => f.phase === "rest");
 const centredFails = hitFailsAll.filter((f) => f.phase === "centred");
 console.log(`النقرة: ${testedRestTotal} نقطة في الموضع · ${testedCentredTotal} نقطة بعد التوسيط — المركز وأربعة أطراف لكل عنصر مقيس داخل الشاشة، بـelementFromPoint`);

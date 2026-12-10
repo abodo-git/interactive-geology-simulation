@@ -138,6 +138,18 @@ const nums = (s) => (String(s || "").replace(/\u066B/g, ".").replace(/[\u066C,]/
 // وتُقاس NaN، فيُفشل التشغيلَ تأخّرُ تحميل لا عيبٌ في البناء. الشرط الآن صريح
 // ومسمّى: يُنتظر حتى توجد الشرائط التي سيُقاس بها، ويُفشل الغيابُ برسالته هو.
 const READY_PLANT = process.env.SIM_READY_PLANT === "1";
+// حدّ التوقّف: زمن تركيب يتجاوزه ليس ارتجافًا بل ظاهرة أخرى تستحقّ تحقيقًا باسمه.
+// من أين الرقم: التشغيلات الخضراء تتجمّع بين 745ms و1530ms (CI 907 و745، وهذا
+// الصندوق 1530)، والمهلة 12 ث. فـ5000ms أكثر من ثلاثة أضعاف أعلى قيمة خضراء
+// وبعيدة عن المهلة: ما يتجاوزها توقّفٌ حقيقي لا تذبذب. ومعه نباتٌ يخفضه إلى 1ms
+// فيُشغّل السطر ويُقرأ نصّه — الحدّ الذي لا يُرى يعمل ليس حدًّا.
+const READY_STALL_MS = process.env.SIM_STALL_PLANT === "1" ? 1 : 5000;
+const stallLine = (name, ms) => {
+  if (ms <= READY_STALL_MS) return;
+  const msg = `⚠ SIM-STALL ${name}=${ms}ms يتجاوز حدّ التوقّف ${READY_STALL_MS}ms — المجموعة الخضراء 745–1530ms، فليست هذه ارتجافة: تحقيقٌ باسم مالكه، والمهلة ${12000}ms لم تبلغ بعد`;
+  console.log(msg);
+  if (process.env.GITHUB_ACTIONS === "true") console.log(`::warning title=SIM-STALL ${name}::${msg}`);
+};
 if (READY_PLANT) {
   // الإثبات السالب: تأخير تركيب الشرائط عشر ثوانٍ — يجب أن تفشل الجهوزية باسمها
   // الإخفاء بقاعدة !important: ستايل السطر الذي تضعه React يُستبدل مع كل رسم، فإخفاء
@@ -170,6 +182,7 @@ pageErrors.length = 0;
 await send("Page.navigate", { url: BASE + "#/volcano" });
 const rv = await waitFor("شرائط البركان: نسبة السيليكا SiO₂ وضغط الغازات المحتبسة", slidersReady(["نسبة السيليكا SiO₂", "ضغط الغازات المحتبسة"]));
 readyTimes.push(`volcano=${rv.ms}ms`);
+stallLine("volcano", rv.ms);
 if (!rv.ok) fail(`volcano: الشرائط لم تُركَّب خلال ${rv.ms}ms — الشرط الذي انتهت مهلته: ${rv.what} · WebGL: ${await webglState()} · أخطاء الصفحة: ${errorsText()}`);
 else if (READY_PLANT) fail(`volcano: الإثبات السالب — تأخيرُ تركيب الشرائط لم يُفشل الجهوزية`);
 else pass(`volcano: الشرائط جاهزة بعد ${rv.ms}ms${pageErrors.length ? ` · مع ${pageErrors.length} خطأ في الصفحة: ${errorsText()}` : ""}`);
@@ -206,6 +219,7 @@ await send("Page.navigate", { url: BASE + "#/quake" });
 pageErrors.length = 0;
 const rq = await waitFor("شرائط الزلزال: مقياس العزم (Mw) وعمق البؤرة (كم)", slidersReady(["مقياس العزم (Mw)", "عمق البؤرة (كم)"]));
 readyTimes.push(`quake=${rq.ms}ms`);
+stallLine("quake", rq.ms);
 if (!rq.ok) fail(`quake: الشرائط لم تُركَّب خلال ${rq.ms}ms — الشرط الذي انتهت مهلته: ${rq.what} · WebGL: ${await webglState()} · أخطاء الصفحة: ${errorsText()}`);
 else if (READY_PLANT) fail(`quake: الإثبات السالب — تأخيرُ تركيب الشرائط لم يُفشل الجهوزية`);
 else pass(`quake: الشرائط جاهزة بعد ${rq.ms}ms${pageErrors.length ? ` · مع ${pageErrors.length} خطأ في الصفحة: ${errorsText()}` : ""}`);

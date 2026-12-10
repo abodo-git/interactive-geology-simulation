@@ -16,6 +16,34 @@ takes which code.
 This is rule 0 because every other rule below assumes it: a floor, a distribution, a control - all of them are
 claims about a measurement, and this rule says when a measurement happened at all.
 
+## Plants: one per rule
+Read by `check:plants`, not remembered. A rule with no plant is exactly what went silently dead for a round: the 8px
+clearance rule printed `0` while its lookup found no nav, and nothing could move the number. Every row names the plant
+that moves its number; every plant in `check-tap.mjs` must be claimed by one row, and a plant claimed twice or not at
+all fails the check.
+
+| rule | plant | what it moves |
+| tap.floor | 1 | under-floor count 0 -> 22 on home, buttons forced to 30x30 by a stylesheet (inline styles lost the race with React's re-render and the plant had quietly stopped moving anything) |
+| tap.covered-rest | bar | covered at rest 0 -> 180 named, from a fixed overlay that touches no layout |
+| tap.covered-centred | nav | covered when centred 0 -> 4 named, from the pre-fix shell |
+| tap.clearance | clearance | controls within 8px of the nav edge 0 -> 2 named (one at 7.01px) |
+| tap.precondition-exists | nonav | the bottom nav exists and is visible: exit 2, no count printed |
+| tap.precondition-edge | float | the bottom nav touches the screen edge: exit 2, no count printed |
+
+Known gap, named rather than implied: `tap.never-at-size` (visible under 44x44 even when centred) has no plant of its
+own since the nav moved into the flow - the `nav` plant now moves the covered counts instead. The number is printed and
+guarded by nothing that can move it.
+
+Two plants have already rotted silently and been rebuilt, which is why the ledger below exists: `bar` and `nav` were
+measured against a shell whose bar sat at the top of the column, and `1` stopped moving anything when React began
+re-rendering the button it styled. A plant that cannot move its number is a name, not a guard.
+
+## Plant ledger
+`docs/plant-ledger.json` records, per plant, the source fingerprint (`src` + `public` + build configs) it last ran to
+its verdict on. Every normal `check:tap` run prints how many plants are proven on the current tree and names the rest
+as unproven. Printed, never blocking: a plant nobody has run since the code moved is exactly the state that let the
+8px rule print `0` for a round.
+
 ## 1. The instrument's reference must be what the measurement assumes
 Before a number is trusted, verify its reference: the frame is static, the box equals what is drawn,
 the file went through the same normalisation. Stale ref, a label box 15% smaller than the drawn sprite,

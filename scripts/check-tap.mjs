@@ -18,6 +18,8 @@
 //
 // النبات: TAP_PLANT=1 يصغّر أوّل زرّ إلى 30×30 فيجب أن تُقرأ حمراء وتسمّيه.
 import { spawn, execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { treeKey } from "./lib/tree-key.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -40,12 +42,32 @@ const TOL = 0.05;
 // كسري مرصود (0.3) وأصغر من أن يزحزح تصميمًا سليمًا، فما دونه يُسمّى بمسافته.
 const CLEARANCE = 8;
 const PLANT = process.env.TAP_PLANT || "";
+// سجلّ النباتات: كل نبات يسجّل بصمة الشجرة التي أثبت نفسه عليها آخر مرّة.
+// والتشغيل العادي يطبع كل نبات آخر إثبات له على شجرة أخرى — يُطبع ولا يمنع،
+// لسبب أسطر NOT RUN نفسها: نبات لم يُشغَّل منذ تحرّك الكود سكربت باسم جميل،
+// ويجب أن يُسمّى لا أن يُوثق به.
+const PLANTS = ["1", "bar", "nav", "clearance", "nonav", "float"];
+const LEDGER = new URL("../docs/plant-ledger.json", import.meta.url);
+const TREE = treeKey(new URL("../", import.meta.url).pathname);
+const readLedger = () => { try { return JSON.parse(readFileSync(LEDGER, "utf8")); } catch { return {}; } };
+const recordPlant = (p) => {
+  const l = readLedger();
+  l[p] = { tree: TREE, at: new Date().toISOString() };
+  try { writeFileSync(LEDGER, JSON.stringify(l, null, 2) + "\n"); } catch { /* لا سجلّ، ولا يمنع القياس */ }
+};
+let plantBroken = false;
 
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 if (!chrome) { console.error("✗ لا كروم — لا قياس، وهذا ليس نجاحًا"); try { closeTree(server); } catch { /* */ } process.exit(2); }
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-tap-${process.pid}`, "about:blank"], { stdio: "ignore" });
-const done = (c) => { try { closeTree(server); closeTree(proc); } catch { /* انتهى */ } process.exit(c); };
+const done = (c) => {
+  // النبات الذي بلغ حكمه يسجّل شجرته: الأحمر المتوقّع إثبات كالأخضر.
+  if (PLANT && !plantBroken && c !== 2) recordPlant(PLANT);
+  else if (PLANT && !plantBroken && c === 2 && (PLANT === "nonav" || PLANT === "float")) recordPlant(PLANT);
+  try { closeTree(server); closeTree(proc); } catch { /* انتهى */ }
+  process.exit(c);
+};
 
 let page = null;
 for (let i = 0; i < 240 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === "page"); } catch { /* يبدأ */ } if (!page) await sleep(250); }
@@ -247,7 +269,7 @@ for (const route of ROUTES) {
       m.style.flex = 'none'; m.style.height = '100vh'; m.style.minHeight = '0';
       return 1;
     })()`);
-    if (r !== 1) { console.error("✗ نبات nav لم يجد العُقد — لا قياس"); done(2); }
+    if (r !== 1) { console.error("✗ نبات nav لم يجد العُقد — لا قياس"); plantBroken = true; done(2); }
     await sleep(250);
   }
   // نبات "bar" يحرس سؤال الموضع وحده: عنصر مثبّت فوق أسفل الشاشة، بلا مسّ
@@ -280,7 +302,7 @@ for (const route of ROUTES) {
       b.style.zIndex = '9998';
       return 1;
     })()`);
-    if (r !== 1) { console.error("✗ نبات clearance لم يجد زرًّا أو شريطًا — لا قياس"); done(2); }
+    if (r !== 1) { console.error("✗ نبات clearance لم يجد زرًّا أو شريطًا — لا قياس"); plantBroken = true; done(2); }
     console.log("PLANT clearance: زرّ على 6 بكسل من حدّ الشريط — يجب أن يُسمّى ويُعدّ 1");
     await sleep(200);
   }
@@ -305,12 +327,22 @@ for (const route of ROUTES) {
       document.body.appendChild(d);
       return 1;
     })()`);
-    if (r !== 1) { console.error("✗ نبات bar لم يُركَّب — لا قياس"); done(2); }
+    if (r !== 1) { console.error("✗ نبات bar لم يُركَّب — لا قياس"); plantBroken = true; done(2); }
     console.log("PLANT bar: شريط مثبّت 120px فوق أسفل الشاشة، بلا مسّ التخطيط");
     await sleep(200);
   }
   if (PLANT === "1" && route === "home") {
-    await ev(`(() => { const b = document.querySelector('button'); if (!b) return 0; b.style.minHeight='30px'; b.style.height='30px'; b.style.minWidth='30px'; b.style.width='30px'; return 1; })()`);
+    // ورقة أنماط لا أنماط سطرية: React يعيد رسم الزرّ فيعيد كتابة style،
+    // فكان النبات يزول قبل القياس ويبقى اسمه (قِيس: «تحت 44: 0» في تشغيل
+    // النبات نفسه). الورقة تعيش بعد إعادة الرسم، و!important تغلب.
+    const r = await ev(`(() => {
+      const st = document.createElement('style');
+      st.textContent = '#main-content button { min-width:30px !important; width:30px !important; min-height:30px !important; height:30px !important; }';
+      document.head.appendChild(st);
+      return document.querySelector('#main-content button') ? 1 : 0;
+    })()`);
+    if (r !== 1) { console.error("✗ نبات 1 لم يجد زرًّا في المحتوى — لا قياس"); plantBroken = true; done(2); }
+    console.log("PLANT 1: أوّل زرّ في المحتوى 30×30 بورقة أنماط — يجب أن يظهر تحت الأرضية");
     await sleep(200);
   }
   // التركيب يُقاس بأوّل عنصر تفاعلي في الجمهور، لا بالرابط ولا بالحالة: هذه هي
@@ -371,6 +403,12 @@ if (failures.length) {
   for (const f of failures) console.error("  ✗ " + f);
   console.error(`\n✗ أهداف اللمس: ${violationsTotal} تحت ${FLOOR}×${FLOOR} · ${restFails.length} يغطّيه غيره في موضعه · ${centredFails.length} يغطّيه غيره ولو وُسِّط · ${centredSmallFails.length} لا يظهر كاملًا ولو وُسِّط · ${closeCallsAll.length} على حدّ الشريط — الصندوق يُقاس خامًّا بلا تقريب، والنقرة تُقاس بـelementFromPoint.`);
   done(1);
+}
+{
+  const l = readLedger();
+  const stale = PLANTS.filter((p) => !l[p] || l[p].tree !== TREE);
+  if (stale.length) console.log(`النباتات: ${PLANTS.length - stale.length} مُثبَتة على هذه الشجرة · غير مُثبَتة: ${stale.length} (${stale.join("، ")}) — تُطبع ولا تمنع`);
+  else console.log(`النباتات: كل ${PLANTS.length} مُثبَتة على هذه الشجرة (${TREE})`);
 }
 console.log(`✓ أهداف اللمس: كل ${measured} عنصرًا تفاعليًا مقيسًا عند 360 بلغ ${FLOOR}×${FLOOR} (بتسامح ${TOL}px) · 0 مكسوّ في موضعه · 0 مكسوّ عند توسيطه · 0 أصغر من هدف كامل ولو موسَّطًا · 0 على أقلّ من ${CLEARANCE} بكسل من حدّ الشريط · والمستثنى مسمّى بعدده وسببه`);
 done(0);

@@ -30,6 +30,9 @@ const PLANT = process.env.SUMMARY_PRINT_PLANT === "1";
 const PLANT_COUNT = process.env.SUMMARY_PRINT_PLANT_COUNT === "1";
 // نبات الوصل: كل رابط يحمل الفهرس صفرًا، فتفتح الخطة على الأول لا على خطأ الصفّ — يجب أن يُقرأ إخفاقًا.
 const PLANT_LINK = process.env.SUMMARY_PRINT_PLANT_LINK === "1";
+// نبات عدم التركيب: يُنزع اسم اللوحة في كل دورة، فلا تُركَّب أبدًا — يجب أن يُقرأ
+// إخفاقًا، ويجب أن تحمل الرسالة ما وُجد في الصفحة لحظة الانقضاء.
+const PLANT_NOMOUNT = process.env.SUMMARY_PRINT_PLANT_NOMOUNT === "1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
 // أرضية حجم الخط في الورقة: 11px. تُقاس كل عناصر النصّ المرسومة؛ ما تحت
@@ -55,7 +58,23 @@ if (!page) { console.error("✗ لم يفتح المتصفح"); done(1); }
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((r) => (ws.onopen = r));
 let id = 0; const pend = new Map();
-ws.onmessage = (m) => { const o = JSON.parse(m.data); if (o.id && pend.has(o.id)) { pend.get(o.id)(o); pend.delete(o.id); } };
+// أخطاء الصفحة تُجمع لحظة وقوعها: رسالة «لم يُركَّب بعد 45 ث» بلا سببٍ مسمّى
+// لا تقول ما انتظرته، وهي الحالة نفسها التي جعلت check-sim بلا فائدة قبل أن
+// يسمّي استثناءه. فما يُسمّى هنا: استثناء غير ملتقط، خطأ طرفية، خطأ في سجلّ
+// المتصفح — ويُطبع معه ما وُجد في الصفحة فعلًا عند الانقضاء.
+const pageErrors = [];
+ws.onmessage = (m) => {
+  const o = JSON.parse(m.data);
+  if (o.id && pend.has(o.id)) { pend.get(o.id)(o); pend.delete(o.id); return; }
+  if (o.method === "Runtime.exceptionThrown") {
+    const d = o.params.exceptionDetails || {};
+    pageErrors.push(`استثناء: ${String(d.exception?.description || d.text || "").split("\n")[0].slice(0, 180)}`);
+  } else if (o.method === "Runtime.consoleAPICalled" && (o.params.type === "error" || o.params.type === "warning")) {
+    pageErrors.push(`طرفية ${o.params.type}: ${(o.params.args || []).map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 180)}`);
+  } else if (o.method === "Log.entryAdded" && o.params.entry?.level === "error") {
+    pageErrors.push(`سجلّ: ${String(o.params.entry.text).slice(0, 180)}`);
+  }
+};
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result?.result?.value;
 
@@ -72,7 +91,7 @@ const minPrintFont = async () => {
   })()`);
   return Array.isArray(fs) && fs.length ? Math.min(...fs) : NaN;
 };
-await send("Page.enable"); await send("Runtime.enable");
+await send("Page.enable"); await send("Runtime.enable"); await send("Log.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: PAGE_W, height: PAGE_H, deviceScaleFactor: 1, mobile: false });
 
 // الزرع على الأصل نفسه: صفحة أولًا، ثم sessionStorage، ثم الوجهة.
@@ -89,8 +108,11 @@ await send("Page.navigate", { url: `${BASE}#/summary` });
 let r = null, prev = -1;
 const t0 = Date.now();
 let mountMs = null;
+let tries = 0;
 for (let i = 0; i < 150; i++) {
+  tries = i + 1;
   await sleep(300);
+  if (PLANT_NOMOUNT) await ev(`(() => { const a = document.querySelector('.summary-panel'); if (a) a.className = 'x'; return 1; })()`);
   await send("Emulation.setEmulatedMedia", { media: "print" });
   if (PLANT) await ev(`(() => { let st = document.getElementById('sum-plant'); if (!st) { st = document.createElement('style'); st.id = 'sum-plant'; document.head.append(st); } st.textContent = '.summary-panel section:first-of-type{padding-top:1100px !important}'; return 1; })()`);
   if (PLANT_LINK) await ev(`(() => { for (const a of document.querySelectorAll('.summary-panel a[href*="?m="]')) a.setAttribute('href', (a.getAttribute('href') || '').replace(/\\?m=\\d+/, '?m=0')); return 1; })()`);
@@ -130,7 +152,27 @@ for (let i = 0; i < 150; i++) {
   prev = r && r.mounted ? r.contentH : -1;
 }
 
-if (!r || !r.mounted) { console.error("✗ ملخص المحاولات لم يُركَّب من #/summary بعد 45 ث"); done(1); }
+if (!r || !r.mounted) {
+  const probe = await ev(`(() => {
+    const root = document.getElementById('root');
+    const body = document.body ? (document.body.innerText || "") : "";
+    return {
+      hash: location.hash, ready: document.readyState,
+      panel: !!document.querySelector('.summary-panel'),
+      rootKids: root ? root.children.length : -1,
+      bodyLen: body.trim().length,
+      head: body.trim().slice(0, 110).replace(/\s+/g, " "),
+      script: (document.querySelector('script[type="module"]')?.getAttribute("src") || document.querySelector('script[src]')?.getAttribute("src") || "—"),
+    };
+  })()`);
+  console.error(`✗ ملخص المحاولات لم يُركَّب من #/summary بعد ${Math.round((Date.now() - t0) / 1000)} ث (${tries} محاولة × 300 مللي) — ما وُجد في الصفحة وقتها: hash=${probe?.hash} ready=${probe?.ready} · .summary-panel ${probe?.panel ? "موجود" : "غائب"} · أبناء #root=${probe?.rootKids} · طول نصّ الصفحة=${probe?.bodyLen} · الوحدة=${probe?.script} · أوّل النصّ: «${probe?.head || "لا نصّ"}»`);
+  if (pageErrors.length) console.error(`  أخطاء الصفحة (${pageErrors.length}): ${pageErrors.slice(0, 6).join(" · ")}${pageErrors.length > 6 ? ` … و${pageErrors.length - 6} غيرها` : ""}`);
+  else console.error("  أخطاء الصفحة: لا استثناء ولا خطأ طرفية ولا سجلّ حتى لحظة الانقضاء — أي أن الصفحة لم تُبلّغ عن عطب، بل لم تُركّب");
+  done(1);
+}
+// سطر الجاهزية يُطبع في كل تشغيل، ناجحًا أو فاشلًا: التشغيل الأخضر يحمل رقمه
+// أيضًا، وإلا صار الرقم يُرى فقط في التشغيل الذي أخفق.
+lines.push(`⏱ الملخص: ركّب في ${mountMs}ms · ${tries} محاولة من 150 · استقرّ عند ${r.contentH}px`);
 
 // الترويسة: صحيح + أخطأ = المحاولة، والأرقام من الورقة.
 const hCorrect = (r.header.match(/صحيح على\s*(\d+)\s*من\s*(\d+)/) || []).slice(1).map(Number);

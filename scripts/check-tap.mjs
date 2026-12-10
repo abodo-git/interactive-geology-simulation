@@ -546,18 +546,24 @@ if (unmeasured.length) {
   console.error(`\n✗ تعذّر القياس، لا حكم على الصفحة: ${unmeasured.length} مسارًا لم تُركَّب (${unmeasured.join("، ")}) — أعد التشغيل؛ لا تُعدّ نظيفة.`);
   done(2);
 }
-if (failures.length) {
-  for (const f of failures) console.error("  ✗ " + f);
-  console.error(`\n✗ أهداف اللمس: ${violationsTotal} تحت ${FLOOR}×${FLOOR} · ${restFails.length} يغطّيه غيره في موضعه · ${centredFails.length} يغطّيه غيره ولو وُسِّط · ${centredSmallFails.length} لا يظهر كاملًا ولو وُسِّط · ${closeCallsAll.length} على حدّ الشريط — الصندوق يُقاس خامًّا بلا تقريب، والنقرة تُقاس بـelementFromPoint.`);
-  done(1);
-}
+// الختم على الشجرة: شجرة لا تحمل نباتًا واحدًا مُثبتًا لا تمرّ. كان السطر يقول
+// «تُطبع ولا تمنع»، وهو خطأ متساهل في الاتجاه الذي يمرّ — النوع الذي يُزال لا
+// يُقيَّد. السجلّ يُختم محليًّا (recordPlant) ويُدفع مع الشجرة، فـ«0 من 7» على
+// شجرة تعني أن الختم ناقص، لا أن النبات غير موجود.
 {
   const l = readLedger();
   const stale = PLANTS.filter((p) => !l[p] || l[p].tree !== TREE);
   // المقام يُطبع دائمًا: «0 مُثبَتة · 6 غير مُثبَتة» ستّة وستّة لا تجمع إلى الحقيقة
   // وتبدو كاملة. العدد الذي يُقرأ بلا مقامه هو نفس الجملة التي جعلت خمس كِسَر
   // تُقرأ نجاحًا حتى قالت «خمس من ستّ».
-  console.log(`النباتات: ${PLANTS.length - stale.length} من ${PLANTS.length} مُثبَتة على هذه الشجرة (${TREE})${stale.length ? ` · غير مُثبَتة: ${stale.join("، ")} — تُطبع ولا تمنع` : ""}`);
+  console.log(`النباتات: ${PLANTS.length - stale.length} من ${PLANTS.length} مُثبَتة على هذه الشجرة (${TREE})${stale.length ? ` · غير مُثبَتة: ${stale.join("، ")}` : ""}`);
+  if (stale.length) failures.push(`${stale.length} من ${PLANTS.length} نباتًا بلا ختم على هذه الشجرة (${TREE}): ${stale.join("، ")} — شغّل check:tap على هذه الشجرة محليًّا وادفع docs/plant-ledger.json معها`);
+}
+
+if (failures.length) {
+  for (const f of failures) console.error("  ✗ " + f);
+  console.error(`\n✗ أهداف اللمس: ${violationsTotal} تحت ${FLOOR}×${FLOOR} · ${restFails.length} يغطّيه غيره في موضعه · ${centredFails.length} يغطّيه غيره ولو وُسِّط · ${centredSmallFails.length} لا يظهر كاملًا ولو وُسِّط · ${closeCallsAll.length} على حدّ الشريط — الصندوق يُقاس خامًّا بلا تقريب، والنقرة تُقاس بـelementFromPoint.`);
+  done(1);
 }
 console.log(`✓ أهداف اللمس: كل ${measured} عنصرًا تفاعليًا في ${ROUTES.length} مسارًا عند 360 بلغ ${FLOOR}×${FLOOR} (بتسامح ${TOL}px) · 0 مكسوّ في موضعه · 0 مكسوّ عند توسيطه · 0 أصغر من هدف كامل ولو موسَّطًا · 0 على أقلّ من ${CLEARANCE} بكسل من حدّ الشريط · والمستثنى مسمّى بعدده وسببه`);
 done(0);

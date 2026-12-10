@@ -4,7 +4,7 @@
 التخطيط والتباين والطباعة والمنطق؛ ولا تقرأ جملةً واحدة. والفرق بين الاثنين
 هو الفرق بين ورقة تُطبع بلا عيب وورقة تقول شيئًا خطأً بلا عيب.
 
-## مُبوَّب — ٥١ فحصًا في `verify`، تُشغَّل بـ`node scripts/verify-local.mjs`
+## مُبوَّب — ٥٢ فحصًا في `verify`، تُشغَّل بـ`node scripts/verify-local.mjs`
 
 العدد مقروء من `package.json` لا مكتوب بيد: `verify` = `verify:code` (٢١) +
 `verify:render` (٣٠)، و`npm run prepush` يشغّل `verify:code` وحده في نحو ٢٠ ثانية.
@@ -16,8 +16,8 @@
 notes، numerals، claims، mw-wording، inventory، plants، teaching-links، plan-numbers،
 plan-card، hot-rock، rays، words.
 
-العرض والطباعة (٣٠): overflow، lab، stage، labels، rendered، search،
-text-layout [١] و[٢]، contrast [١] و[٢]، contrast wide [١] و[٢]، sim [١] و[٢]،
+العرض والطباعة (٣١): overflow، lab، stage، labels، rendered، search،
+text-layout [١] و[٢]، ident، contrast [١] و[٢]، contrast wide [١] و[٢]، sim [١] و[٢]،
 focus، a11y، present، handout، note-print، mis-print، plan-print، sum-print،
 ws-print، route-state، floor [١] و[٢] و[٣]، rail، touch، tap، print.
 

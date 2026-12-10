@@ -301,10 +301,10 @@ export default function Plates() {
       return sp;
     })();
 
-    // الاختيار في الفضاء الشاشي لا بالشعاع وحده. الشعاع كان يأخذ أقرب صفيحة
-    // زاويةً على الكرة كلها — بما فيها الوجه البعيد — فلمسة على الوجه القريب
-    // قد تسمّي صفيحة خلف الكرة. والهدف قرص نصف قطره 26 بكسل (قطر 52) حول مركز
-    // الصفيحة الظاهرة، فوق الحدّ المطلوب 44 بكسل.
+    // الاختيار في الفضاء الشاشي: تُقارن النقرة بمراكز الصفائح الظاهرة وحدها، فلا
+    // تسمّي صفيحة على الوجه البعيد. واللمسة تُقبل داخل قرص نصف قطره 26 بكسل
+    // (قطر 52، فوق الحدّ المطلوب 44) حول مركز الصفيحة؛ خارج القرص لا اختيار —
+    // وإلا صارت لمسة على المحيط تسمّي أبعد صفيحة على الشاشة.
     const TAP_RADIUS_PX = 26;
     const screenOf = (p: Plate) => {
       const world = llToVec(p.lat, p.lon, R * 1.02);
@@ -320,7 +320,7 @@ export default function Plates() {
         const d = Math.hypot(sp.x - cx, sp.y - cy);
         if (d < bestD) { bestD = d; best = sp.p; }
       }
-      return best;
+      return bestD <= TAP_RADIUS_PX ? best : null;
     };
     const choose = (bb: Plate | null) => {
       if (!bb) return;
@@ -371,10 +371,10 @@ export default function Plates() {
     // بينما كل شيء عنها ثابت. الثانية عيب، والأولى دوران.
     const labelBoxes = () => labelSprites.map(({ name, sprite }) => ({ name, ...labelBox(sprite), pill: sprite.userData.pill, visible: sprite.visible, zone: hideState.get(name) === true }));
     (window as unknown as { __plateLabels?: () => unknown }).__plateLabels = labelBoxes;
-    // مراسي الصفيحة بالبكسل ونصف قطر الهدف: تقرأهما البوّابة لتلمس موضع
-    // الصفيحة الحقيقي بدل تخمينه، ولتتحقّق أن الهدف ≥ 44 بكسل.
-    (window as unknown as { __plateAnchors?: () => unknown; __plateTapRadius?: number }).__plateAnchors = () => plates.map(screenOf);
-    (window as unknown as { __plateAnchors?: () => unknown; __plateTapRadius?: number }).__plateTapRadius = TAP_RADIUS_PX;
+    // مراسي الصفيحة بالبكسل: تقرأها البوّابة لتلمس موضع الصفيحة الحقيقي بدل
+    // تخمينه. ولا يُصدَّر نصف القطر: ثابتٌ مصدَّرٌ لبوّابة يُغري بفحص الثابت بدل
+    // السلوك — وقد حدث: بوّابة قرأت 26 ومرّت، و`pick` لم يكن يطبّقه أصلًا.
+    (window as unknown as { __plateAnchors?: () => unknown }).__plateAnchors = () => plates.map(screenOf);
     (window as unknown as { __plateMarker?: () => unknown }).__plateMarker = () => ({ ...labelBox(marker), visible: marker.visible });
     // خطّاف الوضعية: بوابة التباين تقيس حافة التسمية، والكرة تدور، فكل إطار وضعية
     // من دورة. هذا يثبّت الوضعية على زاوية مطلوبة ويُعيد الزاوية التي تحقّقت فعلًا،

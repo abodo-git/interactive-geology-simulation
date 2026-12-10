@@ -138,7 +138,7 @@ const read = async () => JSON.parse(await ev(`(() => {
   if (typeof f !== "function") return JSON.stringify({ error: "لا قياس: window.__plateLabels غائب" });
   if (typeof a !== "function") return JSON.stringify({ error: "لا مراسٍ: window.__plateAnchors غائب" });
   return JSON.stringify({ cw: Math.round(r.width), ch: Math.round(r.height), cx: Math.round(r.x), cy: Math.round(r.y),
-    labels: f(), anchors: a(), radius: window.__plateTapRadius });
+    labels: f(), anchors: a() });
 })()`));
 
 const judgeLabels = (d, tag, expectDrawn) => {

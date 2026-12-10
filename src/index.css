@@ -199,6 +199,11 @@ canvas { display: block; }
 
 /* ---------- إتاحة الوصول ---------- */
 .skip-link {
+  /* 38.375 قبل ذلك: الحشو والخطّ أعطيا 38.375، وأرضية اللمس 44. يُضبط الصندوق
+     صراحةً بدل أن يُترك للحشو، ويُوسَّط النصّ رأسياً كي لا يبدو معلّقاً. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   position: fixed;
   top: 0;
   right: 50%;

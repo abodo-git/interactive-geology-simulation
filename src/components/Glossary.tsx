@@ -44,7 +44,7 @@ export default function Glossary() {
           <div className="relative">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 muted-ink" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن مصطلح... (مثال: ماغما، فالق، تسونامي)"
-              className="w-full rounded-xl border border-white/10 bg-white/[0.05] py-2.5 pr-10 pl-3 text-sm text-slate-100 outline-none placeholder-muted-ink focus:border-wave/50" />
+              className="min-h-11 w-full rounded-xl border border-white/10 bg-white/[0.05] py-2.5 pr-10 pl-3 text-sm text-slate-100 outline-none placeholder-muted-ink focus:border-wave/50" />
           </div>
           <div className="flex flex-wrap gap-1.5">
             {cats.map((c) => (

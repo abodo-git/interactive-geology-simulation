@@ -23,7 +23,7 @@
 //
 // النباتات: GATES_SKIP_PLANT=<اسم,اسم> يتخطّى فحوصًا فتُقرأ «لم يُشغَّل» ويخرج 1؛
 // و GATES_UNMEASURED_PLANT=<اسم> يجعل فحصًا يخرج 2 فتُقرأ «تعذّر القياس» ويخرج 1.
-import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync, appendFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { isAbsolute, resolve } from "node:path";
 
@@ -148,6 +148,12 @@ const count = (s) => results.filter((r) => r.state === s).length;
 const passed = count("pass"), failed = count("fail"), unmeasured = count("unmeasured"), notRun = count("not-run");
 const line = `GATES: ${expected.length} متوقّعًا · ${results.length} له نتيجة · ${passed} نجح · ${failed} أخفق · ${unmeasured} تعذّر قياسه · ${notRun} لم يُشغَّل`;
 console.log(line);
+// السقوط إلى غير الفضاء يُعدّ ويُطبع مرة واحدة مع النتيجة، بدل سطر ✗ يتكرّر
+// خمسًا وعشرين مرة في تشغيل ناجح فيصير خلفية. العدّاد يكتبه gate-run.sh.
+try {
+  const n = statSync("/tmp/geolab-isolation-fallback").size;
+  if (n > 0) console.log(`عزل: ${n} بوابة من ${expected.length} عملت بلا فضاء — ما تتركه من أيتام يبقى جثّة`);
+} catch { /* كل البوّابات دخلت الفضاء */ }
 if (failed) console.log("  أخفق: " + results.filter((r) => r.state === "fail").map((r) => r.name).join("، "));
 if (unmeasured) console.log("  تعذّر قياسه: " + results.filter((r) => r.state === "unmeasured").map((r) => r.name).join("، "));
 if (notRun) console.log("  لم يُشغَّل: " + results.filter((r) => r.state === "not-run").map((r) => r.name).join("، "));

@@ -55,4 +55,5 @@ check:floor:2
 check:floor:3
 check:rail
 check:touch
+check:tap
 check:print

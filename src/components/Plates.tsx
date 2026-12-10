@@ -600,6 +600,7 @@ export default function Plates() {
               يقرأ منها المشهد واللوحة، فلا نسخة ثانية تفترق. */}
           <label className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] px-2 py-1.5">
             <span className="shrink-0 text-[11.5px] font-black text-slate-300">الصفيحة</span>
+            {/* 24 بكسل ارتفاعاً كانت: صندوق المتصفّح الافتراضي. أرضية اللمس 44. */}
             <select
               data-plate-select
               aria-label="اختر صفيحة"
@@ -608,7 +609,7 @@ export default function Plates() {
                 const p = plates.find((x) => x.id === e.target.value) ?? null;
                 chooseRef.current?.(p);
               }}
-              className="min-w-0 flex-1 cursor-pointer rounded-lg border border-white/10 bg-[#0b0e15] px-1.5 py-1 text-[12px] font-bold text-slate-200"
+              className="min-h-11 min-w-0 flex-1 cursor-pointer rounded-lg border border-white/10 bg-[#0b0e15] px-1.5 py-1 text-[12px] font-bold text-slate-200"
             >
               <option value="">— بلا اختيار —</option>
               {plates.map((p) => (
@@ -637,7 +638,7 @@ export default function Plates() {
               aria-expanded={legendOpen}
               aria-controls="plates-legend-detail"
               onClick={() => setLegendOpen(!legendOpen)}
-              className="btn btn-ghost !size-9 !min-h-0 !min-w-0 shrink-0 !p-0"
+              className="btn btn-ghost !size-11 !min-h-11 !min-w-11 shrink-0 !p-0"
             >
               <Info className="size-4" />
             </button>

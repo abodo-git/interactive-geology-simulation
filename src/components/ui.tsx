@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 
-export function PageHeader({ icon: Icon, title, sub, accent = "#f97316" }: { icon: LucideIcon; title: string; sub: string; accent?: string }) {
+export function PageHeader({ icon: Icon, title, sub, accent = "#f97316" }: { icon: LucideIcon; title: string; sub: ReactNode; accent?: string }) {
   return (
     <div className="mb-5">
       <div className="flex items-center gap-3">

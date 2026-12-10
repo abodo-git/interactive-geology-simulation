@@ -36,6 +36,7 @@ check:rendered
 check:search
 check:text-layout
 check:text-layout:2
+check:ident
 check:contrast
 check:contrast:wide
 check:contrast:wide:2

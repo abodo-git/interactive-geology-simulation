@@ -1,6 +1,6 @@
 // بوّابة الشريط الجانبي: هل يبقى ما يحتاجه المعلم على الشاشة؟
 //
-// الشريط عمود ثابت فيه اثنا عشر قسمًا وستّة أزرار أدوات. على 1440x900 يتّسع
+// الشريط عمود ثابت فيه اثنا عشر قسمًا وسبعة أزرار أدوات. على 1440x900 يتّسع
 // للجميع. وعلى 1366x768 — وهو الحاسب الشائع عند المعلمين — لا يتّسع: الحاوية
 // تتمرّر وثلاثة أسماء أقسام تقع تحت حدّها. هذا مقبول كتنقّل (شريط تمرير ظاهر،
 // وقسم مقطوع عند الحدّ يقول إن تحتَه المزيد) بشرط أن يكون مقصودًا لا عارضًا:
@@ -28,10 +28,21 @@ const PLANT = process.env.RAIL_PLANT || "";
 // أعداد مقيسة في 2026-12-07 على البناء 7032488a324f21bb. العدد هو عدد أسماء
 // الأقسام التي تقع تحت حدّ حاوية التمرير عند ذلك المقاس. على 1440 صفر، وعلى
 // 768 ثلاثة (الموسوعة، الكوارث، السلامة).
-const FOLD_BASELINE = { "1440x900": 0, "1366x768": 3 };
+const FOLD_BASELINE = { "1440x900": 0, "1366x768": 3, "1280x800": 2 };
+// عدد الأقسام في الشريط. لم يكن أحد يعدّه: القسم يُضاف إلى مصفوفة التنقّل فيزيد
+// الشريط صفًّا، ولا بوّابة تقول إن العدد تغيّر — تُقاس الأسماء تحت الحدّ فقط،
+// وقسمٌ يُضاف في الوسط يزيح غيره فيبقى العدد تحت الحدّ كما هو. قِيس على
+// 2026-12-10: اثنا عشر قسمًا وسبعة أزرار أدوات — و«خمسة عشر» كان عدًّا بالعين
+// من لقطة عدّت الأزرار كلها؛ أول قياس عدّها اثني عشر.
+const SECTIONS = 12;
 const SIZES = [
   { w: 1440, h: 900, label: "1440x900" },
   { w: 1366, h: 768, label: "1366x768" },
+  // 1280x800: المقاس الذي كان بلا قياس. قِيس أوّل مرة: الحاوية 400 والمحتوى 481،
+  // أي أن الشريط يمرّر أصلًا واسمان تحت الحدّ — لا 16px فراغًا كما قيل بالعين
+  // من لقطة قاست صندوق الشريط لا حاوية أقسامه. صار هنا خطّ أساس، ونباته يضيف
+  // القسم الثالث عشر فيُقرأ أثر الإضافة بالأرقام.
+  { w: 1280, h: 800, label: "1280x800" },
 ];
 
 const failures = [];
@@ -77,6 +88,7 @@ const MEASURE = `(() => {
     navW: Math.round(nav.getBoundingClientRect().width),
     itemsClient: items.clientHeight, itemsScroll: items.scrollHeight,
     scrolls: items.scrollHeight > items.clientHeight + 1,
+    sections: items.querySelectorAll('button').length,
     foldLabels: labels.filter((l) => l.below).map((l) => l.t),
     truncated: labels.filter((l) => l.truncX).map((l) => l.t),
     buttons: buttons.map((b) => { const r = b.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height) }; }),
@@ -134,7 +146,34 @@ for (const size of SIZES) {
   // 3) اسم مقطوع أفقيًّا داخل زرّه لا يُرى ولا يُمرَّر إليه.
   if (got.truncated.length) fail(`${size.label}: ${got.truncated.length} اسمًا مقطوع أفقيًّا داخل زرّه — «${got.truncated.join("، ")}»`);
 
-  lines.push(`✓ ${size.label}: ${got.buttons.length} زرّ أداة كلها داخل ${vh}، و${got.foldLabels.length} اسمًا تحت حدّ الشريط (الخطّ ${base ?? "—"})، وحاوية ${got.itemsClient}/${got.itemsScroll}`);
+  // 4) عدد الأقسام: رقم مقارن. قسمٌ يُضاف يغيّر سعة الشريط، وتغيير السعة قرار
+  //    لا حادث: يُقرأ هنا ويُسجَّل صراحةً، لا يُكتشف بعد أسبوع على شاشة معلم.
+  if (got.sections !== SECTIONS) {
+    fail(`${size.label}: ${got.sections} قسمًا في الشريط والمسجَّل ${SECTIONS} — قسم أُضيف أو حُذف (حاوية ${got.itemsClient}، محتوى ${got.itemsScroll}، يمرّر ${got.scrolls})`);
+  }
+  // السعة تُطبع بجزأيها لا بمشتقّها: عند 1280x800 الحاوية 400 والمحتوى 481 —
+  // الشريط يمرّر أصلًا وثمانية أسماء تحت الحدّ، وهذا قيس ولم يُفترض. الفرق بين
+  // محتوى يكبر وحاوية تصغر رقمان مختلفان، فلا يُطبع مجموعهما.
+  if (size.w === 1280) {
+    const before = { scroll: got.itemsScroll, fold: got.foldLabels.length, sections: got.sections };
+    await ev(`(() => { const items = document.querySelector('nav[aria-label="أقسام جيولاب"] .flex-1'); const first = items.querySelector('button'); if (!first) return 0; const c = first.cloneNode(true); c.id = 'rail-plant-item'; const sp = c.querySelector('span'); if (sp) sp.textContent = 'قسم ثالث عشر'; items.append(c); return 1; })()`);
+    let after = null;
+    for (let i = 0; i < 20; i++) {
+      await sleep(200);
+      const a = await ev(MEASURE); await sleep(200); const b = await ev(MEASURE);
+      if (a && a === b) { after = JSON.parse(a); break; }
+    }
+    await ev(`document.getElementById('rail-plant-item')?.remove()`);
+    if (!after) fail(`${size.label}: القياس بعد إضافة القسم الثالث عشر لم يستقرّ — لم يُقس النبات`);
+    else {
+      console.log(`PLANT rail-thirteen: أقسام ${before.sections} ← ${after.sections}، محتوى الحاوية ${before.scroll} ← ${after.itemsScroll} (أثر ${after.itemsScroll - before.scroll})، تحت الحدّ ${before.fold} ← ${after.foldLabels.length}`);
+      if (after.sections !== before.sections + 1 || after.itemsScroll <= before.scroll) {
+        fail(`${size.label}: النبات لم يُحدث أثره — قسم ثالث عشر أُضيف فلم يزد المحتوى (${before.scroll} ← ${after.itemsScroll}) ولا عدد الأقسام (${before.sections} ← ${after.sections})`);
+      }
+    }
+  }
+
+  lines.push(`✓ ${size.label}: ${got.buttons.length} زرّ أداة كلها داخل ${vh}، و${got.sections} قسمًا، و${got.foldLabels.length} اسمًا تحت حدّ الشريط (الخطّ ${base ?? "—"})، وحاوية ${got.itemsClient} ومحتوى ${got.itemsScroll} (يمرّر ${got.scrolls})`);
 }
 
 if (PLANT) lines.push(`  (نبات ${PLANT} شغّال)`);

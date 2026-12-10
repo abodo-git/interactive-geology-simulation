@@ -554,7 +554,7 @@ export default function Plates() {
 
   return (
     <div className="anim-page flex h-full flex-col">
-      <PageHeader icon={Globe2} title="الصفائح التكتونية والانجراف القاري" sub="كرة أرضية تفاعلية — اختر صفيحة من الكرة أو من القائمة لاستكشافها، والأسهم البرتقالية تُظهر اتجاه الحركة. السرعات المطلقة من نموذج NNR-MORVEL56 (2011)" accent="#38bdf8" />
+      <PageHeader icon={Globe2} title="الصفائح التكتونية والانجراف القاري" sub={<>كرة أرضية تفاعلية — اختر صفيحة من الكرة أو من القائمة لاستكشافها، والأسهم البرتقالية تُظهر اتجاه الحركة. السرعات المطلقة من نموذج <bdi className="whitespace-nowrap">NNR-MORVEL56 (2011)</bdi></>} accent="#38bdf8" />
       {/* على الهاتف تُحجز لوحة التحكّم أسفل القماش لا فوقه: كانت بعرض 270px تغطّي
           وسط قماش عرضه 334px، فيقع الإصبع على زرّ بدل الكرة. على الشاشات
           الواسعة يبقى الترتيب كما هو: اللوحة إلى يمين القماش فوقه. */}
@@ -572,7 +572,7 @@ export default function Plates() {
                 <li key={k} className="text-[13px] text-slate-300">— {boundaryTypeAr[k]}: {BOUNDARY_NOTE[k]}</li>
               ))}
             </ul>
-            <p className="mt-1 text-[12px] muted-ink">السرعات المطلقة من نموذج NNR-MORVEL56 (2011)، والأسهم البرتقالية تُظهر اتجاه حركة كل صفيحة.</p>
+            <p className="mt-1 text-[12px] muted-ink">السرعات المطلقة من نموذج <bdi className="whitespace-nowrap">NNR-MORVEL56 (2011)</bdi>، والأسهم البرتقالية تُظهر اتجاه حركة كل صفيحة.</p>
           </section>
           <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: ${selected.kind}، السرعة ${selected.speed}` : "لم تُختر صفيحة بعد. الاختيار من الكرة أو من القائمة."}</p>
           <p id="viz-desc" className="sr-only">كرة أرضية عليها حدود الصفائح وأسهم اتجاه حركتها. النقر على موقع يعرض اسم الصفيحة وسرعتها ونوع الحدود.</p>

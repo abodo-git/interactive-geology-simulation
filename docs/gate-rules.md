@@ -2,6 +2,20 @@
 
 Named rules for the check scripts. Each came from a defect that a green gate hid.
 
+## 0. Exit codes, suite-wide: 2 is "the instrument could not measure", 1 is "the page failed"
+One statement, here. No gate restates it in its own words; each gate's section says only which of its own paths
+takes which code.
+- **0** - every measurement the gate claims was made, and passed.
+- **1** - the gate measured the page and the page failed. A page verdict, and the only code that is one.
+- **2** - the gate could not measure: no browser, a missing tool, a value that could not be read, an instrument
+  that reached a state it cannot report from. Never a page verdict, however loud the job failure looks. The
+  message names what was missing, and the answer is "fix or re-run the instrument", not "the page is broken".
+  A 2 fails the job exactly as a 1 does, because "did not look" is not "clean" either.
+- No gate prints a page verdict from a state it did not reach, and a success line may not assert a property it
+  did not measure. A not-run is not a green.
+This is rule 0 because every other rule below assumes it: a floor, a distribution, a control - all of them are
+claims about a measurement, and this rule says when a measurement happened at all.
+
 ## 1. The instrument's reference must be what the measurement assumes
 Before a number is trusted, verify its reference: the frame is static, the box equals what is drawn,
 the file went through the same normalisation. Stale ref, a label box 15% smaller than the drawn sprite,
@@ -49,6 +63,10 @@ and print the margin. Never lower a floor to get green; change the subject or fi
     count (0 -> 7 named elements). This is the plant for "a bar came back over the content": nothing else in the gate would move.
   - `TAP_PLANT=nav` - restores the pre-fix shell (fixed nav, non-flex root, main at 100vh): guards the never-at-size count (0 -> 4 named
     elements on volcano and plates, each showing 0 height even when centred).
+- Exit codes: see rule 0. This gate exits 2 when the browser never opens or when `visibleRect` returns an
+  impossible output (a negative visible dimension - a tool fault, not a page verdict), and 1 on measured failures.
+  A negative intersection is not an error: it is how interval arithmetic encodes an empty set, so it is clamped
+  to zero, the raw value is kept beside it, and only the output is guarded.
 
 ## Design decision: single-tone pill kept
 A two-tone pill (dark casing + opaque fill) was tried because the first instrument read the old pill at 2.06.

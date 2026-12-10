@@ -118,8 +118,20 @@ const PROBE = `(() => {
     // التقاطع الفارغ صفر لا سالب: عنصر مقصوص كلّه ليس «بطول سالب» بل بلا
     // جزء مرئي. السالب كان يمرّ من عتبة الأرضية كأنه رقم، فيُطبع -19.88 في
     // رسالة عيب ويُقرأ كأنه قياس. الصفر يقول الحقيقة: لا شيء مرئي.
-    const w = Math.max(0, right - left), h = Math.max(0, bottom - top);
-    return { top, bottom, left, right, width: w, height: h };
+    // التقاطع الفارغ سالبٌ في حساب الفترات، لا صفرًا: max(top) يتجاوز min(bottom)
+    // حين لا يتقاطع الصندوق مع الحاوية المقصوصة. فالسالب ليس حالة مستحيلة —
+    // قيس فعلًا على شجرة سليمة (layers: 137.00×-9.92). المستحيل هو أن **يخرج**
+    // سالبًا من هنا ويُطبع كأنه قياس (187.99×-19.88 قرأها القارئ رقمًا).
+    // فالقاعدة: يُقصّ عند الصفر، ويُحفظ الخام معه ليُسمّى الفراغ فراغًا،
+    // والحارس على المخرَج نفسه: مستطيل مرئي ببعد سالب لا يمرّ.
+    const w0 = right - left, h0 = bottom - top;
+    const w = Math.max(0, w0), h = Math.max(0, h0);
+    if (!(w >= 0 && h >= 0)) {
+      const msg = "visibleRect: خرج ببعد سالب " + w + "×" + h + " — مخرَج غير ممكن";
+      window.__tapErr = msg;
+      throw new Error(msg);
+    }
+    return { top, bottom, left, right, width: w, height: h, rawWidth: w0, rawHeight: h0 };
   };
   const points = (el) => {
     const r = visibleRect(el);
@@ -255,6 +267,8 @@ for (const route of ROUTES) {
   let p = null;
   for (let i = 0; i < 8; i++) { p = await ev(PROBE); if (p && p.byWhy) break; await sleep(250); }
   if (!p || !p.byWhy) {
+    const inst = await ev(`window.__tapErr || ""`);
+    if (inst) { console.error(`\n✗ عطل أداة لا صفحة: ${route} — ${inst}`); done(2); }
     unmeasured.push(route);
     const why = await ev(`JSON.stringify({ els: document.querySelectorAll('a[href],button,select,input,textarea,summary,[role=button]').length, root: document.getElementById("root")?.childElementCount ?? -1, t: (document.body.innerText||"").length })`);
     console.log(`· ${route}: تعذّر القياس — ${mounted ? "ركّبت ولم تُقس" : "الصفحة لم تُركَّب"} · ${why}`);

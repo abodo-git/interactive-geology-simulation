@@ -16,6 +16,18 @@ takes which code.
 This is rule 0 because every other rule below assumes it: a floor, a distribution, a control - all of them are
 claims about a measurement, and this rule says when a measurement happened at all.
 
+## One rule, two subjects: a dimension must be guaranteed by construction
+Target size and clearance from the bar are the same rule about two different distances. Both must be guaranteed by
+the layout, never produced by padding and never read off a sample:
+- A control sized by padding is sized by font metrics. `px-2 py-1` on an 11px label landed at 43.886 on one run and
+  43.752 on another, so the same control passed and failed on rounding. `min-h-[44px]` fixes it in pixels - and note
+  `min-h-11` does not, because this page's rem is not 16px (2.75rem measured 43.752).
+- A gap produced by the last item's natural position is produced by the content above it. The quiz answer list ends
+  wherever the question's text ends, so the count flipped between runs; the scroll container's own padding and a
+  measurement at the end of the scroll are what make the last item's distance a layout fact.
+- A measurement taken while the page is still animating reads a state that never existed: a button measured 43.832
+  mid-`anim-fade-up` and 44.000 at rest. The gate now waits for `document.getAnimations()` to stop before measuring.
+
 ## Plants: one per rule
 Read by `check:plants`, not remembered. A rule with no plant is exactly what went silently dead for a round: the 8px
 clearance rule printed `0` while its lookup found no nav, and nothing could move the number. Every row names the plant

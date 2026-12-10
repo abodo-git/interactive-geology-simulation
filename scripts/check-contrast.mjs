@@ -140,9 +140,9 @@ console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"} INPUTS ${INPUTS_PRINT} BUIL
 // 44، وحقل الموسوعة 44. المصدر 497961359fd3b31e ← d3f41fca449f36d4، والبناء
 // 2c7d733b6fe386a6 ← c957899a54279d4b. الأرضيات (4.5)، والحدّ الأدنى (11px)،
 // والمسارات الثمانية عشر لم تُمَسّ.
-const BASELINE_PRINT = "951c5f57ff7c011c";
-const BASELINE_INPUTS = "3145d3b9a76b711d";
-const BASELINE_BUILT = "2026-12-10T18:41:27.155Z";
+const BASELINE_PRINT = "c42f93ab64421ee0";
+const BASELINE_INPUTS = "72e2c3dea46716dd";
+const BASELINE_BUILT = "2026-12-10T18:51:06.527Z";
 // الحارس الميكانيكي: هل تغيّر المصدر منذ أن قيس الخطّ؟ المقارنة ببصمة المصدر لا
 // بزمن الإيداع، لأنّ البناء يسبق الإيداع دائمًا في المسار السليم، فمقارنة زمن البناء
 // بزمن الإيداع كانت سترفض كلّ تسجيل صحيح. بصمة المصدر ترفض الحالة التي وقعت فعلًا:

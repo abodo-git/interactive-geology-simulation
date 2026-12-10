@@ -260,6 +260,7 @@ const unmeasured = [];
 let measured = 0;
 const exclTotal = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0, offViewport: 0, partiallyVisible: 0 };
 let testedRestTotal = 0, testedCentredTotal = 0;
+let quizSubject = "";
 const hitFailsAll = [];
 const closeCallsAll = [];
 const byWhyTotal = { semantic: 0, cursor: 0, tabindex: 0 };
@@ -420,15 +421,33 @@ if (PLANT) {
 for (const route of ROUTES) {
   await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
   await send("Page.navigate", { url: `${BASE}#/${route}` });
-  await sleep(1500);
+  // حالة محفوظة تُورَّث: الاختبار يحفظ جولته في sessionStorage ويستأنف من حيث
+  // وقف، فتشغيلان متتاليان يقيسان السؤال نفسه ويُسمّى الناتج تخطيطًا وهو
+  // استمرارية. تُمسح قبل كل قياس، ويُطبع السؤال المقيس مع عدده فيبقى الرقم
+  // منسوبًا إلى موضوع معروف.
+  if (route === "quiz") { await ev(`(() => { try { sessionStorage.removeItem("geo_quiz_run"); } catch (e) {} return 1; })()`); await send("Page.navigate", { url: `${BASE}#/quiz` }); await sleep(1500); }
+  await sleep(200);
   await applyPlant(route);
   // التركيب يُقاس بأوّل عنصر تفاعلي في الجمهور، لا بالرابط ولا بالحالة: هذه هي
   // العقدة التي ستُقاس، فإن وُجدت فالصفحة ركّبت. (كان الشرط غير المعلن هو الرابط
   // في نسخة سابقة، فصار سؤال التركيب يتبع الموجّه بدل أن يتبع الصفحة.)
   let mounted = false;
   for (let i = 0; i < 40 && !mounted; i++) { mounted = !!(await ev(MOUNTED)); if (!mounted) await sleep(250); }
+  // القياس بعد سكون الحركة: بطاقات الرئيسية تدخل بحركة (anim-fade-up) بتحويل
+  // مقياس، وقِيس زرّ ارتفاعه 44 في السكون و43.832 أثناء الحركة — أي أن البوّابة
+  // كانت تقيس حالة لم تبلغها بعد وتسمّيها عيبًا في الحجم. تنتظر حتى لا تبقى
+  // حركة تعمل، بسقف زمني، ثم تقيس.
+  for (let i = 0; i < 20; i++) {
+    const busy = await ev(`(() => { const a = document.getAnimations ? document.getAnimations() : []; return a.some((x) => x.playState === "running"); })()`);
+    if (!busy) break;
+    await sleep(150);
+  }
   let p = null;
   for (let i = 0; i < 8; i++) { p = await ev(PROBE); if (p && p.byWhy) break; await sleep(250); }
+  if (route === "quiz") {
+    const q = await ev(`(() => { const t = (document.querySelector('#main-content') || {}).innerText || ""; const l = t.split("\\n").find((x) => x.includes("؟")) || ""; return l.trim().slice(0, 40); })()`);
+    quizSubject = q || "(بلا سؤال مقروء)";
+  }
   if (p && p.byWhy && !p.navAtEdge) {
     console.error(`\n✗ شرط مسبق: لا شريط تنقّل عند حدّ الشاشة السفلي على ${route} — أهداف اللمس لم تُقس، ولا عدّ يُطبع`);
     console.error("  هذا رمز الخروج 2: البوّابة لم تقع على الصفحة التي تسأل عنها. أعد التشغيل بعد إصلاح الشريط.");
@@ -463,7 +482,8 @@ const centredFails = hitFailsAll.filter((f) => f.phase === "centred");
 const centredSmallFails = hitFailsAll.filter((f) => f.phase === "centredSmall");
 console.log(`النقرة: ${testedRestTotal} نقطة في الموضع · ${testedCentredTotal} نقطة بعد التوسيط — المركز وأربعة أطراف لكل عنصر مقيس داخل الشاشة، بـelementFromPoint`);
 console.log(`المكسوّ في موضعه: ${restFails.length} · المكسوّ عند توسيطه: ${centredFails.length} · أصغر من هدف كامل حتى موسَّطًا: ${centredSmallFails.length} (ثلاثة أسئلة: عيب في الموضع، ولا يُوصل إليه أصلًا، ولا يُرى بحجمه أبدًا)`);
-console.log(`على حدّ الشريط (أقلّ من ${CLEARANCE} بكسل): ${closeCallsAll.length} — مسافة تُطبع لكل واحد، لأن عنصرًا على الحدّ يتقلّب بين تشغيلين`);
+console.log(`على حدّ الشريط (أقلّ من ${CLEARANCE} بكسل): ${closeCallsAll.length} — تُقاس في نهاية تمرير الحاوية، حيث مسافة آخر عنصر حقيقة تخطيط لا موضع تمرير؛ وعند أوّل التمرير كان الرقم يقيس إلى أين وصل المستخدم. الأرضية ${CLEARANCE} بكسل لم تُمَسّ`);
+if (quizSubject) console.log(`موضوع الاختبار المقيس: «${quizSubject}» — حالة الجولة تُمسح قبل القياس، والسؤال يُطبع مع عدده لأن الاختبار يخلط الأسئلة في كل تحميل`);
 for (const c of closeCallsAll) console.error(`  ✗ ${c.route}: «${c.el}» على ${c.gap} بكسل من حدّ الشريط (المطلوب ${CLEARANCE} على الأقل)`);
 for (const f of hitFailsAll) console.error(f.phase === "centredSmall"
   ? `  ✗ ${f.route} [موسَّطًا]: <${f.tag}> «${f.el}» — يظهر منه ${f.shown[0]}×${f.shown[1]} ولو وُسِّط، أي دون ${FLOOR}×${FLOOR} بأي حال`

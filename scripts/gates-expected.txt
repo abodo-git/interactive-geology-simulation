@@ -21,6 +21,7 @@ check:numerals
 check:claims
 check:mw-wording
 check:inventory
+check:plants
 check:teaching-links
 check:plan-numbers
 check:plan-card

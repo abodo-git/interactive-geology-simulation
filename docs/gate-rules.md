@@ -125,6 +125,13 @@ inside the page stayed where it was (gap 691.6 measured); and any offset compute
 a number about the past — the plant's 6 became 12.01 by the time the gate read it. A position fixed to the bar's edge is
 a statement about now.
 
+**The general form, one step past the declared delta: a plant must assert the value it intended, not merely a value
+that differs.** Both causes above passed a "did the number move" test. The pinned button moved a number to 691.6 where
+it meant 5, and the stale offset moved a number to 12.01 where it meant 6; a plant that only checks that something
+changed calls both a pass. So a plant asserts the quantity it meant to produce — 5px from the bar's edge, on the
+element it planted, named in the failure list — and a plant that produces a different quantity is red even when the
+gate reddens.
+
 **And a series that cannot fail is not a measurement.** Scrolling a container with `scrollTop` and sampling afterwards
 gave ten identical readings, because navigating to the same hash does not reset the container's scroll: the series was
 ten readings of the end state. Reset scroll explicitly before a series, and check that the series can move at all.

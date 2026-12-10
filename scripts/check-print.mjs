@@ -272,6 +272,7 @@ try {
   // تختلف الصورة — لقطة من حالة غير الحالة المعروضة عيبٌ لا تجميل.
   const CAP = { minSd: 8, minBuckets: 6, minW: 600, minH: 300, minDiff: 0.5 };
   const capFails = [];
+  const capUnmeasured = [];
   const capNotes = [];
   const decodePng = (buf) => {
     let p = 8, w = 0, h = 0, bd = 0, ct = 0, il = 0; const idat = [];
@@ -386,7 +387,9 @@ try {
     if (!(diff >= CAP.minDiff)) capFails.push(`إطفاء «الأسماء» غيّر الصورة بمقدار ${diff.toFixed(2)} فقط والأرضية ${CAP.minDiff} — اللقطة لا تتبع الحالة المعروضة`);
     capNotes.push(`اللقطة ${A.w}×${A.h} انحراف ${A.sd.toFixed(1)} · ${A.buckets} مستوى · فرق تغيير الحالة ${diff.toFixed(2)}`);
   } catch (e) {
-    capFails.push(`تعذّر فحص لقطة الصفائح: ${e.message}`);
+    // لم يُفحص ليس إخفاقًا: متصفّح لم يفتح لا يقول شيئًا عن الورقة. يُعدّ في
+    // عدّاده ويُطبع في سطره، بدل أن يُقرأ «1 إخفاق لقطة» وهو لم ينظر.
+    capUnmeasured.push(`تعذّر فحص لقطة الصفائح: ${e.message}`);
   }
 
   // التصادم والتجاوز على الورق. الرسالة تُسمّي الصندوقين لا تعدّهما: «تراكب في
@@ -401,6 +404,7 @@ try {
     }
     for (const c of d.clipped) capFails.push(`${route}: «${c.t}» (${c.s}) يخرج عن عرض الورقة ${c.left}..${c.right} من ${c.W}`);
   }
+  for (const f of capUnmeasured) console.error("⤬ " + f);
   for (const f of capFails) console.error("✗ " + f);
   if (capFails.length) failed++;
 
@@ -428,20 +432,20 @@ try {
     restore();
     process.exit(process.exitCode || 0);
   }
-  if (failed || unmeasured.length) {
+  if (failed || unmeasured.length || capUnmeasured.length) {
     const measured = ROUTES.length - unmeasured.length;
     if (failed) {
-      console.error(`✗ إخفاق في الطباعة: ${textFailed} من ${ROUTES.length} معامل بنصّ ناقص، و${capFails.length} إخفاق لقطة` +
+      console.error(`✗ إخفاق في الطباعة: ${textFailed} من ${ROUTES.length} معامل بنصّ ناقص · ${capFails.length} إخفاق قياس · ${capUnmeasured.length} تعذّر فحص` +
         (unmeasured.length ? ` · وتعذّر قياس ${unmeasured.length}: ${unmeasured.join("، ")}` : ""));
     } else {
-      console.error(`⚠ تعذّر القياس، لا حكم على الورقة: ${unmeasured.length} من ${ROUTES.length} معملًا لم يُطبع أصلًا (${unmeasured.join("، ")})، و${measured} قِيس سليمًا.`);
+      console.error(`⚠ تعذّر القياس، لا حكم على الورقة: ${unmeasured.length} من ${ROUTES.length} معملًا لم يُطبع أصلًا${unmeasured.length ? ` (${unmeasured.join("، ")})` : ""}، و${measured} قِيس سليمًا · ${capUnmeasured.length} فحص لقطة تعذّر (لا إخفاق، ولم يُقرأ).`);
       console.error("  هذا رمز الخروج 2: كروم لم يُكمل الطباعة، فلم تُقرأ الورقة. أعد التشغيل؛ لا تصلح ورقةً لم تُقرأ.");
     }
     process.exitCode = failed ? 1 : 2;
   }
   const totalS = Math.round((Date.now() - gateT0) / 1000);
   console.log(`⏱ الطباعة: ${totalS} ث للمسارات ${MINE.length} · السقف ${PRINT_TOTAL_BUDGET_S} ث · الهامش ${PRINT_TOTAL_BUDGET_S - totalS} ث${unmeasured.length ? ` · ${unmeasured.length} بلا قياس` : ""}`);
-  if (!failed && !unmeasured.length) console.log(`✓ الطباعة سليمة: ${MINE.length} من ${ROUTES.length} معامل بجسم حقيقي · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يعيد صندوقًا إلى absolute — عائلة عيب الزلازل؛ تصادم من سبب آخر لم يُشهَد أحمر · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة لا يُسقط إلا ${PRINT_PLANT_REACH.join("، ")} — البقية تطبع جسمها خارج .lab-stage، فلم يُشهَد أن هذه البوّابة تُسقطها على عيب حقيقي`);
+  if (!failed && !unmeasured.length && !capUnmeasured.length) console.log(`✓ الطباعة سليمة: ${MINE.length} من ${ROUTES.length} معامل بجسم حقيقي · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يعيد صندوقًا إلى absolute — عائلة عيب الزلازل؛ تصادم من سبب آخر لم يُشهَد أحمر · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة لا يُسقط إلا ${PRINT_PLANT_REACH.join("، ")} — البقية تطبع جسمها خارج .lab-stage، فلم يُشهَد أن هذه البوّابة تُسقطها على عيب حقيقي`);
 } finally {
   preview.kill("SIGTERM");
 }

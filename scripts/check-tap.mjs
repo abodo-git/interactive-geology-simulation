@@ -35,6 +35,10 @@ const FLOOR = 44;
 // وقبولُه بالتسامح المسطور شيء، وقبولُه بتقريب الصندوق إلى 44 شيء آخر: الأول
 // يُقرأ، والثاني يجعل في الوثيقة 44 وفي المقارنة 43.
 const TOL = 0.05;
+// مسافة الأمان من حدّ شريط التنقّل: عنصر على الحدّ بالضبط يمرّ أو يسقط بحسب
+// البكسل الذي يصادف مرور التخطيط، فيتقلّب العدّ. 8 بكسل أكبر من أي حيود
+// كسري مرصود (0.3) وأصغر من أن يزحزح تصميمًا سليمًا، فما دونه يُسمّى بمسافته.
+const CLEARANCE = 8;
 const PLANT = process.env.TAP_PLANT || "";
 
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
@@ -79,6 +83,16 @@ const PROBE = `(() => {
     if (interactiveAncestor(el)) { excl.inInteractive++; continue; }
     add(el, st.cursor === "pointer" ? "cursor" : "tabindex");
   }
+  // شريط التنقّل السفلي الثابت: هو ما يسرق النقرة، فيُقاس ويُسمّى.
+  const navEl = [...document.querySelectorAll("nav")].find((n) => {
+    const st = getComputedStyle(n);
+    if (st.position !== "fixed" || st.display === "none" || st.visibility === "hidden") return false;
+    const r = n.getBoundingClientRect();
+    return r.height > 0 && r.bottom >= window.innerHeight - 2;
+  });
+  const navTop = navEl ? navEl.getBoundingClientRect().top : null;
+  const CLEARANCE = 8;
+  const closeCalls = [];
   const byWhy = { semantic: 0, cursor: 0, tabindex: 0 };
   const violations = [];
   const hitFails = [];
@@ -114,6 +128,14 @@ const PROBE = `(() => {
     }
     if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) { excl.offViewport++; continue; }
     measured.push(el);
+    // مسافة الأمان: عنصر يقف على حدّ الشريط بالضبط يمرّ أو يسقط بحسب البكسل
+    // الذي يصادف مرور التخطيط — فيتقلّب العدّ بين تشغيلين. الحدّ نفسه هو
+    // العيب: عنصر على حدّ الشريط يُلمس بالخطأ. فيُسمّى بمسافته، ويصير
+    // التقلّب مستحيلًا لأن ما كان يتقلّب صار غير مسموح.
+    if (navEl && !navEl.contains(el)) {
+      const gap = navTop - r.bottom;
+      if (gap >= 0 && gap < CLEARANCE) closeCalls.push({ el: label(el), gap: Number(gap.toFixed(2)) });
+    }
   }
   // تمريرة ١ — في موضعه: هل يصل الإصبع إليه حيث يراه المستخدم؟
   for (const el of measured) {
@@ -131,7 +153,7 @@ const PROBE = `(() => {
     testedCentred += p2.tested;
     if (p2.misses.length) hitFails.push({ phase: "centred", el: label(el), tag: el.tagName.toLowerCase(), tested: p2.tested, misses: p2.misses });
   }
-  return { pop: pop.length, byWhy, excl, violations, hitFails, testedRest, testedCentred };
+  return { pop: pop.length, byWhy, excl, violations, hitFails, testedRest, testedCentred, closeCalls, navTop };
 })()`;
 
 const failures = [];
@@ -141,6 +163,7 @@ let measured = 0;
 const exclTotal = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0, offViewport: 0 };
 let testedRestTotal = 0, testedCentredTotal = 0;
 const hitFailsAll = [];
+const closeCallsAll = [];
 const byWhyTotal = { semantic: 0, cursor: 0, tabindex: 0 };
 for (const route of ROUTES) {
   await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
@@ -174,6 +197,7 @@ for (const route of ROUTES) {
   testedRestTotal += p.testedRest || 0;
   testedCentredTotal += p.testedCentred || 0;
   for (const f of p.hitFails || []) hitFailsAll.push({ route, ...f });
+  for (const c of p.closeCalls || []) closeCallsAll.push({ route, ...c });
   console.log(`· ${route}: جمهور ${p.pop} · مقيس ${p.byWhy.semantic + p.byWhy.cursor + p.byWhy.tabindex} (دلالي ${p.byWhy.semantic} · مؤشر ${p.byWhy.cursor} · تبويب ${p.byWhy.tabindex}) · مستثنى ${p.excl.hidden + p.excl.disabled + p.excl.sr + p.excl.inIcon + p.excl.inInteractive} · تحت ${FLOOR}: ${p.violations.length}`);
   for (const v of p.violations) failures.push(`${route}: <${v.tag}> ${v.w.toFixed(3)}×${v.h.toFixed(3)} «${v.t}» (${v.why === "semantic" ? "دلالي" : v.why === "cursor" ? "مؤشر" : "تبويب"})`);
 
@@ -186,8 +210,11 @@ const restFails = hitFailsAll.filter((f) => f.phase === "rest");
 const centredFails = hitFailsAll.filter((f) => f.phase === "centred");
 console.log(`النقرة: ${testedRestTotal} نقطة في الموضع · ${testedCentredTotal} نقطة بعد التوسيط — المركز وأربعة أطراف لكل عنصر مقيس داخل الشاشة، بـelementFromPoint`);
 console.log(`المكسوّ في موضعه: ${restFails.length} · المكسوّ عند توسيطه: ${centredFails.length} (سؤالان: الأول عيب في الموضع، والثاني لا يُوصل إليه أصلًا)`);
+console.log(`على حدّ الشريط (أقلّ من ${CLEARANCE} بكسل): ${closeCallsAll.length} — مسافة تُطبع لكل واحد، لأن عنصرًا على الحدّ يتقلّب بين تشغيلين`);
+for (const c of closeCallsAll) console.error(`  ✗ ${c.route}: «${c.el}» على ${c.gap} بكسل من حدّ الشريط (المطلوب ${CLEARANCE} على الأقل)`);
 for (const f of hitFailsAll) console.error(`  ✗ ${f.route} [${f.phase === "rest" ? "في موضعه" : "موسَّطًا"}]: <${f.tag}> «${f.el}» — ${f.misses.length} من ${f.tested} نقطة (${f.misses.join("، ")})`);
 if (restFails.length) failures.push(`${restFails.length} عنصرًا يغطّيه غيره في موضعه`);
+if (closeCallsAll.length) failures.push(`${closeCallsAll.length} عنصرًا على أقلّ من ${CLEARANCE} بكسل من حدّ الشريط`);
 if (centredFails.length) failures.push(`${centredFails.length} عنصرًا يغطّيه غيره ولو وُسِّط`);
 if (unmeasured.length) {
   console.error(`\n✗ تعذّر القياس، لا حكم على الصفحة: ${unmeasured.length} مسارًا لم تُركَّب (${unmeasured.join("، ")}) — أعد التشغيل؛ لا تُعدّ نظيفة.`);
@@ -195,8 +222,8 @@ if (unmeasured.length) {
 }
 if (failures.length) {
   for (const f of failures) console.error("  ✗ " + f);
-  console.error(`\n✗ أهداف اللمس: ${violationsTotal} تحت ${FLOOR}×${FLOOR} · ${restFails.length} يغطّيه غيره في موضعه · ${centredFails.length} يغطّيه غيره ولو وُسِّط — الصندوق يُقاس خامًّا بلا تقريب، والنقرة تُقاس بـelementFromPoint.`);
+  console.error(`\n✗ أهداف اللمس: ${violationsTotal} تحت ${FLOOR}×${FLOOR} · ${restFails.length} يغطّيه غيره في موضعه · ${centredFails.length} يغطّيه غيره ولو وُسِّط · ${closeCallsAll.length} على حدّ الشريط — الصندوق يُقاس خامًّا بلا تقريب، والنقرة تُقاس بـelementFromPoint.`);
   done(1);
 }
-console.log(`✓ أهداف اللمس: كل ${measured} عنصرًا تفاعليًا مقيسًا عند 360 بلغ ${FLOOR}×${FLOOR} (بتسامح ${TOL}px) · 0 مكسوّ في موضعه · 0 مكسوّ عند توسيطه · والمستثنى مسمّى بعدده وسببه`);
+console.log(`✓ أهداف اللمس: كل ${measured} عنصرًا تفاعليًا مقيسًا عند 360 بلغ ${FLOOR}×${FLOOR} (بتسامح ${TOL}px) · 0 مكسوّ في موضعه · 0 مكسوّ عند توسيطه · 0 على أقلّ من ${CLEARANCE} بكسل من حدّ الشريط · والمستثنى مسمّى بعدده وسببه`);
 done(0);

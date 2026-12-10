@@ -41,7 +41,14 @@ const label = (j) => {
   return shard ? `${base} [${shard[1]}]` : base;
 };
 
-const run = (j, cap = CAP) => new Promise((res) => {
+// سقفٌ لكل فحص لا سقف واحد: بوّابات الطباعة تطبع سبعة معامل على كروم حقيقي،
+// وقِيس مسار quake في تشغيلين 93 ث و280 ث (الثاني بمحاولتين)، فسقفها أكبر من
+// سقف فحص يقرأ DOM في ثوانٍ. السقف الموحّد 300 ث كان يقتل الطباعة على آلة بطيئة
+// ويسمّيها KILLED — إخفاق كاذب، وهو نفس العطب الذي وُجد المشغّل لمنعه.
+const CAPS = { default: CAP, print: 1200 };
+const capFor = (l) => (/print/.test(l) ? CAPS.print : CAPS.default);
+
+const run = (j, cap = capFor(label(j))) => new Promise((res) => {
   const started = Date.now();
   // detached: مجموعة عمليات خاصة بالفحص. قتل الشل وحده كان يترك الفحص يجري
   // ويكمل، فيُطبع KILLED عن فحص نجح — إخفاق كاذب بنفس سوء النجاح الكاذب.
@@ -115,7 +122,7 @@ if (!jobs.length) {
   process.exit(1);
 }
 
-console.log(`حدّ الفحص ${CAP}s لكل فحص · ${jobs.length} فحصًا · ${jobs.map(label).join(" ← ")}`);
+console.log(`حدّ الفحص ${CAPS.default}s (بوّابات الطباعة ${CAPS.print}s) · ${jobs.length} فحصًا · ${jobs.map(label).join(" ← ")}`);
 const results = [];
 for (const j of jobs) {
   // نزع المتصفحات المتروكة قبل كل فحص: فحص قُتل عند السقف يترك متصفّحه حيًّا،
@@ -127,7 +134,7 @@ for (const j of jobs) {
   } catch { /* النزع ليس شرطًا للفحص */ }
   const r = await run(j);
   results.push(r);
-  if (r.killed) console.log(`✗ ${label(j)} KILLED at cap ${CAP}s — الفحص لم يكمل، ولا يُعدّ ناجحًا`);
+  if (r.killed) console.log(`✗ ${label(j)} KILLED at cap ${capFor(label(j))}s — الفحص لم يكمل، ولا يُعدّ ناجحًا`);
   else if (r.code !== 0) console.log(`✗ ${label(j)} ${r.secs.toFixed(1)}s exit ${r.code}${r.signal ? ` (${r.signal})` : ""}`);
   else {
     // سطر الفحص نفسه هو سطر النجاح: ما قاسه يُقرأ هنا، لا في تشغيل ثانٍ لقراءته.
@@ -141,7 +148,7 @@ const total = results.reduce((s, r) => s + r.secs, 0);
 console.log(`\n${results.length} فحصًا في ${total.toFixed(1)}s · ${results.length - bad.length} نجح · ${bad.length} أخفق`);
 if (bad.length) {
   for (const r of bad) {
-    console.error(`\n── ${label(r)} ${r.killed ? `KILLED at cap ${CAP}s` : `exit ${r.code}`} ──`);
+    console.error(`\n── ${label(r)} ${r.killed ? `KILLED at cap ${capFor(label(r))}s` : `exit ${r.code}`} ──`);
     const tail = r.out.trim().split("\n").slice(-14).join("\n");
     console.error(tail || "(لا مخرجات قبل الإخفاق)");
   }

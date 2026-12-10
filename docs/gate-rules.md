@@ -23,20 +23,34 @@ that moves its number; every plant in `check-tap.mjs` must be claimed by one row
 all fails the check.
 
 | rule | plant | what it moves |
+| tap.plant-effect | all | every plant declares the metric it moves and prints it before and after; a zero delta is a red, not a pass |
 | tap.floor | 1 | under-floor count 0 -> 22 on home, buttons forced to 30x30 by a stylesheet (inline styles lost the race with React's re-render and the plant had quietly stopped moving anything) |
-| tap.covered-rest | bar | covered at rest 0 -> 180 named, from a fixed overlay that touches no layout |
+| tap.covered-rest | bar | covered at rest 0 -> 15 on home, from a fixed overlay that touches no layout |
 | tap.covered-centred | nav | covered when centred 0 -> 4 named, from the pre-fix shell |
+| tap.never-at-size | never | visible under 44x44 even when centred 0 -> 1: a 44px button jailed in a 30px `overflow:hidden` wrapper |
 | tap.clearance | clearance | controls within 8px of the nav edge 0 -> 2 named (one at 7.01px) |
 | tap.precondition-exists | nonav | the bottom nav exists and is visible: exit 2, no count printed |
 | tap.precondition-edge | float | the bottom nav touches the screen edge: exit 2, no count printed |
 
-Known gap, named rather than implied: `tap.never-at-size` (visible under 44x44 even when centred) has no plant of its
-own since the nav moved into the flow - the `nav` plant now moves the covered counts instead. The number is printed and
-guarded by nothing that can move it.
+The first row governs the rest: a plant run prints `PLANT <name>: <metric> قبل X بعد Y — الأثر Δ`, and fails when Δ
+is not in the declared direction. "The gate went red" proves only that the gate can be red; it does not prove the plant
+moved the number it claims. `check:plants` fails a plant with no declared metric, or one declaring a zero minimum.
 
-Two plants have already rotted silently and been rebuilt, which is why the ledger below exists: `bar` and `nav` were
-measured against a shell whose bar sat at the top of the column, and `1` stopped moving anything when React began
-re-rendering the button it styled. A plant that cannot move its number is a name, not a guard.
+## One rule, found three ways: the source said one thing, the page said another
+Selecting or moving something by a fact about the source rather than by what the page does. Three instances, three
+commits, one rule - and in each one the source looked right while the page disagreed:
+
+- **The Tailwind class.** `check-stage` found the bottom bar by `.includes('bottom-0')`. When the bar moved from `fixed`
+  into the flow the class went away, so the gate reported no bottom nav - and, worse, `check-tap`'s 8px clearance rule
+  went a whole round with no subject to measure and printed `0` (commits `9eadca6`, `c961ed2`).
+- **The first-of-type circle.** `check-stage` read `g.querySelector('circle')` for a band's stroke. The inner core
+  gained a transparent hit disc, so the first circle became the disc and the gate read a band with a stroke width of
+  zero (commit `c961ed2`).
+- **The inline style on a React node.** `TAP_PLANT=1` set `style.width` on a button; React re-rendered and overwrote it,
+  so the plant reverted cleanly, exited 0, kept its name and moved nothing (commit `a6b49a9`).
+
+Only the page counts. A class name, a DOM order and an inline style are facts about the source; a position, a
+`data-*` name put there for the measurement, or an asserted effect is a fact about what the person sees.
 
 ## Plant ledger
 `docs/plant-ledger.json` records, per plant, the source fingerprint (`src` + `public` + build configs) it last ran to

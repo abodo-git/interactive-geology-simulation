@@ -249,10 +249,9 @@ let testedRestTotal = 0, testedCentredTotal = 0;
 const hitFailsAll = [];
 const closeCallsAll = [];
 const byWhyTotal = { semantic: 0, cursor: 0, tabindex: 0 };
-for (const route of ROUTES) {
-  await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
-  await send("Page.navigate", { url: `${BASE}#/${route}` });
-  await sleep(1500);
+// تطبيق النبات في مكانه: دالة واحدة تُنادى من القياس ومن فحص الأثر، فلا
+// ينحرف أحدهما عن الآخر.
+const applyPlant = async (route) => {
   // نبات "nav" يعيد الهيكل الذي كان قبل الإصلاح، لا شيئًا آخر: الشريط مثبّتًا
   // خارج التدفّق، والجذر ليس عمودًا مرنًا، والمحتوى بطول الشاشة تحته. إن لم
   // يُقرأ أحمر فالنبات لا يحرس الإصلاح القائم (عمود مرن والشريط في التدفّق)
@@ -345,6 +344,70 @@ for (const route of ROUTES) {
     console.log("PLANT 1: أوّل زرّ في المحتوى 30×30 بورقة أنماط — يجب أن يظهر تحت الأرضية");
     await sleep(200);
   }
+  // نبات "never": عنصر صندوقه 44 لكنّه محبوس في حاوية 30px — يظهر منه 30
+  // ولو وُسِّط. يحرس السؤال الثالث، وهو الوحيد الذي لم يكن له نبات.
+  if (PLANT === "never" && route === "home") {
+    const r = await ev(`(() => {
+      const b = document.querySelector('#main-content button');
+      if (!b || !b.parentNode) return 0;
+      const w = document.createElement('div');
+      w.id = 'tap-plant-never';
+      w.style.cssText = 'height:30px;overflow:hidden;display:block';
+      b.parentNode.insertBefore(w, b);
+      w.appendChild(b);
+      return 1;
+    })()`);
+    if (r !== 1) { console.error("✗ نبات never لم يجد زرًّا — لا قياس"); plantBroken = true; done(2); }
+    console.log("PLANT never: زرّ محبوس في حاوية 30px — يجب أن يُعدّ «أصغر من هدف كامل ولو موسَّطًا»");
+    await sleep(250);
+  }
+};
+
+// أثر كل نبات، معلن قبل تشغيله: العدد الذي يزعم تحريكه واتجاهه. ونبات يمرّ
+// أخضر وهو لا يحرّك عدده نبات لم يفعل شيئًا واسمه بقي — وهذا ما حدث فعلًا:
+// نبات 1 كان يضبط أنماطًا سطرية يمسحها React، فطُبع «تحت 44: 0» في تشغيله.
+const PLANT_EXPECT = {
+  "1": { metric: "under44", min: 1 },
+  "bar": { metric: "rest", min: 1 },
+  "nav": { metric: "centred", min: 1 },
+  "never": { metric: "centredSmall", min: 1 },
+  "clearance": { metric: "clearance", min: 1 },
+  "nonav": { metric: "precondition", min: 1 },
+  "float": { metric: "precondition", min: 1 },
+};
+const countsOf = (p) => (p ? {
+  under44: p.violations.length,
+  rest: p.hitFails.filter((f) => f.phase === "rest").length,
+  centred: p.hitFails.filter((f) => f.phase === "centred").length,
+  centredSmall: p.hitFails.filter((f) => f.phase === "centredSmall").length,
+  clearance: p.closeCalls.length,
+  precondition: p.navAtEdge ? 0 : 1,
+} : null);
+if (PLANT) {
+  const exp = PLANT_EXPECT[PLANT];
+  if (!exp) { console.error(`✗ نبات بلا إعلان أثر: ${PLANT} — لا يُشغَّل نبات لا يقول ماذا يحرّك`); done(2); }
+  await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
+  await send("Page.navigate", { url: `${BASE}#/home` });
+  await sleep(1500);
+  const before = countsOf(await ev(PROBE));
+  await applyPlant("home");
+  await sleep(300);
+  const after = countsOf(await ev(PROBE));
+  const b = before ? before[exp.metric] : null, a = after ? after[exp.metric] : null;
+  const moved = b === null || a === null ? null : a - b;
+  console.log(`PLANT ${PLANT}: ${exp.metric} قبل ${b} بعد ${a} — الأثر ${moved === null ? "غير مقروء" : moved}`);
+  if (moved === null || moved < exp.min) {
+    console.error(`✗ نبات ${PLANT} لم يحرّك ${exp.metric} في الاتجاه المتوقّع (قبل ${b}، بعد ${a}) — نبات لا يحرّك عدده ليس حارسًا، وهو أحمر لا صامت`);
+    plantBroken = true;
+    done(1);
+  }
+}
+
+for (const route of ROUTES) {
+  await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
+  await send("Page.navigate", { url: `${BASE}#/${route}` });
+  await sleep(1500);
+  await applyPlant(route);
   // التركيب يُقاس بأوّل عنصر تفاعلي في الجمهور، لا بالرابط ولا بالحالة: هذه هي
   // العقدة التي ستُقاس، فإن وُجدت فالصفحة ركّبت. (كان الشرط غير المعلن هو الرابط
   // في نسخة سابقة، فصار سؤال التركيب يتبع الموجّه بدل أن يتبع الصفحة.)

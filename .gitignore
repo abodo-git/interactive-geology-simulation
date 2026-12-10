@@ -6,3 +6,4 @@ dist/
 .env.local
 .env.production.local
 __pycache__/
+gates-ledger.json

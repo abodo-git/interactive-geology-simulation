@@ -1,0 +1,29 @@
+# حارس سير العمل نفسه. لماذا ملف مستقلّ: الملف الذي يحمل الفحص لا يستطيع أن يحرس
+# نفسه — لو انكسر deploy.yml لا خطوة فيه تُشغَّل، فينتج تشغيل بلا وظائف ولا يقول
+# شيئًا. في 2026-12-10 حدث ذلك بنقطتين داخل اسم خطوة غير مُقتبس.
+name: Workflow lint
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: workflow-lint
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Workflow files parse into their jobs and steps
+        run: npm run check:workflow

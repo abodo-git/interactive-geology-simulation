@@ -8,6 +8,7 @@
 #
 # إضافة فحص: أضفه هنا وفي package.json، وإلا أخفق السجلّ. حذف فحص: احذفه من هنا
 # عمدًا فيظهر الحذف في الفرق، لا في صمت مجموع أصغر.
+check:workflow
 typecheck
 check:vocab
 check:data

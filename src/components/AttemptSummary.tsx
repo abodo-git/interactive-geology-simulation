@@ -89,16 +89,31 @@ export default function AttemptSummary({ onClose }: { onClose: () => void }) {
         <div className="mb-2 flex items-center gap-2">
           <ClipboardList className="size-5 text-ember" />
           <h2 className="font-display text-lg font-black text-white">ملخص المحاولات</h2>
-          <button onClick={() => window.print()} className="ms-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11.5px] font-bold text-slate-300 hover:bg-white/[0.08]">
-            <Printer className="size-3.5" /> طباعة
-          </button>
+          {attempt && (
+            <button onClick={() => window.print()} className="ms-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11.5px] font-bold text-slate-300 hover:bg-white/[0.08]">
+              <Printer className="size-3.5" /> طباعة
+            </button>
+          )}
           <button onClick={onClose} aria-label="إغلاق الملخص" className="grid size-8 cursor-pointer place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
             <X className="size-4" />
           </button>
         </div>
 
         {!attempt ? (
-          <p className="text-[13px] font-medium leading-relaxed text-slate-300">لا محاولة في هذه الصفحة بعد. ابدأ الاختبار، ثم عُد إلى هنا.</p>
+          // الحالة الفارغة كانت طريقًا مسدودًا: جملة تقول «ابدأ الاختبار، ثم عُد
+          // إلى هنا» ولا زرّ يبدأه، وزرّ طباعة يطبع ورقة بيضاء. تُقرأ على 360x780
+          // لوحةً سوداء تملأ الشاشة بسطر واحد. فالجملة تبقى، ويُعطى الفعل الذي
+          // تسمّيه، ويُخفى ما لا يعمل.
+          <div className="space-y-3">
+            <p className="text-[13px] font-medium leading-relaxed text-slate-300">لا محاولة في هذه الصفحة بعد. ابدأ الاختبار، ثم عُد إلى هنا.</p>
+            <a
+              href="#/quiz"
+              onClick={onClose}
+              className="flex w-fit items-center gap-2 rounded-xl border border-ember/25 bg-ember/[0.06] px-3 py-2 text-[12.5px] font-bold text-ember hover:bg-ember/15"
+            >
+              <ArrowLeft className="size-4" /> ابدأ الاختبار
+            </a>
+          </div>
         ) : (
           <>
             <p className="mb-1 text-[12.5px] font-bold text-slate-200">أجبت بشكل صحيح على {correct} من {total}، وأخطأت في {missed.length}.</p>

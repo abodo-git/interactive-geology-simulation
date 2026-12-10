@@ -33,6 +33,9 @@ const PLANT_LINK = process.env.SUMMARY_PRINT_PLANT_LINK === "1";
 // نبات عدم التركيب: يُنزع اسم اللوحة في كل دورة، فلا تُركَّب أبدًا — يجب أن يُقرأ
 // إخفاقًا، ويجب أن تحمل الرسالة ما وُجد في الصفحة لحظة الانقضاء.
 const PLANT_NOMOUNT = process.env.SUMMARY_PRINT_PLANT_NOMOUNT === "1";
+// نبات الحالة الفارغة: ينزع زرّ البدء، فيجب أن يُقرأ إخفاقًا — لأنّ الفحص يقيس
+// الفعل لا الجملة.
+const EMPTY_PLANT = process.env.SUMMARY_EMPTY_PLANT === "1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
 // أرضية حجم الخط في الورقة: 11px. تُقاس كل عناصر النصّ المرسومة؛ ما تحت
@@ -329,6 +332,44 @@ else {
   }
   lines.push(`المحاولة الثانية (الصفّ أخطأ في الخطأ الثاني): ${got.length} رابطًا، و${expected.filter((e) => e.mis >= 1).length} منها على فهرس ≥ 1`);
 }
+
+// ── الحالة الفارغة: الملخص بلا محاولة ────────────────────────────────────
+// العطب وُجد بالقراءة على الموقع الحيّ عند 360x780: لوحة تملأ الشاشة، سطر واحد
+// يقول «ابدأ الاختبار، ثم عُد إلى هنا» ولا زرّ يبدأه، وزرّ طباعة يطبع ورقة بيضاء.
+// فالحالة الفارغة كانت طريقًا مسدودًا: تسمّي الفعل ولا تعطيه. هذا يقيس الفعل:
+// زرّ يذهب إلى الاختبار ويُقرأ السؤال بعده، ولا زرّ طباعة حين لا شيء يُطبع.
+await send("Emulation.setEmulatedMedia", { media: "screen" });
+await ev("(() => { try { sessionStorage.removeItem('geo_quiz_run'); return 1; } catch { return 0; } })()");
+await send("Page.navigate", { url: `${BASE}#/summary` });
+let empty = null;
+for (let i = 0; i < 60; i++) {
+  await sleep(250);
+  empty = await ev(`(() => { const a = document.querySelector('.summary-panel'); return a ? { mounted: true, text: (a.innerText || '').trim().slice(0, 90) } : { mounted: false }; })()`);
+  if (empty?.mounted) break;
+}
+if (!empty || !empty.mounted) failures.push("الحالة الفارغة: الملخص لم يُركَّب من #/summary بلا محاولة");
+else {
+  if (EMPTY_PLANT) await ev(`(() => { const a = document.querySelector('.summary-panel a[href="#/quiz"]'); if (a) a.remove(); return 1; })()`);
+  const st = await ev(`(() => {
+    const a = document.querySelector('.summary-panel');
+    const link = [...a.querySelectorAll('a')].find((x) => /ابدأ الاختبار/.test((x.innerText || '').trim()));
+    const print = [...a.querySelectorAll('button')].find((x) => /طباعة/.test((x.innerText || '').trim()));
+    return { href: link ? (link.getAttribute('href') || '') : null, print: !!print, text: (a.innerText || '').trim().slice(0, 90) };
+  })()`);
+  if (!st || st.href === null) failures.push(`الحالة الفارغة: لا زرّ يبدأ الاختبار — الجملة تسمّي الفعل ولا تعطيه («${st?.text || ""}»)`);
+  else if (!/#\/quiz$/.test(st.href)) failures.push(`الحالة الفارغة: زرّ البدء يشير إلى «${st.href}» لا إلى الاختبار`);
+  if (st && st.print) failures.push("الحالة الفارغة: زرّ الطباعة موجود ولا شيء يُطبع — ورقة بيضاء");
+  if (st && st.href) {
+    await ev(`(() => { const a = document.querySelector('.summary-panel'); const x = [...a.querySelectorAll('a')].find((y) => /ابدأ الاختبار/.test((y.innerText || '').trim())); if (x) x.click(); return 1; })()`);
+    let q = null;
+    for (let i = 0; i < 60; i++) { await sleep(250); q = await ev(`(() => ({ hash: location.hash, q: (document.body.innerText || "").includes("سؤال 1 من"), panel: !!document.querySelector('.summary-panel'), head: (() => { const t = document.body.innerText || ""; const i = t.indexOf("سؤال"); return i < 0 ? "لا كلمة سؤال" : t.slice(i, i + 24); })() }))()`); if (q.hash.startsWith("#/quiz") && q.q) break; }
+    if (!q || !q.hash.startsWith("#/quiz")) failures.push(`الحالة الفارغة: الزرّ لم ينقل إلى الاختبار (الرابط الآن ${q?.hash ?? "—"})`);
+    else if (!q.q) failures.push(`الحالة الفارغة: الانتقال إلى الاختبار بلا سؤال مرسوم — ما في الصفحة: «${q.head}»`);
+    else if (q.panel) failures.push("الحالة الفارغة: اللوحة بقيت مفتوحة بعد الانتقال إلى الاختبار");
+  }
+  lines.push(`الحالة الفارغة: «ابدأ الاختبار» ${st?.href ? `→ ${st.href}` : "غائب"} · زرّ الطباعة ${st?.print ? "موجود" : "غائب"} · النقل إلى الاختبار ${st?.href ? "مقيس" : "لم يُقس"}`);
+}
+if (EMPTY_PLANT) console.log("  (نبات: زرّ البدء منزوع)");
 
 console.log(lines.join("\n"));
 if (PLANT) console.log("  (نبات: أول وحدة فوق صفحة)");

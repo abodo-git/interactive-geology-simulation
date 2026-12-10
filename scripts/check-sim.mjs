@@ -20,6 +20,7 @@
 import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
 
 const PORT_WEB = 5900 + Math.floor(Math.random() * 120);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
@@ -144,11 +145,37 @@ const READY_PLANT = process.env.SIM_READY_PLANT === "1";
 // وبعيدة عن المهلة: ما يتجاوزها توقّفٌ حقيقي لا تذبذب. ومعه نباتٌ يخفضه إلى 1ms
 // فيُشغّل السطر ويُقرأ نصّه — الحدّ الذي لا يُرى يعمل ليس حدًّا.
 const READY_STALL_MS = process.env.SIM_STALL_PLANT === "1" ? 1 : 5000;
+// التنبيه الذي يتكرّر بلا تصعيد يصير سطرًا في سجلّ يُقرأ مرّة ثم يُتخطّى. فقاعدة
+// التصعيد مكتوبة هنا، وأرخصُ ما وجدناه: لا حالة بين التشغيلات (البوّابة تبدأ من
+// صفر كلّ مرّة)، بل دليلٌ يُجمع في اللحظة نفسها، وفشلٌ عند تكرار التوقّف في
+// التشغيل الواحد. الأرخص من فتح بندٍ باسم أحدهم في كلّ مرّة، والأصدق من انتظار
+// أن يقرأ أحدٌ سجلًّا.
+//   1) التوقّف الأوّل: يُطبع، ويُجمع معه ما يحسم المرشّح — عدد عمليات كروم
+//      والعمليات والخيوط والذاكرة في تلك اللحظة — ويُكتب في ملخّص الخطوة.
+//   2) توقّفٌ ثانٍ في التشغيل نفسه (المحاكيان كلاهما): يُفشل التشغيل. توقّفان
+//      ليسا حدثًا واحدًا، وأحدهما قد يكون تنازعًا عابرًا.
+//   3) عبر التشغيلات: SIM-READY والسطر أعلاه يجعلان التاريخ مقروءًا، فالوقوع
+//      الثالث يجد دليله مجموعًا لا يحتاج جمعًا جديدًا.
+let stallCount = 0;
+const stallEvidence = () => {
+  try {
+    const n = (cmd) => execFileSync("sh", ["-c", cmd], { encoding: "utf8" }).trim();
+    const chromeLive = n("ps -eo stat,comm | awk '$1 !~ /Z/ && $2 ~ /chrome/' | wc -l");
+    const procs = n("ps -e --no-headers | wc -l");
+    const threads = n("awk '/^Threads:/{s+=$2} END{print s}' /proc/[0-9]*/status 2>/dev/null || echo 0");
+    const tmax = n("cat /proc/sys/kernel/threads-max 2>/dev/null || echo 0");
+    const memAvail = n("awk '/MemAvailable/{print $2}' /proc/meminfo 2>/dev/null || echo 0");
+    return `كروم حيّة ${chromeLive} · عمليات ${procs} · خيوط ${threads}/${tmax} · ذاكرة متاحة ${memAvail}kB`;
+  } catch (e) { return `تعذّر جمع الدليل: ${e && e.message ? e.message : String(e)}`; }
+};
 const stallLine = (name, ms) => {
   if (ms <= READY_STALL_MS) return;
-  const msg = `⚠ SIM-STALL ${name}=${ms}ms يتجاوز حدّ التوقّف ${READY_STALL_MS}ms — المجموعة الخضراء 745–1530ms، فليست هذه ارتجافة: تحقيقٌ باسم مالكه، والمهلة ${12000}ms لم تبلغ بعد`;
+  stallCount++;
+  const ev = stallEvidence();
+  const msg = `⚠ SIM-STALL ${name}=${ms}ms يتجاوز حدّ التوقّف ${READY_STALL_MS}ms — المجموعة الخضراء 745–1530ms، فليست هذه ارتجافة: تحقيقٌ باسم مالكه، والمهلة 12000ms لم تبلغ بعد · ${ev}`;
   console.log(msg);
   if (process.env.GITHUB_ACTIONS === "true") console.log(`::warning title=SIM-STALL ${name}::${msg}`);
+  if (process.env.GITHUB_STEP_SUMMARY) { try { appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n- ${msg}\n`); } catch { /* لا ملخّص */ } }
 };
 if (READY_PLANT) {
   // الإثبات السالب: تأخير تركيب الشرائط عشر ثوانٍ — يجب أن تفشل الجهوزية باسمها
@@ -311,6 +338,10 @@ for (const l of lines) console.log(l);
   process.exit(1);
 });
 
+// التصعيد: توقّفان في تشغيل واحد ليسا حدثًا واحدًا. النبات يخفض العتبة إلى واحد
+// فيُرى المسار كاملًا ويعمل، وهو يخفض ولا يرفع.
+const STALL_FAIL_AT = process.env.SIM_STALL_ESCALATE_PLANT === "1" ? 1 : 2;
+if (stallCount >= STALL_FAIL_AT) fail(`توقّفات في تشغيل واحد: ${stallCount}، والحدّ ${STALL_FAIL_AT} عند توقّف يتجاوز ${READY_STALL_MS}ms — لم يعد حدثًا عابرًا: الدليل مجموع في السطر أعلاه (عمليات، خيوط، ذاكرة)، والحالة ترتفع من «تنازع غير مُثبت» إلى تحقيق`);
 // سطر واحد لكلّ تشغيل، بصيغة تُقرأ آليًّا عبر التشغيلات: زمن تركيب كلّ محاكٍ،
 // وعدد أخطاء الصفحة، وسياق WebGL. هذا ما يجعل «12 ثانية مرّةً واحدة» اتجاهًا أو
 // حادثةً معزولة، بلا انتظار تكرارها.

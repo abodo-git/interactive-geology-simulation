@@ -78,7 +78,22 @@ const click = async (x, y) => {
   return sel();
 };
 const box = JSON.parse(await ev(`(() => { const c = document.querySelector('canvas'); const r = c.getBoundingClientRect(); return JSON.stringify({ x: r.x, y: r.y, w: r.width, h: r.height }); })()`));
-const anchors = async () => JSON.parse(await ev(`JSON.stringify(window.__plateAnchors().map((a) => ({ id: a.p.id, name: a.p.name, x: a.x, y: a.y, facing: a.facing })))`));
+// المراسي لا تُقرأ إلا إذا تطابقت قراءتان متتاليتان: المشهد يدور في السكون
+// (قِيس: 0.45 درجة كل 600ms قبل إطفاء الدوران، و0.0 بعده). قراءة واحدة قد تقع
+// في وضعية والنقرة في أخرى — وهذا ما جعل مرساة «cocos» تُقاس عند (160,146)
+// وتُنقر عند (251,91).
+const anchorsRaw = async () => JSON.parse(await ev(`JSON.stringify(window.__plateAnchors().map((a) => ({ id: a.p.id, name: a.p.name, x: a.x, y: a.y, facing: a.facing })))`));
+const anchors = async () => {
+  let prev = await anchorsRaw();
+  for (let i = 0; i < 25; i++) {
+    await sleep(220);
+    const next = await anchorsRaw();
+    if (JSON.stringify(next) === JSON.stringify(prev)) return next;
+    prev = next;
+  }
+  fail("المراسي لم تستقرّ على قراءتين متطابقتين — لا يُنقر على مشهد يتحرّك");
+  return prev;
+};
 const setPose = async (deg) => { await ev(`window.__plateSetPose(${deg})`); await sleep(500); };
 const setSelect = async (v) => ev(`(() => {
   const s = document.querySelector('select[data-plate-select]');

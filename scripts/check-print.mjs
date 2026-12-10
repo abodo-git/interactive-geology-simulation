@@ -189,10 +189,19 @@ try {
     "--no-pdf-header-footer", "--window-size=1440,1000", "--virtual-time-budget=9000", "--disable-dev-shm-usage"];
   // غرس «تعذّر القياس»: سقف 1 ملّي ثانية يجعل المحاولتين تنقضيان حتمًا، فيُقرأ
   // الرمز 2 ورسالته بدل أن يُدّعى. PRINT_UNMEASURED_PLANT=1
-  const PRINT_TIMEOUT_MS = process.env.PRINT_UNMEASURED_PLANT === "1" ? 1 : 240000;
+  // 300 ث: أبطأ طباعة نجحت في قياس هي volcano 164 ث (تشغيل 48559694541)، فالسقف
+// 1.8× لها. و3× (وهو هامش بوّابة التباين) تعني 492 ث للمحاولة، ومع محاولتين
+  // تتجاوز السقف العام وحده؛ فالسقف العام هو الحارس الحقيقي، وهذا كاشف تعليق:
+  // الفرق بين «تعليق» و«بطء» يُقاس بالمجموع لا بمحاولة واحدة.
+  const PRINT_TIMEOUT_MS = process.env.PRINT_UNMEASURED_PLANT === "1" ? 1 : 300000;
   // وسقف للبوّابة كلها: سبعة مسارات بمحاولتين لكل مسار تعني أن أسوأ حالة بلا
   // سقف عام هي 56 دقيقة. السقف العام لا يحكم على ورقة: إذا انقضى فالقياس توقّف،
   // والرمز 2 يقول ذلك ويسمّي المنقضي.
+  // السقف العام مشتقّ من مجموع مقيس لا من رقم مستدير: مجموع المسارات السبعة
+  // قِيس 302 ث (48559694541) و397 ث (48565030579)، وأسوأ حالة مرصودة بمسارَي
+  // الطباعة في أقصاهما معًا 489 ث (quake 280 + volcano 164 + الباقي 45). فالسقف
+  // 900 ث = 1.8× تلك الحالة، و2.3× أسوأ مجموع مقيس. وأسوأ حالة بلا سقف عام
+  // (سبعة مسارات بمحاولتين 300 ث) 70 دقيقة.
   const PRINT_TOTAL_BUDGET_S = Number(process.env.PRINT_TOTAL_BUDGET_S || 900);
   const gateT0 = Date.now();
   const rows = [];
@@ -429,7 +438,9 @@ try {
     }
     process.exitCode = failed ? 1 : 2;
   }
-  else if (!unmeasured.length) console.log(`✓ الطباعة سليمة: ${MINE.length} من ${ROUTES.length} معامل بجسم حقيقي · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يعيد صندوقًا إلى absolute — عائلة عيب الزلازل؛ تصادم من سبب آخر لم يُشهَد أحمر · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة لا يُسقط إلا ${PRINT_PLANT_REACH.join("، ")} — البقية تطبع جسمها خارج .lab-stage، فلم يُشهَد أن هذه البوّابة تُسقطها على عيب حقيقي`);
+  const totalS = Math.round((Date.now() - gateT0) / 1000);
+  console.log(`⏱ الطباعة: ${totalS} ث للمسارات ${MINE.length} · السقف ${PRINT_TOTAL_BUDGET_S} ث · الهامش ${PRINT_TOTAL_BUDGET_S - totalS} ث${unmeasured.length ? ` · ${unmeasured.length} بلا قياس` : ""}`);
+  if (!failed && !unmeasured.length) console.log(`✓ الطباعة سليمة: ${MINE.length} من ${ROUTES.length} معامل بجسم حقيقي · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يعيد صندوقًا إلى absolute — عائلة عيب الزلازل؛ تصادم من سبب آخر لم يُشهَد أحمر · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة لا يُسقط إلا ${PRINT_PLANT_REACH.join("، ")} — البقية تطبع جسمها خارج .lab-stage، فلم يُشهَد أن هذه البوّابة تُسقطها على عيب حقيقي`);
 } finally {
   preview.kill("SIGTERM");
 }

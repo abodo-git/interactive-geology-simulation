@@ -70,6 +70,53 @@ its verdict on. Every normal `check:tap` run prints how many plants are proven o
 as unproven. Printed, never blocking: a plant nobody has run since the code moved is exactly the state that let the
 8px rule print `0` for a round.
 
+**A stamp needs three things, not one.** The plant must print the verdict it is supposed to print (`1` for a page
+plant: the planted defect must redden the gate; `2` for a precondition plant: it must fall with no count), its declared
+delta must move in the declared direction, and **its own subject must be named in the gate's own failure list**. Until
+2026-12-10 the first was not required at all: any exit but `2` recorded a stamp, so a plant that passed green earned
+one. The `never` plant was stamped that way while proving nothing — its subject, the first `#main-content button`, sat
+above the viewport (`top −251.11`, `scrollY 0`), was excluded as off-screen, and the `+1` the effect line reported came
+from a different element pushed by the reflow. A true delta attached to a stranger is the same defect as a true number
+attached to the wrong quantity. It now plants on a control the gate measures, exits `2` if its subject lands off
+screen, and the run it produces reddens the gate with `<button> «اختبار المفاهيم83 سؤالًا» — يظهر منه 163×30` named.
+
+**The denominator is always printed**: `0 من 7 مُثبَتة`, never `0 مُثبَتة · 6 غير مُثبَتة`. Six and six do not add up
+to the truth and read as complete. The set is derived from `PLANT_EXPECT` — `const PLANTS = Object.keys(PLANT_EXPECT)`
+— and `check:plants` fails if that line becomes a second hand-kept copy again, and prints ledger-versus-guarded counts
+with the names that differ (`السجلّ: 7 نباتًا · المحروس: 7 · لا ناقص`). The hand list had stayed at six after the
+seventh plant was born in its declaration, so `never`'s ledger row was written on every run and never read: one plant
+in seven could not be reported unproven. On tree `72e2c3dea46716dd` six of seven are proven; `clearance` is named
+unproven, and it is the next item.
+
+## Two ends of a measurement live in one space
+The clearance plant computed its `translateY` at the top of the scroll container while the gate reads the gap at the
+end of it, so the planted 6px was read as `6 + scroll` and the plant printed `0` on a tree that holds the rule. Adding
+the scroll term would make the number right today and wrong the first time the transform changes. Read both ends in one
+space instead: the plant scrolls the container to its end first, chooses its subject there, and computes the offset in
+that state. The same confusion produced the `nav` plant's death: it rebuilt the pre-fix shell by selecting
+`#root > div`, and after the shell was rebuilt that selector pointed at another node, so it recreated a shape rather
+than the defect. Both now reproduce their effect, not their markup.
+
+**Two halves, one rule.** A plant that puts back a *form* instead of a *condition* stops guarding the moment the form
+is rebuilt: the selector still resolves, so nothing complains, and the number it moves is no longer the number the
+rule is about. And a plant that reaches its number through a mechanism the product does not have is not measuring the
+product: `overflow: hidden` stays scrollable *programmatically*, so `scrollIntoView` could scroll a container a person
+cannot scroll, and the gate passed a state the real structure never reaches. Before adding a plant, ask what a person
+can do to the page, and make the plant do that; if the plant needs a mechanism the product lacks, it is measuring the
+plant.
+
+**And the clearance plant's own last six pixels.** With the subject, the space and the stylesheet all correct, the run
+still printed `0`: the plant measured its gap as 6 at the moment it planted, and the gate read 12.11 at the moment it
+measured, with the transform still present (`matrix(1, 0, 0, 1, 0, 333.5)`) and the element inside the measured set.
+So the offset was computed against a layout that moved 6.11px before the reading. A position computed once from a
+moving layout is a number about the past; a fixed position (bottom: nav height + 6) is a number about the moment. That
+is the remaining item, and `clearance` is the one plant of seven that carries no stamp.
+
+**And the clearance itself, measured on the real tree** (360×780, each element's own scroller at its end, both ends in
+the same space, 12 routes): the smallest gap is **21px** on `plates`; `volcano` 42.16, `quiz` 84.53, the rest hundreds.
+No control sits within 8px of the bar. The rule is held; the plant was measuring the wrong thing, which is the
+instrument outcome, not a product defect.
+
 ## 1. The instrument's reference must be what the measurement assumes
 Before a number is trusted, verify its reference: the frame is static, the box equals what is drawn,
 the file went through the same normalisation. Stale ref, a label box 15% smaller than the drawn sprite,
@@ -1902,7 +1949,7 @@ poppler-utils`: `E: Unable to locate package`, رمز 100. ولم تكن بوّ�
 | سقف الفحص محليًا | `verify-local.mjs` | 300 ث، و**1200 ث لبوّابات الطباعة** | فحص واحد | السقف الموحّد كان يقتل الطباعة على آلة بطيئة ويسمّيها KILLED — إخفاق كاذب. صار لكل نوع سقفه. |
 | المحاولات | contrast 3/مسار · touch 3 · print 2 | — | تقلّب | لم تتغيّر. |
 | **بلا حدّ أصلًا** | `check-summary-print` · `note-print` · `plan-print` · `mis-print` · `ws-print` · `print-floor` | لا مهلة على كروم ولا على CDP | طباعة معلّقة تحجب حتى سقف المهمّة (360 د) | **الضمان المكتوب، لا الصمت**: لا سقف لكل بوّابة؛ السقف هو سقف المهمّة 360 دقيقة؛ والمهمّة المقتولة تُقرأ «لم يُشغَّل» من حارس `always()` في السجلّ — صادق وبطيء. **وجولة محدّدة بتاريخ**: 2026-12-17، لكل بوّابة سقف مشتقّ من مجموعها المقيس هي (كما اشتُقّ 900 لبوّابة الطباعة)، لا رقم مخترَع. |
-| سقف خطوة/مهمّة في CI | `deploy.yml` | لا شيء مضبوط | المهمّة | الافتراضي 360 د، والتشغيل البطيء 27 د = 7.5%. |
+| سقف خطوة البوّابات | `deploy.yml` | **3060 ث (51 د)**، ومعه `timeout-minutes: 51` | مهمّة gates كلها | مشتقّ من **1515 ث** (48616836414، أوّل تشغيل يحوي `check:tap`) ×2، والهامش 1710 ث. **والتشغيل التالي على الشجرة نفسها جاء 1350 ث (−10.9%)**، فهو أحدث قياس لا مصدر السقف: السقف مقصود على الأبطأ لا على الأحدث، وإلا نُصف الهامش على قراءة واحدة. الرقمان مكتوبان هنا معًا ليقرأ القارئ أيّهما المصدر وأيّهما أحدث، ولا يعيد الاشتقاق من 1350. |
 
 - **الدرس المطبَّق**: السقف يُقاس على أبطأ تشغيل مرصود لا على أسرع، ويُسمّى هامشه
   في السطر نفسه (كما يفعل التباين). والسقف الذي لا هامش له ليس حذرًا، بل بوّابة

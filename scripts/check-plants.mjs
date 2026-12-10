@@ -56,9 +56,25 @@ for (const k of expect.keys()) if (!real.has(k)) bad.push(`أثر معلن لن�
 const metaRow = rows.find((r) => r.plant === "all");
 if (!metaRow) bad.push("لا صفّ لقاعدة أثر النبات (tap.plant-effect ⇒ all)");
 
+// مجموعة السجلّ ومجموعة النباتات المحروسة. المقارنة تُطبع بالعددين وبالأسماء
+// المختلفة، لا بـ«يختلفان»: من يقرأ «السجلّ 6 والمحروس 7» يعرف ما ينقصه في
+// ثانية، ومن يقرأ «يختلفان» يعيد العمل كلّه. والفرق الذي أُخفق عليه فعلًا:
+// مجموعة السجلّ كانت قائمة مكتوبة بيد بقيت ستّة بعد أن وُلد النبات السابع.
+const plantsLine = (tap.match(/const PLANTS = ([^;]+);/) || [])[1] || "";
+if (!plantsLine.includes("PLANT_EXPECT")) {
+  bad.push(`مجموعة السجلّ ليست مشتقّة من PLANT_EXPECT بل نسخة ثانية: ${plantsLine.slice(0, 60)} — نسختان تتفقان اليوم تفترقان بعد شهر`);
+}
+let ledger = {};
+try { ledger = JSON.parse(readFileSync(new URL("docs/plant-ledger.json", ROOT), "utf8")); } catch { /* لا سجلّ بعد */ }
+const ledgerKeys = Object.keys(ledger);
+const ledgerExtra = ledgerKeys.filter((k) => !real.has(k));
+const ledgerMissing = [...real].filter((k) => !ledgerKeys.includes(k));
+if (ledgerExtra.length) bad.push(`السجلّ يسمّي نباتًا غير محروس: ${ledgerExtra.join("، ")} — السجلّ ${ledgerKeys.length} والمحروس ${real.size}`);
+console.log(`السجلّ: ${ledgerKeys.length} نباتًا · المحروس: ${real.size}${ledgerMissing.length ? ` · بلا سجلّ بعد: ${ledgerMissing.join("، ")}` : " · لا ناقص"}`);
+
 if (bad.length) {
   console.error("✗ جدول النباتات لا يطابق البوّابة:");
   for (const b of bad) console.error("  ✗ " + b);
   process.exit(1);
 }
-console.log(`✓ النباتات: ${rows.length} قاعدة، لكل واحدة نبات موجود ومسمّى مرّة واحدة (${[...claimed.keys()].join("، ")})`);
+console.log(`✓ النباتات: ${rows.length} صفًّا في الجدول (منها صفّ القاعدة الحاكمة بلا نبات) · ${claimed.size} نباتًا محروسًا، لكلٍّ صفّ واحد يسمّيه (${[...claimed.keys()].join("، ")})`);

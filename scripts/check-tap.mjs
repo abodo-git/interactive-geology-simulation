@@ -46,7 +46,6 @@ const PLANT = process.env.TAP_PLANT || "";
 // والتشغيل العادي يطبع كل نبات آخر إثبات له على شجرة أخرى — يُطبع ولا يمنع،
 // لسبب أسطر NOT RUN نفسها: نبات لم يُشغَّل منذ تحرّك الكود سكربت باسم جميل،
 // ويجب أن يُسمّى لا أن يُوثق به.
-const PLANTS = ["1", "bar", "nav", "clearance", "nonav", "float"];
 const LEDGER = new URL("../docs/plant-ledger.json", import.meta.url);
 const TREE = treeKey(new URL("../", import.meta.url).pathname);
 const readLedger = () => { try { return JSON.parse(readFileSync(LEDGER, "utf8")); } catch { return {}; } };
@@ -63,8 +62,12 @@ if (!chrome) { console.error("✗ لا كروم — لا قياس، وهذا ل�
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-tap-${process.pid}`, "about:blank"], { stdio: "ignore" });
 const done = (c) => {
   // النبات الذي بلغ حكمه يسجّل شجرته: الأحمر المتوقّع إثبات كالأخضر.
-  if (PLANT && !plantBroken && c !== 2) recordPlant(PLANT);
-  else if (PLANT && !plantBroken && c === 2 && (PLANT === "nonav" || PLANT === "float")) recordPlant(PLANT);
+  // يُسجَّل النبات على أنه أثبت نفسه فقط إذا أخرج الحكمَ الذي يجب أن يخرجه:
+  // 1 لنبات الصفحة (الغرس موجود فيجب أن تحمرّ)، و2 لنبات الشرط المسبق (يسقط
+  // بلا عدّ). والنبات الذي يمرّ أخضر لا يُسجَّل: «مرّ» لا يقول إنّ البوّابة
+  // تعرف أن تحمرّ، وهو بالضبط ما سُجّل لنبات never مرّة بلا أن يحمرّ.
+  const expectedVerdict = (PLANT === "nonav" || PLANT === "float") ? 2 : 1;
+  if (PLANT && !plantBroken && c === expectedVerdict) recordPlant(PLANT);
   try { closeTree(server); closeTree(proc); } catch { /* انتهى */ }
   process.exit(c);
 };
@@ -276,11 +279,16 @@ const applyPlant = async (route) => {
       const navs = [...document.querySelectorAll('nav')].filter((n) => n.getBoundingClientRect().height > 0);
       const nav = navs.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
       const m = document.getElementById('main-content');
-      const root = document.querySelector('#root > div') || document.querySelector('div');
-      if (!nav || !m || !root) return 0;
-      root.style.display = 'block'; root.style.height = 'auto'; root.style.overflow = 'visible';
+      if (!nav || !m) return 0;
+      // الهيكل قبل الإصلاح يُعاد بأثره لا بمنتخِب: الشريط مثبّتًا خارج التدفّق
+      // وصفحة لا تتمرّر، فما تحت الشريط لا يمكن دحرجته إلى وسط الشاشة أبدًا.
+      // كان النبات يمسك '#root > div'، وبعد إعادة بناء الهيكل صارت تلك عقدة
+      // أخرى، فصار يعيد شكلًا لا عيبًا ويطبع 0 على شجرة تحرسها البوّابة.
       nav.style.position = 'fixed'; nav.style.bottom = '0'; nav.style.left = '0'; nav.style.right = '0';
-      m.style.flex = 'none'; m.style.height = '100vh'; m.style.minHeight = '0';
+      // overflow:hidden يبقى قابلًا للتمرير برمجيًّا، فدحرجة scrollIntoView إليه
+      // تُنجح ما لا ينجح في الهيكل القديم. العيب قبل الإصلاح لم يكن «الشريط فوق
+      // المحتوى» فقط، بل أن لا مكان يُتمرّر إليه أصلًا: فما تحت الشريط يبقى تحته.
+      if (!window.__tapNavLocked) { window.__tapNavLocked = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function () {}; }
       return 1;
     })()`);
     if (r !== 1) { console.error("✗ نبات nav لم يجد العُقد — لا قياس"); plantBroken = true; done(2); }
@@ -305,16 +313,34 @@ const applyPlant = async (route) => {
     const r = await ev(`(() => {
       const navs = [...document.querySelectorAll('nav')].filter((n) => n.getBoundingClientRect().height > 0);
       const nav = navs.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
-      const b = document.querySelector('#main-content button');
-      if (!nav || !b) return 0;
+      const m = document.getElementById('main-content');
+      if (!nav || !m) return 0;
+      // طرفا القياس في فضاء واحد: المسافة تُقرأ بعد تمرير الحاوية إلى نهايتها،
+      // فالغرس يُحسب في تلك الحالة نفسها. زرّ يُزاح عند أعلى التمرير يُقرأ عند
+      // النهاية 6 + مسافة التمرير، فيضيع الغرس ويُطبع 0 على شجرة سليمة.
+      const cands = [...m.querySelectorAll('button, a[href]')];
+      if (!cands.length) return 0;
+      const scOf = (el) => { let x = el.parentElement; while (x) { const st = getComputedStyle(x); if ((st.overflowY !== 'visible' || st.overflowX !== 'visible') && x.scrollHeight > x.clientHeight + 1) return x; x = x.parentElement; } return null; };
+      const sc = scOf(cands[0]);
+      if (sc) sc.scrollTop = sc.scrollHeight;
+      const navTop = nav.getBoundingClientRect().top;
+      const pool = cands.filter((x) => { const q = x.getBoundingClientRect(); return scOf(x) === sc && q.width >= 44 && q.height >= 44 && q.top >= 0 && q.bottom <= window.innerHeight; });
+      const b = pool.sort((x, y) => y.getBoundingClientRect().bottom - x.getBoundingClientRect().bottom)[0];
+      if (!b) return 0;
       // يُزاح بالتحويل لا بإعادة التموضع: الزرّ داخل عمود مرن، وstyle.left/bottom
       // لم تُطبَّق عليه (قِيس: بقي عند x=47 وy=321). التحويل يحرّك ما يُرسم
       // ويُقرأ في getBoundingClientRect، وهو ما تقيسه البوّابة.
       const r = b.getBoundingClientRect();
-      const dy = (nav.getBoundingClientRect().top - 6) - r.bottom;
-      b.style.transform = 'translateY(' + dy.toFixed(1) + 'px)';
-      b.style.zIndex = '9998';
-      return 1;
+      const dy = (navTop - 6) - r.bottom;
+      // بورقة أنماط لا بنمط سطري: إعادة رسم React تمحو style المضمّنة (وهذا
+      // بعينه ما جعل نبات 1 لا يحرّك شيئًا)، والورقة تصمد ما دام العنصر.
+      b.setAttribute('data-tap-clr', '1');
+      const sheet = document.createElement('style');
+      sheet.id = 'tap-plant-clearance';
+      sheet.textContent = '[data-tap-clr]{transform:translateY(' + dy.toFixed(1) + 'px) !important;}';
+      document.head.appendChild(sheet);
+      const gapNow = nav.getBoundingClientRect().top - b.getBoundingClientRect().bottom;
+      return Math.abs(gapNow - 6) <= 0.6 ? 1 : 0;
     })()`);
     if (r !== 1) { console.error("✗ نبات clearance لم يجد زرًّا أو شريطًا — لا قياس"); plantBroken = true; done(2); }
     console.log("PLANT clearance: زرّ على 6 بكسل من حدّ الشريط — يجب أن يُسمّى ويُعدّ 1");
@@ -361,18 +387,25 @@ const applyPlant = async (route) => {
   }
   // نبات "never": عنصر صندوقه 44 لكنّه محبوس في حاوية 30px — يظهر منه 30
   // ولو وُسِّط. يحرس السؤال الثالث، وهو الوحيد الذي لم يكن له نبات.
+  // موضوع النبات يُختار من الجمهور الذي تقيسه البوّابة فعلًا: زرّ داخل الشاشة
+  // وصندوقه ≥44. الزرّ الأوّل في #main-content كان يقع فوق الشاشة (top −251)،
+  // فكان يُستثنى بـ«خارج الشاشة» ولا يُقاس أبدًا: النبات كان يحرّك عدده بزرّ
+  // آخر يدفعه التخطيط، ويُسجَّل «مُثبَتًا» وهو لم يمرّ بالحكم مرّة.
   if (PLANT === "never" && route === "home") {
     const r = await ev(`(() => {
-      const b = document.querySelector('#main-content button');
+      const cands = Array.from(document.querySelectorAll('#main-content button'));
+      const b = cands.find((x) => { const q = x.getBoundingClientRect(); return q.top >= 0 && q.bottom <= window.innerHeight && q.width >= 44 && q.height >= 44; });
       if (!b || !b.parentNode) return 0;
       const w = document.createElement('div');
       w.id = 'tap-plant-never';
       w.style.cssText = 'height:30px;overflow:hidden;display:block';
       b.parentNode.insertBefore(w, b);
       w.appendChild(b);
-      return 1;
+      const wr = w.getBoundingClientRect();
+      return (wr.top >= 0 && wr.bottom <= window.innerHeight) ? 1 : 2;
     })()`);
-    if (r !== 1) { console.error("✗ نبات never لم يجد زرًّا — لا قياس"); plantBroken = true; done(2); }
+    if (r === 2) { console.error("✗ نبات never: الزرّ المحبوس خارج الشاشة بعد الغرس — البوّابة تستثنيه ولا تقيسه، فالنبات لا يمرّ بالحكم"); plantBroken = true; done(2); }
+    if (r !== 1) { console.error("✗ نبات never لم يجد زرًّا مقيسًا في الشاشة — لا قياس"); plantBroken = true; done(2); }
     console.log("PLANT never: زرّ محبوس في حاوية 30px — يجب أن يُعدّ «أصغر من هدف كامل ولو موسَّطًا»");
     await sleep(250);
   }
@@ -398,6 +431,11 @@ const countsOf = (p) => (p ? {
   clearance: p.closeCalls.length,
   precondition: p.navAtEdge ? 0 : 1,
 } : null);
+
+// مجموعة النباتات تُشتقّ من الإعلان نفسه، لا من قائمة تُصان بيد. القائمة اليدوية
+// بقيت ستّة بعد أن وُلد النبات السابع «never» في إعلانه، فكان سجلّه يُكتب في
+// plant-ledger.json ولا يُقرأ أبدًا: نبات واحد من سبعة لا يمكن أن يُطبع غير مُثبَت.
+const PLANTS = Object.keys(PLANT_EXPECT);
 if (PLANT) {
   const exp = PLANT_EXPECT[PLANT];
   if (!exp) { console.error(`✗ نبات بلا إعلان أثر: ${PLANT} — لا يُشغَّل نبات لا يقول ماذا يحرّك`); done(2); }
@@ -513,8 +551,10 @@ if (failures.length) {
 {
   const l = readLedger();
   const stale = PLANTS.filter((p) => !l[p] || l[p].tree !== TREE);
-  if (stale.length) console.log(`النباتات: ${PLANTS.length - stale.length} مُثبَتة على هذه الشجرة · غير مُثبَتة: ${stale.length} (${stale.join("، ")}) — تُطبع ولا تمنع`);
-  else console.log(`النباتات: كل ${PLANTS.length} مُثبَتة على هذه الشجرة (${TREE})`);
+  // المقام يُطبع دائمًا: «0 مُثبَتة · 6 غير مُثبَتة» ستّة وستّة لا تجمع إلى الحقيقة
+  // وتبدو كاملة. العدد الذي يُقرأ بلا مقامه هو نفس الجملة التي جعلت خمس كِسَر
+  // تُقرأ نجاحًا حتى قالت «خمس من ستّ».
+  console.log(`النباتات: ${PLANTS.length - stale.length} من ${PLANTS.length} مُثبَتة على هذه الشجرة (${TREE})${stale.length ? ` · غير مُثبَتة: ${stale.join("، ")} — تُطبع ولا تمنع` : ""}`);
 }
 console.log(`✓ أهداف اللمس: كل ${measured} عنصرًا تفاعليًا في ${ROUTES.length} مسارًا عند 360 بلغ ${FLOOR}×${FLOOR} (بتسامح ${TOL}px) · 0 مكسوّ في موضعه · 0 مكسوّ عند توسيطه · 0 أصغر من هدف كامل ولو موسَّطًا · 0 على أقلّ من ${CLEARANCE} بكسل من حدّ الشريط · والمستثنى مسمّى بعدده وسببه`);
 done(0);

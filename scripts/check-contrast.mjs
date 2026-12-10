@@ -680,6 +680,7 @@ for (const route of ROUTES) {
   // ترتيبًا جديدًا كل مرة ويسمّي اختلافه عيبًا. بالبذرة يصير الترتيب معروفًا.
   await send("Page.navigate", { url: BASE + `?contrast=${route}&seed=${CLIP_SEED}#/${pageId}` });
   await sleep(3600);
+  const tSettle = Date.now() - routeT0;
   if (RAIL_PLANT) await evaluate(`(() => { const st = document.createElement('style'); st.textContent = 'nav[aria-label="أقسام جيولاب"] > .flex-1{gap:6px !important} nav[aria-label="أقسام جيولاب"] > button{height:44px !important; margin-top:8px !important}'; document.head.append(st); return 1; })()`);
   if (stateName) {
     const problem = await STATES[stateName]();
@@ -687,8 +688,9 @@ for (const route of ROUTES) {
     await sleep(1400);
   }
   const collect = collectFor(STATE_ROOT[stateName]);
-  let rects = null, shotData = null, stable = false;
+  let rects = null, shotData = null, stable = false, attempts = 0;
   for (let attempt = 0; attempt < 3 && !stable; attempt++) {
+    attempts = attempt + 1;
     const a = await evaluate(collect);
     const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
     const b = await evaluate(collect);
@@ -699,7 +701,7 @@ for (const route of ROUTES) {
   const parsed = JSON.parse(rects);
   const sk = parsed.skip;
   const routeMs = Date.now() - routeT0;
-  if (routeMs > slowest.ms) { slowest.ms = routeMs; slowest.route = route; }
+  const tMeasure = routeMs;
   const key = `${route}@${VIEW.label}`;
   const base = SKIP_BASELINE[key];
   if (base === undefined) failures.push(`${route}: لا خطّ أساس لعدد المتخطّى عند ${VIEW.label} — المقيس الآن ${sk.covered} مغطّى و${sk.clipped} مقصوص؛ سجّله صراحةً قبل أن يُعدّ مقيسًا`);
@@ -713,7 +715,9 @@ for (const route of ROUTES) {
   if (CLIP_UNMEASURED.has(route)) { /* ترتيب عشوائي: يُطبع ولا يُبوَّب */ }
   else if (clipBase === undefined) failures.push(`${route}: لا خطّ أساس للمقصوص عند ${VIEW.label} — المقيس ${sk.clipped}؛ سجّله صراحةً`);
   else if (sk.clipped > clipBase) failures.push(`${route}: تخطّى ${sk.clipped} نصًّا مقصوصًا والخطّ ${clipBase} — قفزة في القصّ: «${sk.clippedTexts.join("، ")}»`);
-  lines.push(`⏱ ${route}: ${routeMs}ms — إن انقضى سقفُ التشغيل على مسار، فالسطر يقول أوّلًا كم أخذ، ولا يُقرأ الانقضاء عيبًا في الصفحة`);
+  // عدد المحاولات يُطبع: المسار الذي استقرّ من القراءة الأولى والمسار الذي احتاج
+  // ثلاثًا يُعطيان الرقم نفسه، والزمن بينهما يختلف أضعافًا. بلا هذا العدد يُقرأ
+  // الفرق اختلافًا في سرعة الصفحة وهو اختلاف في عدد اللقطات.
   lines.push(`⤬ ${route}: تخطّى ${sk.covered} مغطّى (الخطّ ${base ?? "—"}) و${sk.clipped} مقصوص (منها ${sk.railClipped} في الشريط، والخطّ ${CLIP_UNMEASURED.has(route) ? "غير مقيس: ترتيب عشوائي" : `${CLIP_BASELINE[key] ?? "—"}`})${sk.coveredTexts.length ? ` — مغطّى: «${sk.coveredTexts.slice(0, 3).join("، ")}»` : ""}`);
   // ما لم يُقس لطوله يُطبع ولا يُبوَّب: رقمه في السطر أعلاه كان صفرًا دائمًا،
   // فيقرأ السطر كأنه قاس كلّ نصّ في الصفحة.
@@ -851,8 +855,12 @@ for (const route of ROUTES) {
   const INK_DIR = (process.env.CONTRAST_INK_DIR || "/tmp").trim();
   mkdirSync(INK_DIR, { recursive: true });
   const ink = `${INK_DIR}/ink-${slug}-${VIEW.label}-${process.pid}.json`;
+  const tInk0 = Date.now();
   const out = execFileSync("python3", [new URL("./contrast-ink.py", import.meta.url).pathname, png, meta, String(DSF), String(FLOOR), String(FLOOR_LARGE), ink], { encoding: "utf8" });
   const res = JSON.parse(out);
+  const inkMs = Date.now() - tInk0;
+  if (routeMs + inkMs > slowest.ms) { slowest.ms = routeMs + inkMs; slowest.route = route; }
+  lines.push(`⏱ ${route}: ${routeMs + inkMs}ms · انتظار ${tSettle} · قياس ${tMeasure - tSettle} · حبر ${inkMs} · محاولات ${attempts}/3 — إن انقضى سقفُ التشغيل على مسار، فالسطر يقول أوّلًا كم أخذ وأين ذهب، ولا يُقرأ الانقضاء عيبًا في الصفحة`);
   if (res.runs < MIN_RUNS) { failures.push(`${route}: ${res.runs} نصًّا مقيسًا فقط (الحدّ ${MIN_RUNS}) — مسار لم يُقس فعليًا لا يُعدّ ناجحًا`); continue; }
   if (res.bad.length) {
     for (const b of res.bad) failures.push(`${route}: «${b.t}» ${b.px}px تباينه ${b.ratio} (الحدّ ${b.floor}) — ${b.color}`);
@@ -880,12 +888,16 @@ const startupAllowance = TIME_PLANT ? 0 : SHARD_STARTUP_ALLOWANCE_S;
 const budgetSec = Math.round(startupAllowance + ROUTES.length * (TIME_PLANT ? 1 : SHARD_BUDGET_PER_ROUTE_S));
 const headroomSec = Math.round(budgetSec * SHARD_HEADROOM);
 const passSec = budgetSec - headroomSec;
-// أبطأ مسار يُطبع بنصيبه من سقفه هو، لا بزمنه وحده: المجموع يمكن أن يمرّ
-// ومسارٌ واحد على 70٪ من سقفه، وذلك المسار هو الذي يسقط أوّلًا على صندوق أبطأ.
-// فالسطران يُقرآن معًا: قرار تقسيم الشريط يخصّ أبطأ مسار، لا المعدّل.
+// أبطأ مسار يُطبع بنصيبه من المتوسّط، لا بزمنه وحده — ولا يُسمّى ذلك سقفًا له:
+// لا سقف لمسار واحد، السقف للشريط. 24 ث هي حصّة المسار من ميزانية الشريط
+// (240 ÷ 10)، فمسار عند 24 ث يستهلك متوسّط حصّته ولا يخالف شيئًا؛ وشريط العشرة
+// مسارات لا بدّ أن يتجاوز أحد مساراته المتوسّط. الرقم إذن نسبةٌ إلى المتوسّط
+// تُنبئ من أين يأتي النموّ، والحكم على المجموع وحده.
+// ومدى القياس على هذا الصندوق لـquake: 21.6 و24.1 و24.3 و41.7 ث في أربعة
+// تشغيلات (1.9×)، فالحدّ الذي يُقرأ على مسار واحد يطلق على ضجيج القياس نفسه.
 const perRouteCeiling = TIME_PLANT ? 1 : SHARD_BUDGET_PER_ROUTE_S;
-const slowestShare = Math.round((slowest.ms / 1000 / perRouteCeiling) * 100);
-lines.push(`⏱ الزمن: ${ROUTES.length} مسارًا في ${gateSec} ث (منها إقلاع ${startupSec} ث) — السقف ${budgetSec} ث = ${startupAllowance} إقلاع + ${ROUTES.length}×${perRouteCeiling}، والهامش المطلوب ${headroomSec} ث، فالحدّ ${passSec} ث · أبطأ مسار ${slowest.route} ${(slowest.ms / 1000).toFixed(1)} ث = ${slowestShare}٪ من سقفه (${perRouteCeiling} ث)${TIME_PLANT ? " (نبات: السقف ثانية للمسار)" : ""}`);
+const slowestMultiple = (slowest.ms / 1000 / perRouteCeiling).toFixed(1);
+lines.push(`⏱ الزمن: ${ROUTES.length} مسارًا في ${gateSec} ث (منها إقلاع ${startupSec} ث) — السقف ${budgetSec} ث = ${startupAllowance} إقلاع + ${ROUTES.length}×${perRouteCeiling}، والهامش المطلوب ${headroomSec} ث، فالحدّ ${passSec} ث · أبطأ مسار ${slowest.route} ${(slowest.ms / 1000).toFixed(1)} ث = ${slowestMultiple}× حصّة المسار من الميزانية (${perRouteCeiling} ث) — نسبةٌ إلى المتوسّط لا سقفٌ لمسار${TIME_PLANT ? " (نبات: الحصّة ثانية للمسار)" : ""}`);
 
 for (const l of lines) console.log(l);
 console.log(`\nفُحص ${ROUTES.length} مسارًا عند ${VIEW.label}: ${ROUTES.length - new Set(failures.map((f) => f.split(":")[0])).size} نظيف، ${new Set(failures.map((f) => f.split(":")[0])).size} فيه إخفاق.`);

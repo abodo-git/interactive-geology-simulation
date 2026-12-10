@@ -91,7 +91,7 @@ for (let i = 0; i < 80; i++) {
 // أوّل عنصر تفاعلي في الجمهور نفسه: وجوده هو معنى «ركّبت».
 const MOUNTED = `!!document.querySelector('a[href],button,select,input,textarea,summary,[role=button],[role=link],[role=tab]')`;
 
-const PROBE = `(() => {
+const PROBE = `(async () => {
   const SEM = "a[href],button,select,input,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=switch],[role=radio],[role=menuitem]";
   const SVG = new Set(["svg","path","g","circle","rect","line","polyline","polygon","use","text","tspan","defs","clippath","lineargradient","radialgradient","ellipse","marker"]);
   const pop = [], seen = new Set();
@@ -212,7 +212,18 @@ const PROBE = `(() => {
         if ((st.overflowY !== "visible" || st.overflowX !== "visible") && sc.scrollHeight > sc.clientHeight + 1) break;
         sc = sc.parentElement;
       }
+      // النهاية تُطلب ثم تُنتظر: تمرير الحاوية إلى نهايتها يكشف محتوى يزيد
+      // ارتفاعها القابل للتمرير بعد الإسناد وفي الإطار التالي (قِيس scrollTop
+      // 3627 مقابل max 3633). والمسافة تُقرأ حينها أكبر بستّة، أي أن البوّابة
+      // تُمرّر عنصرًا على 5px كأنّه 11. طرفا القياس في فضاء واحد لا يكفي: يجب
+      // أن يكونا في اللحظة نفسها. والانتظار مشروط بعدد محاولات، ويُطبع عدده.
       if (sc) { moved = sc.scrollTop; sc.scrollTop = sc.scrollHeight; }
+      for (let k = 0; k < 4 && sc; k++) {
+        if (Math.abs(sc.scrollTop - (sc.scrollHeight - sc.clientHeight)) <= 0.5) break;
+        await new Promise((r) => requestAnimationFrame(() => r()));
+        sc.scrollTop = sc.scrollHeight;
+        endTries++;
+      }
       const rr = el.getBoundingClientRect();
       const gap = navTop - rr.bottom;
       if (sc) sc.scrollTop = moved;
@@ -223,6 +234,7 @@ const PROBE = `(() => {
   // ومن لم يظهر منه هدفٌ كامل (دون 44 مرئيًّا) لا يُسأل هذا السؤال: المستخدم
   // لا يرى هدفًا فيُلمسه. يُعدّ باسمه، ويُسأل عنه في التمريرة الثانية حيث
   // يُدحرج إلى الوسط فيظهر كاملًا. الأرضية 44 على الصندوق لم تُمَسّ.
+  let endTries = 0;
   const restTargets = [];
   for (const el of measured) {
     const vr = visibleRect(el);
@@ -254,7 +266,7 @@ const PROBE = `(() => {
     testedCentred += p2.tested;
     if (p2.misses.length) hitFails.push({ phase: "centred", el: label(el), tag: el.tagName.toLowerCase(), tested: p2.tested, misses: p2.misses });
   }
-  return { pop: pop.length, byWhy, excl, violations, hitFails, testedRest, testedCentred, closeCalls, navTop, navAtEdge };
+  return { pop: pop.length, byWhy, excl, violations, hitFails, testedRest, testedCentred, closeCalls, navTop, navAtEdge, endTries };
 })()`;
 
 const failures = [];
@@ -266,6 +278,7 @@ let testedRestTotal = 0, testedCentredTotal = 0;
 let quizSubject = "";
 const hitFailsAll = [];
 const closeCallsAll = [];
+let endTriesTotal = 0;
 const byWhyTotal = { semantic: 0, cursor: 0, tabindex: 0 };
 // تطبيق النبات في مكانه: دالة واحدة تُنادى من القياس ومن فحص الأثر، فلا
 // ينحرف أحدهما عن الآخر.
@@ -310,40 +323,28 @@ const applyPlant = async (route) => {
   // يسقط شيء لأن لا شيء كان يُثبت أنها تشتعل. هذا يُثبته: العدّ يصير 1 والزرّ
   // يُسمّى، وexit 1.
   if (PLANT === "clearance" && route === "home") {
+    // الزرّ يُضاف إلى body لا يُزاح داخل الصفحة: أي سلف بـtransform (ومنه حركة
+    // anim-fade-up) يصير حاملًا لعناصر fixed، فالتثبيت داخله لا يعني الشاشة.
+    // قِيس: زرّ بـposition:fixed داخل المحتوى بقي في مكانه (فراغ 691.6). والزرّ
+    // المضاف على body يقيس خمسة بكسل فوق حدّ الشريط في كل لحظة، ولا يعتمد على
+    // نهاية تمرير تتحرّك (3627 ثم 3633) ولا يخرج أي عنصر قائم من التدفّق.
     const r = await ev(`(() => {
       const navs = [...document.querySelectorAll('nav')].filter((n) => n.getBoundingClientRect().height > 0);
       const nav = navs.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
-      const m = document.getElementById('main-content');
-      if (!nav || !m) return 0;
-      // طرفا القياس في فضاء واحد: المسافة تُقرأ بعد تمرير الحاوية إلى نهايتها،
-      // فالغرس يُحسب في تلك الحالة نفسها. زرّ يُزاح عند أعلى التمرير يُقرأ عند
-      // النهاية 6 + مسافة التمرير، فيضيع الغرس ويُطبع 0 على شجرة سليمة.
-      const cands = [...m.querySelectorAll('button, a[href]')];
-      if (!cands.length) return 0;
-      const scOf = (el) => { let x = el.parentElement; while (x) { const st = getComputedStyle(x); if ((st.overflowY !== 'visible' || st.overflowX !== 'visible') && x.scrollHeight > x.clientHeight + 1) return x; x = x.parentElement; } return null; };
-      const sc = scOf(cands[0]);
-      if (sc) sc.scrollTop = sc.scrollHeight;
-      const navTop = nav.getBoundingClientRect().top;
-      const pool = cands.filter((x) => { const q = x.getBoundingClientRect(); return scOf(x) === sc && q.width >= 44 && q.height >= 44 && q.top >= 0 && q.bottom <= window.innerHeight; });
-      const b = pool.sort((x, y) => y.getBoundingClientRect().bottom - x.getBoundingClientRect().bottom)[0];
-      if (!b) return 0;
-      // يُزاح بالتحويل لا بإعادة التموضع: الزرّ داخل عمود مرن، وstyle.left/bottom
-      // لم تُطبَّق عليه (قِيس: بقي عند x=47 وy=321). التحويل يحرّك ما يُرسم
-      // ويُقرأ في getBoundingClientRect، وهو ما تقيسه البوّابة.
-      const r = b.getBoundingClientRect();
-      const dy = (navTop - 6) - r.bottom;
-      // بورقة أنماط لا بنمط سطري: إعادة رسم React تمحو style المضمّنة (وهذا
-      // بعينه ما جعل نبات 1 لا يحرّك شيئًا)، والورقة تصمد ما دام العنصر.
-      b.setAttribute('data-tap-clr', '1');
-      const sheet = document.createElement('style');
-      sheet.id = 'tap-plant-clearance';
-      sheet.textContent = '[data-tap-clr]{transform:translateY(' + dy.toFixed(1) + 'px) !important;}';
-      document.head.appendChild(sheet);
-      const gapNow = nav.getBoundingClientRect().top - b.getBoundingClientRect().bottom;
-      return Math.abs(gapNow - 6) <= 0.6 ? 1 : 0;
+      if (!nav) return { ok: 0, why: 'لا شريط', n: 0 };
+      const navR = nav.getBoundingClientRect();
+      const navH = window.innerHeight - navR.top;
+      const el = document.createElement('button');
+      el.id = 'tap-plant-clearance';
+      el.type = 'button';
+      el.textContent = 'حدّ الشريط';
+      el.style.cssText = 'position:fixed;left:8px;bottom:' + (navH + 5) + 'px;width:48px;height:44px;z-index:9998;';
+      document.body.appendChild(el);
+      const gapNow = nav.getBoundingClientRect().top - el.getBoundingClientRect().bottom;
+      return { ok: Math.abs(gapNow - 5) <= 0.6 ? 1 : 0, n: document.querySelectorAll('button, a[href]').length, gap: Number(gapNow.toFixed(2)) };
     })()`);
-    if (r !== 1) { console.error("✗ نبات clearance لم يجد زرًّا أو شريطًا — لا قياس"); plantBroken = true; done(2); }
-    console.log("PLANT clearance: زرّ على 6 بكسل من حدّ الشريط — يجب أن يُسمّى ويُعدّ 1");
+    if (!r || !r.ok) { console.error(`✗ نبات clearance: لم يصل إلى 5 بكسل — الفراغ ${r ? r.gap : '؟'} · مرشّحون ${r ? r.n : 0}`); plantBroken = true; done(2); }
+    console.log(`PLANT clearance: زرّ على ${r.gap} بكسل من حدّ الشريط (${r.n} عنصرًا في الصفحة) — يجب أن يُسمّى ويُعدّ 1`);
     await sleep(200);
   }
   // نبات "float" يحرس نصف الشرط المسبق الذي لا يمسّه nonav: الشريط موجود لكنه
@@ -515,6 +516,7 @@ for (const route of ROUTES) {
   testedRestTotal += p.testedRest || 0;
   testedCentredTotal += p.testedCentred || 0;
   for (const f of p.hitFails || []) hitFailsAll.push({ route, ...f });
+  endTriesTotal += p.endTries || 0;
   for (const c of p.closeCalls || []) closeCallsAll.push({ route, ...c });
   console.log(`· ${route}: جمهور ${p.pop} · مقيس ${p.byWhy.semantic + p.byWhy.cursor + p.byWhy.tabindex} (دلالي ${p.byWhy.semantic} · مؤشر ${p.byWhy.cursor} · تبويب ${p.byWhy.tabindex}) · مستثنى ${p.excl.hidden + p.excl.disabled + p.excl.sr + p.excl.inIcon + p.excl.inInteractive} · تحت ${FLOOR}: ${p.violations.length}`);
   for (const v of p.violations) failures.push(`${route}: <${v.tag}> ${v.w.toFixed(3)}×${v.h.toFixed(3)} «${v.t}» (${v.why === "semantic" ? "دلالي" : v.why === "cursor" ? "مؤشر" : "تبويب"})`);
@@ -529,6 +531,7 @@ const centredFails = hitFailsAll.filter((f) => f.phase === "centred");
 const centredSmallFails = hitFailsAll.filter((f) => f.phase === "centredSmall");
 console.log(`النقرة: ${testedRestTotal} نقطة في الموضع · ${testedCentredTotal} نقطة بعد التوسيط — المركز وأربعة أطراف لكل عنصر مقيس داخل الشاشة، بـelementFromPoint`);
 console.log(`المكسوّ في موضعه: ${restFails.length} · المكسوّ عند توسيطه: ${centredFails.length} · أصغر من هدف كامل حتى موسَّطًا: ${centredSmallFails.length} (ثلاثة أسئلة: عيب في الموضع، ولا يُوصل إليه أصلًا، ولا يُرى بحجمه أبدًا)`);
+console.log(`نهاية تمرير الحاوية: ${endTriesTotal} محاولة انتظار في ${ROUTES.length} مسارًا — صفر يعني أنها كانت ثابتة عند القراءة، وأكثر يعني أنها تحرّكت فانتُظرت`);
 console.log(`على حدّ الشريط (أقلّ من ${CLEARANCE} بكسل): ${closeCallsAll.length} — تُقاس في نهاية تمرير الحاوية، حيث مسافة آخر عنصر حقيقة تخطيط لا موضع تمرير؛ وعند أوّل التمرير كان الرقم يقيس إلى أين وصل المستخدم. الأرضية ${CLEARANCE} بكسل لم تُمَسّ`);
 if (quizSubject) console.log(`موضوع الاختبار المقيس: «${quizSubject}» — حالة الجولة تُمسح قبل القياس، والسؤال يُطبع مع عدده لأن الاختبار يخلط الأسئلة في كل تحميل`);
 for (const c of closeCallsAll) console.error(`  ✗ ${c.route}: «${c.el}» على ${c.gap} بكسل من حدّ الشريط (المطلوب ${CLEARANCE} على الأقل)`);

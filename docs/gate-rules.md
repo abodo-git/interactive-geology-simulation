@@ -105,12 +105,31 @@ cannot scroll, and the gate passed a state the real structure never reaches. Bef
 can do to the page, and make the plant do that; if the plant needs a mechanism the product lacks, it is measuring the
 plant.
 
-**And the clearance plant's own last six pixels.** With the subject, the space and the stylesheet all correct, the run
-still printed `0`: the plant measured its gap as 6 at the moment it planted, and the gate read 12.11 at the moment it
-measured, with the transform still present (`matrix(1, 0, 0, 1, 0, 333.5)`) and the element inside the measured set.
-So the offset was computed against a layout that moved 6.11px before the reading. A position computed once from a
-moving layout is a number about the past; a fixed position (bottom: nav height + 6) is a number about the moment. That
-is the remaining item, and `clearance` is the one plant of seven that carries no stamp.
+## An error that makes a gate pass is removed; one that makes it fail is bounded (2026-12-10)
+The clearance read set `scrollTop = scrollHeight` and read the gap in the same tick. The container grows when it reaches
+its end — `scrollTop` 3627 against `max` 3633 — so the element was read six pixels above where it really sits and the
+gap read six too large. The gate was not blind, it was **lenient**: a control 5px from the bar read as 11 and was
+called clean. The two kinds of error do not get the same treatment. A strict error makes noise and noise gets
+investigated; a lenient one reports defects as absent, so it has to go.
+
+The fix reads both ends in one moment, not only in one space: after the assignment it waits a frame, re-assigns, and
+reads once `scrollTop` equals `scrollHeight − clientHeight`, with a bounded number of attempts, and every run prints
+the attempt count (`نهاية تمرير الحاوية: N محاولة انتظار`) so a page whose end moves says so in the log. Print the two
+parts, `scrollHeight` and `clientHeight`, never their difference: a `max` that grows because `clientHeight` shrank is a
+horizontal scrollbar or a sticky element, not content arriving, and the same number would carry opposite conclusions.
+
+**The plant's proof is a 5px control that reds.** It appends a button to `body` at `bottom: nav height + 5` and the
+gate names it: `✗ home: «حدّ الشريط» على 5 بكسل من حدّ الشريط (المطلوب 8 على الأقل)`. Two things this cost to learn:
+a `transform` anywhere above an element makes it the containing block for `position: fixed`, so a fixed control placed
+inside the page stayed where it was (gap 691.6 measured); and any offset computed once from a layout whose end moves is
+a number about the past — the plant's 6 became 12.01 by the time the gate read it. A position fixed to the bar's edge is
+a statement about now.
+
+**And a series that cannot fail is not a measurement.** Scrolling a container with `scrollTop` and sampling afterwards
+gave ten identical readings, because navigating to the same hash does not reset the container's scroll: the series was
+ten readings of the end state. Reset scroll explicitly before a series, and check that the series can move at all.
+
+**And the clearance plant's own last six pixels.**
 
 **And the clearance itself, measured on the real tree** (360×780, each element's own scroller at its end, both ends in
 the same space, 12 routes): the smallest gap is **21px** on `plates`; `volcano` 42.16, `quiz` 84.53, the rest hundreds.

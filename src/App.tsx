@@ -36,8 +36,8 @@ export type { PageId } from "./nav";
 const LAST_PAGE_KEY = "geo_last_page";
 
 /** يقرأ القسم من الهاش (#/quake) حتى تكون كل وحدة رابطاً قابلاً للمشاركة */
-function pageFromHash(): PageId | null {
-  const raw = window.location.hash.replace(/^#\/?/, "").split(/[?&]/)[0].trim().toLowerCase();
+function pageFromHash(hash: string = window.location.hash): PageId | null {
+  const raw = hash.replace(/^#\/?/, "").split(/[?&]/)[0].trim().toLowerCase();
   return raw && isPageId(raw) ? raw : null;
 }
 
@@ -102,6 +102,43 @@ function sheetFromHash(hash: string): { page: PageId | "mix"; withKey: boolean; 
   return m && isPageId(m[1]) ? { page: m[1] as PageId, withKey: !!m[2] } : null;
 }
 
+// الموجّه الوحيد: كل ما يعرفه التطبيق عن الهاش في مكان واحد.
+//
+// كان في الملف ثلاث نسخ من الجدول: واحدة في التركيب، وواحدة في مستمع الهاش،
+// وواحدة في تأثير المزامنة كقائمة أسماء مكتوبة بيد لستّة مسارات. افترقت عن
+// الموجّه عند أوّل مسار جديد: #/summary كان يفتح لوحته في المستمع، لكن تأثير
+// المزامنة لم يجده في نسخته فكتب #/home فوقه في اللحظة نفسها، فطالب يفتح
+// الرابط المباشر يُرمى إلى الرئيسية — والخطأ يظهر على التحميل البارد وحده،
+// فيُقرأ عيبًا عابرًا. النسخة الثانية من الجدول هي العيب، لا المسار الغائب عنه.
+//
+// والقاعدة الآن معكوسة: الرابط يُحفظ ما دام هذا الموجّه يفهمه، والاستبدال لا
+// يقع إلا على هاش لا يحلّه (فارغ أو مجهول). فمسار جديد صحيح بحكم الافتراضي،
+// والخطأ الوحيد الممكن هو إضافة مسار لا يعرفه الموجّه، وهو خطأ ظاهر.
+type PlanRoute = NonNullable<ReturnType<typeof planFromHash>>;
+type SheetRoute = NonNullable<ReturnType<typeof sheetFromHash>>;
+const PANEL_ROUTES = ["present", "handout", "misconceptions", "summary"] as const;
+type PanelRoute = (typeof PANEL_ROUTES)[number];
+type HashRoute =
+  | { kind: "panel"; panel: PanelRoute }
+  | { kind: "plan"; plan: PlanRoute }
+  | { kind: "note"; note: PageId | "list" }
+  | { kind: "sheet"; sheet: SheetRoute }
+  | { kind: "page"; page: PageId };
+
+function routeFromHash(hash: string): HashRoute | null {
+  const panel = PANEL_ROUTES.find((name) => new RegExp(`^#\\/${name}\\b`, "i").test(hash));
+  if (panel) return { kind: "panel", panel };
+  const plan = planFromHash(hash);
+  if (plan) return { kind: "plan", plan };
+  const note = noteFromHash(hash);
+  if (note) return { kind: "note", note };
+  const sheet = sheetFromHash(hash);
+  if (sheet) return { kind: "sheet", sheet };
+  const page = pageFromHash(hash);
+  if (page) return { kind: "page", page };
+  return null;
+}
+
 export default function App() {
   const [page, setPage] = useState<PageId>(initialPage);
   const [muted, setMutedState] = useState(isMuted());
@@ -121,25 +158,30 @@ export default function App() {
   const [plan, setPlan] = useState<{ page: PageId | "list"; mis: number | null; period: number | null } | null>(null);
   // ملخص المحاولات: يقرأ جولة الاختبار من sessionStorage ولا يكتب شيئًا
   const [summary, setSummary] = useState(false);
+  // لوحة واحدة تُفتح من مسارها: تُسمّى مرة، فلا تبقى أربع نسخ من الشرط نفسه
+  // تفترق عن بعضها عند أوّل لوحة جديدة.
+  const applyPanel = (panel: PanelRoute) => {
+    if (panel === "present") setPresent(true);
+    else if (panel === "handout") setHandout(true);
+    else if (panel === "misconceptions") setMis(true);
+    else setSummary(true);
+  };
   useEffect(() => {
-    // روابط مباشرة: #/worksheet/quake (ورقة الطالب) و#/worksheet/quake/key (مع المفتاح)
-    setSheet(sheetFromHash(window.location.hash));
-    // عرض على الشاشة: مسار مستقلّ يُفتح بالرابط كما يُفتح بالزرّ
-    if (/^#\/present\b/i.test(window.location.hash)) setPresent(true);
-    if (/^#\/handout\b/i.test(window.location.hash)) setHandout(true);
-    if (/^#\/misconceptions\b/i.test(window.location.hash)) setMis(true);
-    if (/^#\/summary\b/i.test(window.location.hash)) setSummary(true);
-    const pl = planFromHash(window.location.hash);
-    if (pl) setPlan(pl);
-    // ملاحظة المعلم: مسار مستقل (#/note أو #/note/<وحدة>) مثل الورقة والعرض
-    const n = noteFromHash(window.location.hash);
-    if (n) setNote(n);
+    // روابط مباشرة: #/worksheet/quake (ورقة الطالب) و#/worksheet/quake/key (مع المفتاح)،
+    // وعرض على الشاشة (#/present)، وملاحظة (#/note)، وخطة (#/plan)، وملخص (#/summary):
+    // كلها من الموجّه الواحد، فلا نسخة ثانية من الجدول تفترق عنه.
+    const r = routeFromHash(window.location.hash);
+    if (!r) return;
+    if (r.kind === "sheet") setSheet(r.sheet);
+    else if (r.kind === "panel") applyPanel(r.panel);
+    else if (r.kind === "plan") setPlan(r.plan);
+    else if (r.kind === "note") setNote(r.note);
   }, []);
 
   // التنقل عبر الهاش: زر الرجوع في المتصفح يعمل، والرابط يفتح الوحدة نفسها
   useEffect(() => {
     const onHash = () => {
-      const h = window.location.hash;
+      const r = routeFromHash(window.location.hash);
       // كل مسار يفتح لوحته وحدها: لوحة تُترك مفتوحة تحجب اللوحة التي جاء
       // الرابط من أجلها، فينقر المعلم «خطة الحصة» في الملخص ولا يرى شيئًا.
       setPresent(false);
@@ -148,19 +190,13 @@ export default function App() {
       setSummary(false);
       setPlan(null);
       setNote(null);
-      if (/^#\/present\b/i.test(h)) { setPresent(true); return; }
-      if (/^#\/handout\b/i.test(h)) { setHandout(true); return; }
-      if (/^#\/misconceptions\b/i.test(h)) { setMis(true); return; }
-      if (/^#\/summary\b/i.test(h)) { setSummary(true); return; }
-      const pl = planFromHash(h);
-      setPlan(pl);
-      if (pl) return;
-      const n = noteFromHash(h);
-      setNote(n ?? null);
-      if (n) return;
-      setSheet(sheetFromHash(h));
-      const next = pageFromHash();
-      if (next) setPage(next);
+      if (!r) return;
+      if (r.kind !== "sheet") setSheet(null);
+      if (r.kind === "panel") applyPanel(r.panel);
+      else if (r.kind === "plan") setPlan(r.plan);
+      else if (r.kind === "note") setNote(r.note);
+      else if (r.kind === "sheet") setSheet(r.sheet);
+      else setPage(r.page);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -172,9 +208,11 @@ export default function App() {
     const hash = window.location.hash;
     const query = pageFromHash() === page && hash.includes("?") ? hash.slice(hash.indexOf("?")) : "";
     const target = `#/${page}${query}`;
-    // رابط الورقة المباشر (#/worksheet/…) ليس صفحة: استبداله برابط الصفحة يمحو الرابط قبل أن ينسخه المعلم أو يعيد تحميله
-    const sheetLink = /^#\/(worksheet|present|handout|note|misconceptions|plan|summary)\b/i.test(hash);
-    if (!sheetLink && window.location.hash !== target) {
+    // الافتراضي: الرابط يبقى. كل مسار يعرفه الموجّه يُترك كما جاء — رابط الورقة
+    // والعرض والملاحظة والخطة والملخص كلها ليست صفحات، واستبدالها برابط الصفحة
+    // يمحوها قبل أن ينسخها المعلم أو يعيد تحميلها. والاستبدال لا يقع إلا على هاش
+    // لا يحلّه الموجّه: فارغ عند أوّل زيارة، أو مجهول لا يفتح شيئًا.
+    if (routeFromHash(hash) === null && hash !== target) {
       window.history.replaceState(null, "", target);
     }
     const meta = NAV.find((n) => n.id === page);

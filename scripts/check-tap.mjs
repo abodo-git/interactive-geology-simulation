@@ -35,7 +35,7 @@ const FLOOR = 44;
 // وقبولُه بالتسامح المسطور شيء، وقبولُه بتقريب الصندوق إلى 44 شيء آخر: الأول
 // يُقرأ، والثاني يجعل في الوثيقة 44 وفي المقارنة 43.
 const TOL = 0.05;
-const PLANT = process.env.TAP_PLANT === "1";
+const PLANT = process.env.TAP_PLANT || "";
 
 const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
 const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
@@ -67,7 +67,7 @@ const PROBE = `(() => {
   const SVG = new Set(["svg","path","g","circle","rect","line","polyline","polygon","use","text","tspan","defs","clippath","lineargradient","radialgradient","ellipse","marker"]);
   const pop = [], seen = new Set();
   const excl = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0, offViewport: 0 };
-  const add = (el, why) => { if (seen.has(el)) return true; seen.add(el); pop.push({ el, why }); return false; };
+  const add = (el, why) => { if (seen.has(el)) return; seen.add(el); pop.push({ el, why }); };
   for (const el of document.querySelectorAll(SEM)) add(el, "semantic");
   const interactiveAncestor = (el) => { let p = el.parentElement; while (p) { if (seen.has(p)) return true; p = p.parentElement; } return false; };
   for (const el of document.querySelectorAll("body *")) {
@@ -82,7 +82,25 @@ const PROBE = `(() => {
   const byWhy = { semantic: 0, cursor: 0, tabindex: 0 };
   const violations = [];
   const hitFails = [];
-  let hitTested = 0;
+  let testedRest = 0, testedCentred = 0;
+  const describe = (el) => el.tagName.toLowerCase() + "«" + (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 18) + "»";
+  const label = (el) => (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 24) || el.tagName.toLowerCase();
+  const points = (el) => {
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const hx = Math.min(21, r.width / 2 - 1), hy = Math.min(21, r.height / 2 - 1);
+    const pts = [["المركز", cx, cy], ["يسارًا", cx - hx, cy], ["يمينًا", cx + hx, cy], ["أعلى", cx, cy - hy], ["أسفل", cx, cy + hy]];
+    let tested = 0;
+    const misses = [];
+    for (const [name, x, y] of pts) {
+      if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) continue;
+      tested++;
+      const t = document.elementFromPoint(x, y);
+      if (!t || (t !== el && !el.contains(t))) misses.push(name + " ⇒ " + (t ? describe(t) : "لا شيء"));
+    }
+    return { tested, misses };
+  };
+  const measured = [];
   for (const { el, why } of pop) {
     const r = el.getBoundingClientRect();
     const st = getComputedStyle(el);
@@ -94,43 +112,44 @@ const PROBE = `(() => {
       violations.push({ why, tag: el.tagName.toLowerCase(), t: (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 28), w: r.width, h: r.height });
       continue;
     }
-    // الصندوق ليس الإصبع. 44 في الصندوق تعني لا شيء إن كان من يعلو العنصر
-    // يلتقط النقرة في نصف الصندوق: في 2026-12-10 قُرئت النواة الداخلية 44 في
-    // الصندوق وهي 26 في الإصبع، لأن قرصها الشفّاف كان تحت جيرانها. فتُقاس
-    // النقرة: المركز وأربعة أطراف على 21 بكسل من المركز، وكل نقطة يجب أن
-    // تُصيب العنصر نفسه أو أحد أبنائه.
     if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) { excl.offViewport++; continue; }
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const hx = Math.min(21, r.width / 2 - 1), hy = Math.min(21, r.height / 2 - 1);
-    const pts = [["المركز", cx, cy], ["يسارًا", cx - hx, cy], ["يمينًا", cx + hx, cy], ["أعلى", cx, cy - hy], ["أسفل", cx, cy + hy]];
-    let tested = 0;
-    const misses = [];
-    for (const [name, x, y] of pts) {
-      if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) continue;
-      tested++;
-      const t = document.elementFromPoint(x, y);
-      if (!t || (t !== el && !el.contains(t))) {
-        misses.push(name + " ⇒ " + (t ? t.tagName.toLowerCase() + "«" + (t.textContent || t.getAttribute("aria-label") || "").trim().slice(0, 18) + "»" : "لا شيء"));
-      }
-    }
-    hitTested += tested;
-    if (misses.length) {
-      hitFails.push({ tag: el.tagName.toLowerCase(), t: (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 28), tested, misses });
-    }
+    measured.push(el);
   }
-  return { pop: pop.length, byWhy, excl, violations, hitFails, hitTested };
+  // تمريرة ١ — في موضعه: هل يصل الإصبع إليه حيث يراه المستخدم؟
+  for (const el of measured) {
+    const p1 = points(el);
+    testedRest += p1.tested;
+    if (p1.misses.length) hitFails.push({ phase: "rest", el: label(el), tag: el.tagName.toLowerCase(), tested: p1.tested, misses: p1.misses });
+  }
+  // تمريرة ٢ — موسَّطًا: يُدحرج إلى وسط الشاشة ثم يُسأل السؤال نفسه. الأول عيب
+  // في موضعه، والثاني «لا يُوصل إليه أصلًا»، وهما سؤالان لا سؤال واحد.
+  for (const el of measured) {
+    try { el.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) { /* لا شيء */ }
+    const r2 = el.getBoundingClientRect();
+    if (r2.bottom < 0 || r2.top > window.innerHeight) continue;
+    const p2 = points(el);
+    testedCentred += p2.tested;
+    if (p2.misses.length) hitFails.push({ phase: "centred", el: label(el), tag: el.tagName.toLowerCase(), tested: p2.tested, misses: p2.misses });
+  }
+  return { pop: pop.length, byWhy, excl, violations, hitFails, testedRest, testedCentred };
 })()`;
 
 const failures = [];
+let violationsTotal = 0;
 const unmeasured = [];
 let measured = 0;
 const exclTotal = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0, offViewport: 0 };
-let hitTestedTotal = 0;
+let testedRestTotal = 0, testedCentredTotal = 0;
+const hitFailsAll = [];
 const byWhyTotal = { semantic: 0, cursor: 0, tabindex: 0 };
 for (const route of ROUTES) {
   await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
   await send("Page.navigate", { url: `${BASE}#/${route}` });
   await sleep(1500);
+  if (PLANT === "nav" && route === "home") {
+    await ev(`(() => { const m = document.getElementById('main-content'); if (!m) return 0; m.style.paddingBottom = '0px'; return 1; })()`);
+    await sleep(200);
+  }
   if (PLANT && route === "home") {
     await ev(`(() => { const b = document.querySelector('button'); if (!b) return 0; b.style.minHeight='30px'; b.style.height='30px'; b.style.minWidth='30px'; b.style.width='30px'; return 1; })()`);
     await sleep(200);
@@ -150,25 +169,34 @@ for (const route of ROUTES) {
   }
   measured += p.byWhy.semantic + p.byWhy.cursor + p.byWhy.tabindex;
   for (const k of Object.keys(byWhyTotal)) byWhyTotal[k] += p.byWhy[k];
+  violationsTotal += p.violations.length;
   for (const k of Object.keys(exclTotal)) exclTotal[k] += p.excl[k] || 0;
-  hitTestedTotal += p.hitTested || 0;
+  testedRestTotal += p.testedRest || 0;
+  testedCentredTotal += p.testedCentred || 0;
+  for (const f of p.hitFails || []) hitFailsAll.push({ route, ...f });
   console.log(`· ${route}: جمهور ${p.pop} · مقيس ${p.byWhy.semantic + p.byWhy.cursor + p.byWhy.tabindex} (دلالي ${p.byWhy.semantic} · مؤشر ${p.byWhy.cursor} · تبويب ${p.byWhy.tabindex}) · مستثنى ${p.excl.hidden + p.excl.disabled + p.excl.sr + p.excl.inIcon + p.excl.inInteractive} · تحت ${FLOOR}: ${p.violations.length}`);
   for (const v of p.violations) failures.push(`${route}: <${v.tag}> ${v.w.toFixed(3)}×${v.h.toFixed(3)} «${v.t}» (${v.why === "semantic" ? "دلالي" : v.why === "cursor" ? "مؤشر" : "تبويب"})`);
-  for (const f of p.hitFails || []) failures.push(`${route}: <${f.tag}> «${f.t}» — النقرة لا تصيبه: ${f.misses.length} من ${f.tested} نقطة (${f.misses.join("، ")})`);
+
 }
 ws.close();
 
 console.log(`\nالجمهور: ${measured} عنصرًا مقيسًا (دلالي ${byWhyTotal.semantic} · مؤشر ${byWhyTotal.cursor} · تبويب ${byWhyTotal.tabindex}) في ${ROUTES.length} مسارًا`);
 console.log(`المستثنى بأسبابه: مخفي ${exclTotal.hidden} · معطّل ${exclTotal.disabled} · sr-only ${exclTotal.sr} · داخل أيقونة ${exclTotal.inIcon} · داخل عنصر تفاعلي ${exclTotal.inInteractive} · خارج الشاشة ${exclTotal.offViewport}`);
-console.log(`النقرة: ${hitTestedTotal} نقطة اختُبرت بـelementFromPoint (المركز وأربعة أطراف لكل عنصر مقيس داخل الشاشة)`);
+const restFails = hitFailsAll.filter((f) => f.phase === "rest");
+const centredFails = hitFailsAll.filter((f) => f.phase === "centred");
+console.log(`النقرة: ${testedRestTotal} نقطة في الموضع · ${testedCentredTotal} نقطة بعد التوسيط — المركز وأربعة أطراف لكل عنصر مقيس داخل الشاشة، بـelementFromPoint`);
+console.log(`المكسوّ في موضعه: ${restFails.length} · المكسوّ عند توسيطه: ${centredFails.length} (سؤالان: الأول عيب في الموضع، والثاني لا يُوصل إليه أصلًا)`);
+for (const f of hitFailsAll) console.error(`  ✗ ${f.route} [${f.phase === "rest" ? "في موضعه" : "موسَّطًا"}]: <${f.tag}> «${f.el}» — ${f.misses.length} من ${f.tested} نقطة (${f.misses.join("، ")})`);
+if (restFails.length) failures.push(`${restFails.length} عنصرًا يغطّيه غيره في موضعه`);
+if (centredFails.length) failures.push(`${centredFails.length} عنصرًا يغطّيه غيره ولو وُسِّط`);
 if (unmeasured.length) {
   console.error(`\n✗ تعذّر القياس، لا حكم على الصفحة: ${unmeasured.length} مسارًا لم تُركَّب (${unmeasured.join("، ")}) — أعد التشغيل؛ لا تُعدّ نظيفة.`);
   done(2);
 }
 if (failures.length) {
   for (const f of failures) console.error("  ✗ " + f);
-  console.error(`\n✗ أهداف اللمس: ${failures.length} عنصرًا تحت ${FLOOR}×${FLOOR} — تُقاس الصندوق الخام بلا تقريب، فما دون الأرضية بكسور يُسمّى بكسوره.`);
+  console.error(`\n✗ أهداف اللمس: ${violationsTotal} تحت ${FLOOR}×${FLOOR} · ${restFails.length} يغطّيه غيره في موضعه · ${centredFails.length} يغطّيه غيره ولو وُسِّط — الصندوق يُقاس خامًّا بلا تقريب، والنقرة تُقاس بـelementFromPoint.`);
   done(1);
 }
-console.log(`✓ أهداف اللمس: كل ${measured} عنصرًا تفاعليًا مقيسًا عند 360 بلغ ${FLOOR}×${FLOOR} (بتسامح ${TOL}px للتخطيط الكسري) — والمستثنى مسمّى بعدده وسببه`);
+console.log(`✓ أهداف اللمس: كل ${measured} عنصرًا تفاعليًا مقيسًا عند 360 بلغ ${FLOOR}×${FLOOR} (بتسامح ${TOL}px) · 0 مكسوّ في موضعه · 0 مكسوّ عند توسيطه · والمستثنى مسمّى بعدده وسببه`);
 done(0);

@@ -59,6 +59,13 @@ jobs:
   gates:
     runs-on: ubuntu-latest
     needs: build
+    # سقف المهمّة قياس لا رقم: أطول مهمّة بوّابات مقيسة 1613 ث (تشغيل
+    # 48565030579)، وتليها 1605 ث (48570693787) و1556 ث (48559694541) — أي أن
+    # 26 دقيقة ليست سقفًا مُنفَّذًا في هذا الملفّ أصلًا (لا timeout-minutes فيه)،
+    # وأن الحدّ الفعلي هو افتراضي GitHub 360 دقيقة: تشغيل معلّق يحرق ستّ ساعات.
+    # 55 د = 2× أطول مهمّة مقيسة، وهامشها 28 دقيقة على اليوم. والخطوة تطبع
+    # المنقضي والسقف والهامش في كل تشغيل، كما تطبع بوّابة الطباعة مجموعها.
+    timeout-minutes: 55
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -146,7 +153,18 @@ jobs:
           PRINT_UNMEASURED_PLANT: ${{ inputs.plant == 'print-unmeasured' && '1' || '' }}
           STAGE_PLANT: ${{ inputs.plant == 'stage-inflate' && 'stage-inflate' || '' }}
           STAGE_PLANT_CI: ${{ inputs.plant && inputs.plant != 'none' && '1' || '' }}
-        run: npm run verify:ledger
+        run: |
+          # السقف يُطبع قبل البدء ليُقرأ في سجلّ مقتول أيضًا، لا بعده فقط.
+          CEILING_S=$((55 * 60))
+          echo "⏱ سقف البوّابات: ${CEILING_S} ث (55 د) · مشتقّ من أطول مهمّة مقيسة 1613 ث × 2"
+          T0=$(date +%s)
+          set +e
+          npm run verify:ledger
+          RC=$?
+          set -e
+          ELAPSED=$(( $(date +%s) - T0 ))
+          echo "⏱ البوّابات: ${ELAPSED} ث · السقف ${CEILING_S} ث · الهامش $(( CEILING_S - ELAPSED )) ث"
+          exit $RC
 
       # الحارس الأخير: السجلّ نفسه قد يُقتل، وحينها لا سطر أخير. هذه الخطوة تعمل
       # دائمًا وتسأل: هل كل فحص متوقّع له نتيجة في التقرير؟ الغياب هنا يُقرأ

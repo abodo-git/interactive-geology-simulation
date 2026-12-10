@@ -59,6 +59,9 @@ for (let i = 0; i < 80; i++) {
   await sleep(250);
 }
 
+// أوّل عنصر تفاعلي في الجمهور نفسه: وجوده هو معنى «ركّبت».
+const MOUNTED = `!!document.querySelector('a[href],button,select,input,textarea,summary,[role=button],[role=link],[role=tab]')`;
+
 const PROBE = `(() => {
   const SEM = "a[href],button,select,input,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=switch],[role=radio],[role=menuitem]";
   const SVG = new Set(["svg","path","g","circle","rect","line","polyline","polygon","use","text","tspan","defs","clippath","lineargradient","radialgradient","ellipse","marker"]);
@@ -85,7 +88,7 @@ const PROBE = `(() => {
     if (r.width <= 1 || r.height <= 1) { excl.sr++; continue; }
     if (el.disabled === true || el.getAttribute("aria-disabled") === "true") { excl.disabled++; continue; }
     byWhy[why]++;
-    if (r.width < FLOOR - TOL || r.height < FLOOR - TOL) {
+    if (r.width < ${FLOOR} - ${TOL} || r.height < ${FLOOR} - ${TOL}) {
       violations.push({ why, tag: el.tagName.toLowerCase(), t: (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 28), w: r.width, h: r.height });
     }
   }
@@ -105,10 +108,19 @@ for (const route of ROUTES) {
     await ev(`(() => { const b = document.querySelector('button'); if (!b) return 0; b.style.minHeight='30px'; b.style.height='30px'; b.style.minWidth='30px'; b.style.width='30px'; return 1; })()`);
     await sleep(200);
   }
-  // الصفحة قد لا تكون ركّبت بعد: يُعاد السؤال بدل أن يُقرأ الغياب صفرًا.
+  // التركيب يُقاس بأوّل عنصر تفاعلي في الجمهور، لا بالرابط ولا بالحالة: هذه هي
+  // العقدة التي ستُقاس، فإن وُجدت فالصفحة ركّبت. (كان الشرط غير المعلن هو الرابط
+  // في نسخة سابقة، فصار سؤال التركيب يتبع الموجّه بدل أن يتبع الصفحة.)
+  let mounted = false;
+  for (let i = 0; i < 40 && !mounted; i++) { mounted = !!(await ev(MOUNTED)); if (!mounted) await sleep(250); }
   let p = null;
-  for (let i = 0; i < 40; i++) { p = await ev(PROBE); if (p && p.byWhy) break; await sleep(250); }
-  if (!p || !p.byWhy) { unmeasured.push(route); console.log(`· ${route}: تعذّر القياس — الصفحة لم تُركَّب، ولا حكم على أهدافها`); continue; }
+  for (let i = 0; i < 8; i++) { p = await ev(PROBE); if (p && p.byWhy) break; await sleep(250); }
+  if (!p || !p.byWhy) {
+    unmeasured.push(route);
+    const why = await ev(`JSON.stringify({ els: document.querySelectorAll('a[href],button,select,input,textarea,summary,[role=button]').length, root: document.getElementById("root")?.childElementCount ?? -1, t: (document.body.innerText||"").length })`);
+    console.log(`· ${route}: تعذّر القياس — ${mounted ? "ركّبت ولم تُقس" : "الصفحة لم تُركَّب"} · ${why}`);
+    continue;
+  }
   measured += p.byWhy.semantic + p.byWhy.cursor + p.byWhy.tabindex;
   for (const k of Object.keys(byWhyTotal)) byWhyTotal[k] += p.byWhy[k];
   for (const k of Object.keys(exclTotal)) exclTotal[k] += p.excl[k];

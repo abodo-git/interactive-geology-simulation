@@ -103,6 +103,24 @@ await sleep(1200);
 const seeded = await ev(`(() => { try { sessionStorage.setItem('geo_quiz_run', ${JSON.stringify(JSON.stringify(worst))}); return sessionStorage.getItem('geo_quiz_run') ? 1 : 0; } catch (e) { return 0; } })()`);
 if (seeded !== 1) { console.error("✗ لم تُزرع المحاولة في sessionStorage"); done(1); }
 
+// سجلّ من داخل الصفحة قبل الوجهة: كل تغيّر في الرابط، وكل ظهور/غياب للوحة،
+// بزمنه. السطر الواحد من التاريخ يجيب ما لا تجيبه عشرون إعادة: في 2026-12-10
+// أعاد التطبيق كتابة #/summary إلى #/home لأن الملخص لم يكن في قائمة الروابط
+// المحفوظة، فقُرئ الرابط دليلًا بلا تاريخ. هذا يعطيه تاريخًا.
+await ev(`(() => {
+  window.__sumTap = [];
+  const t0 = performance.now();
+  const push = (kind, v) => window.__sumTap.push(Math.round(performance.now() - t0) + "ms " + kind + (v ? " " + v : ""));
+  window.addEventListener("hashchange", () => push("hash→", location.hash));
+  let last = !!document.querySelector('.summary-panel');
+  push(last ? "panel+" : "panel-", location.hash);
+  new MutationObserver(() => {
+    const now = !!document.querySelector('.summary-panel');
+    if (now !== last) { last = now; push(now ? "panel+" : "panel-", location.hash); }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  return 1;
+})()`);
+
 await send("Page.navigate", { url: `${BASE}#/summary` });
 // الانتظار شرطيّ لا مؤقّت: 40 دورة × 300 مللي = 12 ث كانت تكفي محليًا وتنقضي
 // على آلة CI محمّلة قبل أن يُركَّب الملخص (أخفق 98254af بـ«لم يُركَّب» في 14 ث).
@@ -169,6 +187,10 @@ if (!r || !r.mounted) {
     };
   })()`);
   console.error(`✗ ملخص المحاولات لم يُركَّب من #/summary بعد ${Math.round((Date.now() - t0) / 1000)} ث (${tries} محاولة × 300 مللي) — ما وُجد في الصفحة وقتها: hash=${probe?.hash} ready=${probe?.ready} · .summary-panel ${probe?.panel ? "موجود" : "غائب"} · أبناء #root=${probe?.rootKids} · طول نصّ الصفحة=${probe?.bodyLen} · الوحدة=${probe?.script} · أوّل النصّ: «${probe?.head || "لا نصّ"}»`);
+  const tap = await ev("JSON.stringify(window.__sumTap || [])");
+  let tapList = [];
+  try { tapList = JSON.parse(tap || "[]"); } catch { tapList = []; }
+  console.error(`  تاريخ الرابط واللوحة (${tapList.length} حدثًا): ${tapList.length ? tapList.slice(0, 14).join(" · ") : "لا حدث واحد — لا تغيّر رابط ولا ظهرت لوحة"}`);
   if (pageErrors.length) console.error(`  أخطاء الصفحة (${pageErrors.length}): ${pageErrors.slice(0, 6).join(" · ")}${pageErrors.length > 6 ? ` … و${pageErrors.length - 6} غيرها` : ""}`);
   else console.error("  أخطاء الصفحة: لا استثناء ولا خطأ طرفية ولا سجلّ حتى لحظة الانقضاء — أي أن الصفحة لم تُبلّغ عن عطب، بل لم تُركّب");
   done(1);

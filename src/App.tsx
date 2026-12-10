@@ -173,7 +173,7 @@ export default function App() {
     const query = pageFromHash() === page && hash.includes("?") ? hash.slice(hash.indexOf("?")) : "";
     const target = `#/${page}${query}`;
     // رابط الورقة المباشر (#/worksheet/…) ليس صفحة: استبداله برابط الصفحة يمحو الرابط قبل أن ينسخه المعلم أو يعيد تحميله
-    const sheetLink = /^#\/(worksheet|present|handout|note|misconceptions|plan)\b/i.test(hash);
+    const sheetLink = /^#\/(worksheet|present|handout|note|misconceptions|plan|summary)\b/i.test(hash);
     if (!sheetLink && window.location.hash !== target) {
       window.history.replaceState(null, "", target);
     }

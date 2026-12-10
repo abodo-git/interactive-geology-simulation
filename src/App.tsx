@@ -382,6 +382,28 @@ export default function App() {
       </nav>
 
       {/* شريط سفلي — الجوال: صفّان بلا تمرير أفقي. الصف الأول مختبرات، والثاني مرجع وأدوات. */}
+
+      {/* المحتوى */}
+      <main data-page={page} id="main-content" className={`min-h-0 flex-1 ${focus ? "" : "md:pr-[76px] md:pt-[44px]"}`}>
+        <div className="page-frame h-full p-3 md:p-5" key={page}>
+          <ErrorBoundary key={page}>
+          <Suspense fallback={<PageFallback />}>
+            {page === "home" && <Home go={go} startTour={() => setTour(true)} openSheet={(id, withKey) => setSheet({ page: id, withKey })} />}
+            {page === "layers" && <EarthLayers />}
+            {page === "volcano" && <Volcano />}
+            {page === "quake" && <Earthquake />}
+            {page === "plates" && <Plates />}
+            {page === "waves" && <SeismicLab />}
+            {page === "rock" && <RockCycle />}
+            {page === "time" && <TimeScale />}
+            {page === "quiz" && <Quiz />}
+            {page === "glossary" && <Glossary />}
+            {page === "history" && <History />}
+            {page === "safety" && <Safety />}
+          </Suspense>
+          </ErrorBoundary>
+        </div>
+      </main>
       <nav aria-label="أقسام جيولاب" className={`z-50 shrink-0 border-t border-white/[0.08] bg-[#0a0c11]/95 backdrop-blur-xl md:hidden ${focus ? "hidden" : "block"}`}>
         <div className="grid grid-cols-7 gap-0 px-0.5 pt-1.5">
           {NAV.filter((n) => LAB_IDS.includes(n.id)).map((n) => {
@@ -424,28 +446,6 @@ export default function App() {
 
         </div>
       </nav>
-
-      {/* المحتوى */}
-      <main data-page={page} id="main-content" className={`min-h-0 flex-1 ${focus ? "" : "md:pr-[76px] md:pt-[44px]"}`}>
-        <div className="page-frame h-full p-3 md:p-5" key={page}>
-          <ErrorBoundary key={page}>
-          <Suspense fallback={<PageFallback />}>
-            {page === "home" && <Home go={go} startTour={() => setTour(true)} openSheet={(id, withKey) => setSheet({ page: id, withKey })} />}
-            {page === "layers" && <EarthLayers />}
-            {page === "volcano" && <Volcano />}
-            {page === "quake" && <Earthquake />}
-            {page === "plates" && <Plates />}
-            {page === "waves" && <SeismicLab />}
-            {page === "rock" && <RockCycle />}
-            {page === "time" && <TimeScale />}
-            {page === "quiz" && <Quiz />}
-            {page === "glossary" && <Glossary />}
-            {page === "history" && <History />}
-            {page === "safety" && <Safety />}
-          </Suspense>
-          </ErrorBoundary>
-        </div>
-      </main>
 
       {focus && (
         <button onClick={() => setFocus(false)}

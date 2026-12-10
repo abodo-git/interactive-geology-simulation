@@ -84,13 +84,20 @@ const PROBE = `(() => {
     add(el, st.cursor === "pointer" ? "cursor" : "tabindex");
   }
   // شريط التنقّل السفلي الثابت: هو ما يسرق النقرة، فيُقاس ويُسمّى.
-  const navEl = [...document.querySelectorAll("nav")].find((n) => {
+  // الشريط السفلي يُعرَّف بما يراه المستخدم: مرئي، وحدّه السفلي على حدّ الشاشة.
+  // لا بصنف Tailwind ولا بـposition:fixed — الشرط الثاني كان يجعله غير موجود
+  // لحظةَ ينتقل الشريط إلى التدفّق، فتصير قاعدة المسافة 8px معطّلة بلا أن يقول
+  // شيء. وهذا شرط مسبق: إن غاب الشريط فالبوّابة لم تقع على الصفحة التي تسأل
+  // عنها، فتخرج 2 ولا تطبع عدًّا.
+  const navCands = [...document.querySelectorAll("nav")].filter((n) => {
     const st = getComputedStyle(n);
-    if (st.position !== "fixed" || st.display === "none" || st.visibility === "hidden") return false;
-    const r = n.getBoundingClientRect();
-    return r.height > 0 && r.bottom >= window.innerHeight - 2;
+    if (st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0) return false;
+    return n.getBoundingClientRect().height > 0;
   });
-  const navTop = navEl ? navEl.getBoundingClientRect().top : null;
+  const navEl = navCands.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
+  const navRect = navEl ? navEl.getBoundingClientRect() : null;
+  const navAtEdge = !!navRect && Math.abs(navRect.bottom - window.innerHeight) <= 2;
+  const navTop = navAtEdge ? navRect.top : null;
   const CLEARANCE = 8;
   const closeCalls = [];
   const byWhy = { semantic: 0, cursor: 0, tabindex: 0 };
@@ -206,7 +213,7 @@ const PROBE = `(() => {
     testedCentred += p2.tested;
     if (p2.misses.length) hitFails.push({ phase: "centred", el: label(el), tag: el.tagName.toLowerCase(), tested: p2.tested, misses: p2.misses });
   }
-  return { pop: pop.length, byWhy, excl, violations, hitFails, testedRest, testedCentred, closeCalls, navTop };
+  return { pop: pop.length, byWhy, excl, violations, hitFails, testedRest, testedCentred, closeCalls, navTop, navAtEdge };
 })()`;
 
 const failures = [];
@@ -228,7 +235,9 @@ for (const route of ROUTES) {
   // بل يحرس إصلاحًا سابقًا، ولا شيء يُثبت أن البوّابة ترى العيب.
   if (PLANT === "nav" && route === "home") {
     const r = await ev(`(() => {
-      const nav = document.querySelector('nav'); const m = document.getElementById('main-content');
+      const navs = [...document.querySelectorAll('nav')].filter((n) => n.getBoundingClientRect().height > 0);
+      const nav = navs.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
+      const m = document.getElementById('main-content');
       const root = document.querySelector('#root > div') || document.querySelector('div');
       if (!nav || !m || !root) return 0;
       root.style.display = 'block'; root.style.height = 'auto'; root.style.overflow = 'visible';
@@ -243,6 +252,13 @@ for (const route of ROUTES) {
   // التخطيط ولا حشو ولا مرن — أي أنه لا يستطيع أن يحرّك صندوقًا واحدًا.
   // فإن لم يرتفع عدّ المكسوّ في موضعه بأسماء، فالبوّابة لا ترى شريطًا يعود
   // فوق المحتوى، وهذا نصف الإصلاح بلا حارس.
+  // نبات "nonav" يحرس الشرط المسبق نفسه: يُخفي الشريط السفلي، فيجب أن تخرج
+  // البوّابة 2 بلا أي عدّ. الغرض أن لا يعود أخضر صحيحًا على صفحة بلا شريط.
+  if (PLANT === "nonav" && route === "home") {
+    await ev(`(() => { document.querySelectorAll('nav').forEach((n) => { n.style.display = 'none'; }); return 1; })()`);
+    console.log("PLANT nonav: أُخفي كل شريط تنقّل — الشرط المسبق يجب أن يسقط بـ2 بلا عدّ");
+    await sleep(200);
+  }
   if (PLANT === "bar" && route === "home") {
     const r = await ev(`(() => {
       const d = document.createElement('div');
@@ -266,6 +282,11 @@ for (const route of ROUTES) {
   for (let i = 0; i < 40 && !mounted; i++) { mounted = !!(await ev(MOUNTED)); if (!mounted) await sleep(250); }
   let p = null;
   for (let i = 0; i < 8; i++) { p = await ev(PROBE); if (p && p.byWhy) break; await sleep(250); }
+  if (p && p.byWhy && !p.navAtEdge) {
+    console.error(`\n✗ شرط مسبق: لا شريط تنقّل عند حدّ الشاشة السفلي على ${route} — أهداف اللمس لم تُقس، ولا عدّ يُطبع`);
+    console.error("  هذا رمز الخروج 2: البوّابة لم تقع على الصفحة التي تسأل عنها. أعد التشغيل بعد إصلاح الشريط.");
+    done(2);
+  }
   if (!p || !p.byWhy) {
     const inst = await ev(`window.__tapErr || ""`);
     if (inst) { console.error(`\n✗ عطل أداة لا صفحة: ${route} — ${inst}`); done(2); }

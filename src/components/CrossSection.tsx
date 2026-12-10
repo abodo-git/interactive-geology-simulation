@@ -126,7 +126,11 @@ export default function CrossSection({
         {rMid * 2 < HIT_MIN_U && (
           <circle cx={CX} cy={CY} r={HIT_MIN_U / 2} fill="none" pointerEvents="all" />
         )}
+        {/* الشريط المرسوم نفسه يحمل اسمًا: الحلقة التي تُقاس. القرص الشفّاف
+            فوقه ليس رسمًا، ومَن يأخذ أوّل <circle> في المجموعة يأخذ القرص حين
+            يوجد ويقرأ شريطًا سماكته صفر. الاسم يجعل القياس يتبع ما يُرسم. */}
         <circle
+          data-band-ring=""
           cx={CX}
           cy={CY}
           r={rMid}
@@ -167,10 +171,10 @@ export default function CrossSection({
 
         {/* شريط المقياس: ألف كيلومتر بالطول الذي يستحقّه على هذا القرص */}
         <g data-scale-bar={SCALE_BAR_KM} data-scale-units={SCALE_BAR_UNITS.toFixed(2)}>
-          <line x1={CX - SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 40 : 24)} x2={CX + SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 40 : 24)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
+          <line data-scale-bar-line="" x1={CX - SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 40 : 24)} x2={CX + SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 40 : 24)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
           <line x1={CX - SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 36 : 20)} x2={CX - SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 44 : 28)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
           <line x1={CX + SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 36 : 20)} x2={CX + SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 44 : 28)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
-          <text x={CX + SCALE_BAR_UNITS / 2 + 10} y={CY + R_PX + (compact ? 43.6 : 27.6)} textAnchor="start" direction="ltr" className={`fill-slate-300 font-bold ${compact ? "text-[15px]" : "text-[13px]"}`} style={{ fontVariantNumeric: "tabular-nums" }}>{SCALE_BAR_KM} كم</text>
+          <text data-scale-bar-label="" x={CX + SCALE_BAR_UNITS / 2 + 10} y={CY + R_PX + (compact ? 43.6 : 27.6)} textAnchor="start" direction="ltr" className={`fill-slate-300 font-bold ${compact ? "text-[15px]" : "text-[13px]"}`} style={{ fontVariantNumeric: "tabular-nums" }}>{SCALE_BAR_KM} كم</text>
         </g>
 
         {/* القشرة: سماكتها الحقيقية عند شريطها نفسه. التضخيم يخصّها وحدها،

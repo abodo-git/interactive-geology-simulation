@@ -63,8 +63,22 @@ and print the margin. Never lower a floor to get green; change the subject or fi
     count (0 -> 7 named elements). This is the plant for "a bar came back over the content": nothing else in the gate would move.
   - `TAP_PLANT=nav` - restores the pre-fix shell (fixed nav, non-flex root, main at 100vh): guards the never-at-size count (0 -> 4 named
     elements on volcano and plates, each showing 0 height even when centred).
-- Exit codes: see rule 0. This gate exits 2 when the browser never opens or when `visibleRect` returns an
-  impossible output (a negative visible dimension - a tool fault, not a page verdict), and 1 on measured failures.
+  - `TAP_PLANT=nonav` - hides every nav: guards the precondition itself (exit 2, no count printed).
+- Selectors: a gate may select a subject by position, by an explicit role, or by a `data-*` name put there for it. Never
+  by a class name (a fact about the source, not about what the person sees) and never by first-of-type in a group that
+  can grow. Both shapes have already cost a round: `bottom-0` on the nav, and `querySelector('circle')` in a band group
+  that gained a transparent hit disc - the second read a band with a stroke width of zero.
+- Precondition, asserted before any count: the bottom nav exists, is visible, and its bottom edge is on the screen
+  edge. If it is not, the gate exits 2 with "precondition: no bottom nav at the screen edge - tap targets not
+  measured" and prints no count at all. Without this, a green is true of a page with no bottom bar: 0 covered was
+  measured on a shell where the bar had landed at the top of the column, so there was nothing to cover. The gate now
+  refuses to answer a question it was not asked.
+- The bottom nav is identified by what the user sees (visible, lowest on screen, touching the bottom edge), never by a
+  Tailwind class and never by `position: fixed`. Both of those were in the gate, and both went false the moment the
+  nav moved into the flow - the class check silently disabled the 8px clearance rule for a whole round.
+- Exit codes: see rule 0. This gate exits 2 when the browser never opens, when the precondition above fails, or when
+  `visibleRect` returns an impossible output (a negative visible dimension - a tool fault, not a page verdict), and 1
+  on measured failures.
   A negative intersection is not an error: it is how interval arithmetic encodes an empty set, so it is clamped
   to zero, the raw value is kept beside it, and only the output is guarded.
 

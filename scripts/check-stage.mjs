@@ -67,11 +67,11 @@ await sleep(1200);
 
 if (PLANT === "stage-inflate") {
   const applied = await evaluate(`(() => {
-    const first = document.querySelector('[data-band-id="upper-mantle"] circle');
+    const first = document.querySelector('[data-band-id="upper-mantle"] circle[data-band-ring]');
     if (!first) return 0;
     const base = Number(first.getAttribute('r'));
     const f = () => {
-      const c = document.querySelector('[data-band-id="upper-mantle"] circle');
+      const c = document.querySelector('[data-band-id="upper-mantle"] circle[data-band-ring]');
       if (c) c.setAttribute('r', String(base * 0.82));
     };
     f();
@@ -84,7 +84,12 @@ if (PLANT === "stage-inflate") {
 // ── 1) المقطع: خمسة أشرطة، هندسة من الجدول، والقشرة وحدها مكبَّرة ──────────
 const TRUE_KM = { "inner-core": [0, 1220], "outer-core": [1220, 3480], "lower-mantle": [3480, 5711], "upper-mantle": [5711, 6336], crust: [6336, 6371] };
 const readBands = () => evaluate(`(() => JSON.stringify([...document.querySelectorAll('[data-band-id]')].map((g) => {
-  const c = g.querySelector('circle');
+  // الحلقة المرسومة تُختار باسمها لا بترتيبها: مجموعة الشريط قد تبدأ بقرص
+  // لمس شفّاف (النواة الداخلية حين تنزل تحت 44 وحدة)، وقراءة أوّل <circle>
+  // كانت تقرأ قرصًا بلا سماكة فتسمّي شريطًا سماكته صفر — عيب في القياس لا في
+  // الرسم. الاسم على العنصر المرسوم في CrossSection.
+  const c = g.querySelector('circle[data-band-ring]');
+  if (!c) return { id: g.dataset.bandId, missingRing: true };
   const bb = c.getBoundingClientRect();
   const cx = Number(c.getAttribute('cx')), cyA = Number(c.getAttribute('cy'));
   const rA = Number(c.getAttribute('r')), wA = Number(c.getAttribute('stroke-width'));
@@ -105,6 +110,7 @@ else ok(`المقطع يرسم 5 أشرطة: ${bands.map((b) => b.id).join(" · 
 
 const names = { crust: "القشرة الأرضية", "upper-mantle": "الوشاح العلوي", "lower-mantle": "الوشاح السفلي", "outer-core": "النواة الخارجية", "inner-core": "النواة الداخلية" };
 for (const b of bands) {
+  if (b.missingRing) { fail(`«${b.id}»: لا حلقة مرسومة موسومة — لا رسم يُقاس`); continue; }
   const t = TRUE_KM[b.id];
   if (!t) { fail(`شريط غير معروف في المقطع: «${b.id}»`); continue; }
   if (Math.abs(b.tInner - t[0]) > 1 || Math.abs(b.tOuter - t[1]) > 1) fail(`«${b.id}» حدودها الحقيقية ${b.tInner}–${b.tOuter} كم والجدول ${t[0]}–${t[1]}`);
@@ -136,10 +142,10 @@ const sb = JSON.parse(await evaluate(`(() => {
   const sec = document.querySelector('section[aria-labelledby="xs-title"]');
   const svg = sec ? sec.querySelector('svg') : null;
   const g = svg ? svg.querySelector('[data-scale-bar]') : null;
-  const line = g ? g.querySelector('line') : null;
+  const line = g ? g.querySelector('line[data-scale-bar-line]') : null;
   const circles = svg ? [...svg.querySelectorAll('circle')].map((c) => c.getBoundingClientRect()) : [];
   const outer = circles.reduce((a, b) => (b.width > a.width ? b : a), { width: 0 });
-  const label = g && g.querySelector('text') ? g.querySelector('text').textContent : "";
+  const label = g && g.querySelector('text[data-scale-bar-label]') ? g.querySelector('text[data-scale-bar-label]').textContent : "";
   return JSON.stringify({ found: !!line, km: Number(g ? g.dataset.scaleBar : 0), barPx: line ? line.getBoundingClientRect().width : 0, radiusPx: outer.width / 2, label: label });
 })()`));
 if (!sb.found) fail("لا شريط مقياس داخل المقطع");
@@ -488,8 +494,14 @@ await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, devi
 await send("Page.navigate", { url: BASE + "#/home" });
 await sleep(1800);
 const bar = JSON.parse(await evaluate(`(() => {
-  const n = [...document.querySelectorAll('nav')].find((x) => (x.className || '').toString().includes('bottom-0') && x.getBoundingClientRect().height > 0);
+  // الشريط السفلي يُعرَّف بموضعه لا بصنف Tailwind: صنف bottom-0 يختفي حين
+  // ينتقل الشريط من fixed إلى التدفّق، والبوّابة كانت تقرأ التطبيق لا الصفحة.
+  // الأدنى على الشاشة بين الأشرطة المرئية، بشرط أن يلمس أسفل الشاشة فعلًا.
+  const navs = [...document.querySelectorAll('nav')].filter((x) => x.getBoundingClientRect().height > 0);
+  const n = navs.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
   if (!n) return JSON.stringify({ error: 'لا شريط تنقّل سفلي — لا هدف لمس يُقاس' });
+  const nb = n.getBoundingClientRect();
+  if (Math.abs(nb.bottom - window.innerHeight) > 2) return JSON.stringify({ error: "الشريط السفلي لا يلمس أسفل الشاشة: حدّه " + nb.bottom.toFixed(1) + " والشاشة " + window.innerHeight });
   const rows = [...n.children].filter((c) => (c.className || '').includes('grid-cols-'));
   return JSON.stringify({
     h: +n.getBoundingClientRect().height.toFixed(1),

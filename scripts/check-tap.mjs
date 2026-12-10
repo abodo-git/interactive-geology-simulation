@@ -198,7 +198,21 @@ const PROBE = `(() => {
     // العيب: عنصر على حدّ الشريط يُلمس بالخطأ. فيُسمّى بمسافته، ويصير
     // التقلّب مستحيلًا لأن ما كان يتقلّب صار غير مسموح.
     if (navEl && !navEl.contains(el)) {
-      const gap = navTop - r.bottom;
+      // المسافة تُقاس في نهاية تمرير الحاوية لا في أوّلها. عند scrollTop=0
+      // الرقم يقيس موضع التمرير لا التخطيط: عنصر يقع على الحدّ لأن النصّ فوقه
+      // طال بكسلين، فيتقلّب العدّ بين تشغيلين ويُسمّى عيبًا وهو ليس عيبًا.
+      // في نهاية التمرير موضع آخر عنصر حقيقة تخطيط، والحشو السفلي على حاوية
+      // التمرير هو ما يجعلها ≥ 8 — وهذا ما يُقاس هنا.
+      let sc = el.parentElement, moved = null;
+      while (sc) {
+        const st = getComputedStyle(sc);
+        if ((st.overflowY !== "visible" || st.overflowX !== "visible") && sc.scrollHeight > sc.clientHeight + 1) break;
+        sc = sc.parentElement;
+      }
+      if (sc) { moved = sc.scrollTop; sc.scrollTop = sc.scrollHeight; }
+      const rr = el.getBoundingClientRect();
+      const gap = navTop - rr.bottom;
+      if (sc) sc.scrollTop = moved;
       if (gap >= 0 && gap < CLEARANCE) closeCalls.push({ el: label(el), gap: Number(gap.toFixed(2)) });
     }
   }

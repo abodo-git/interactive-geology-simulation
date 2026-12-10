@@ -205,7 +205,7 @@ export default function Quiz() {
   if (done) {
     const tone = pct >= 70 ? "#4ade80" : pct >= 40 ? "#fbbf24" : "#ef4444";
     return (
-      <div className="anim-page h-full overflow-y-auto">
+      <div className="anim-page h-full overflow-y-auto pb-4">
         <PageHeader icon={BrainCircuit} title="اختبار المفاهيم الجيولوجية" sub={`النتيجة النهائية — ${cat === ALL ? "كل الفئات" : cat}`} accent="#fbbf24" />
         <div className="mx-auto max-w-2xl pb-10">
           <div className="glass rounded-3xl p-8 text-center">
@@ -261,7 +261,7 @@ export default function Quiz() {
   }
 
   return (
-    <div className="anim-page h-full overflow-y-auto">
+    <div className="anim-page h-full overflow-y-auto pb-4">
       <PageHeader icon={BrainCircuit} title="اختبار المفاهيم الجيولوجية" sub={`سؤال ${idx + 1} من ${total} — سلسلة صحيحة: ${streak}`} accent="#fbbf24" />
       <div className="mx-auto max-w-2xl pb-8">
         {chips}

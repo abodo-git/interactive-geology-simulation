@@ -411,6 +411,13 @@ Plant `LABELS_HIDE_PLANT=1` sets `window.__plateNoHide`, which disables the rule
 pill and name it. It does: "1280×800 @90°: 1 حبّة مرئية ومقطوعة — «الصفيحة العربية» 73% من حدّها".
 With the rule on: truncated 0 at all four poses, 6 labels drawn at the default pose, ink coverage 100 percent.
 
+## After a push, the run is the only thing (2026-12-10)
+Two pushes forty seconds apart cancelled each other's runs, both on the same `pages` concurrency group: `84613f5` at
+22:11 then `8fbfe87` at 22:21:29, and `8fbfe87` then `94d147f` at 22:21:49. Both `cancelled`, and no number came out of
+either. So: after a push, nothing else is pushed until that run reports. A defect found while the run is in flight is
+written down and pushed with the batch after it, never on top of it. A deliberate cancellation is announced in one line
+with its reason — a deliberate and stated cancellation costs nothing, an accidental one costs a run.
+
 ## Pending deploy
 
 CORRECTED 2026-12-07 23:40. This section said `d39308d` was pending and live was `index-B3rpxNK4.js`. Both were true

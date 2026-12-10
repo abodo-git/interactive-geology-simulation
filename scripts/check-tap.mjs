@@ -66,7 +66,7 @@ const PROBE = `(() => {
   const SEM = "a[href],button,select,input,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=switch],[role=radio],[role=menuitem]";
   const SVG = new Set(["svg","path","g","circle","rect","line","polyline","polygon","use","text","tspan","defs","clippath","lineargradient","radialgradient","ellipse","marker"]);
   const pop = [], seen = new Set();
-  const excl = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0 };
+  const excl = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0, offViewport: 0 };
   const add = (el, why) => { if (seen.has(el)) return true; seen.add(el); pop.push({ el, why }); return false; };
   for (const el of document.querySelectorAll(SEM)) add(el, "semantic");
   const interactiveAncestor = (el) => { let p = el.parentElement; while (p) { if (seen.has(p)) return true; p = p.parentElement; } return false; };
@@ -81,6 +81,8 @@ const PROBE = `(() => {
   }
   const byWhy = { semantic: 0, cursor: 0, tabindex: 0 };
   const violations = [];
+  const hitFails = [];
+  let hitTested = 0;
   for (const { el, why } of pop) {
     const r = el.getBoundingClientRect();
     const st = getComputedStyle(el);
@@ -90,15 +92,40 @@ const PROBE = `(() => {
     byWhy[why]++;
     if (r.width < ${FLOOR} - ${TOL} || r.height < ${FLOOR} - ${TOL}) {
       violations.push({ why, tag: el.tagName.toLowerCase(), t: (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 28), w: r.width, h: r.height });
+      continue;
+    }
+    // الصندوق ليس الإصبع. 44 في الصندوق تعني لا شيء إن كان من يعلو العنصر
+    // يلتقط النقرة في نصف الصندوق: في 2026-12-10 قُرئت النواة الداخلية 44 في
+    // الصندوق وهي 26 في الإصبع، لأن قرصها الشفّاف كان تحت جيرانها. فتُقاس
+    // النقرة: المركز وأربعة أطراف على 21 بكسل من المركز، وكل نقطة يجب أن
+    // تُصيب العنصر نفسه أو أحد أبنائه.
+    if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) { excl.offViewport++; continue; }
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const hx = Math.min(21, r.width / 2 - 1), hy = Math.min(21, r.height / 2 - 1);
+    const pts = [["المركز", cx, cy], ["يسارًا", cx - hx, cy], ["يمينًا", cx + hx, cy], ["أعلى", cx, cy - hy], ["أسفل", cx, cy + hy]];
+    let tested = 0;
+    const misses = [];
+    for (const [name, x, y] of pts) {
+      if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) continue;
+      tested++;
+      const t = document.elementFromPoint(x, y);
+      if (!t || (t !== el && !el.contains(t))) {
+        misses.push(name + " ⇒ " + (t ? t.tagName.toLowerCase() + "«" + (t.textContent || t.getAttribute("aria-label") || "").trim().slice(0, 18) + "»" : "لا شيء"));
+      }
+    }
+    hitTested += tested;
+    if (misses.length) {
+      hitFails.push({ tag: el.tagName.toLowerCase(), t: (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 28), tested, misses });
     }
   }
-  return { pop: pop.length, byWhy, excl, violations };
+  return { pop: pop.length, byWhy, excl, violations, hitFails, hitTested };
 })()`;
 
 const failures = [];
 const unmeasured = [];
 let measured = 0;
-const exclTotal = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0 };
+const exclTotal = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0, offViewport: 0 };
+let hitTestedTotal = 0;
 const byWhyTotal = { semantic: 0, cursor: 0, tabindex: 0 };
 for (const route of ROUTES) {
   await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
@@ -123,14 +150,17 @@ for (const route of ROUTES) {
   }
   measured += p.byWhy.semantic + p.byWhy.cursor + p.byWhy.tabindex;
   for (const k of Object.keys(byWhyTotal)) byWhyTotal[k] += p.byWhy[k];
-  for (const k of Object.keys(exclTotal)) exclTotal[k] += p.excl[k];
+  for (const k of Object.keys(exclTotal)) exclTotal[k] += p.excl[k] || 0;
+  hitTestedTotal += p.hitTested || 0;
   console.log(`· ${route}: جمهور ${p.pop} · مقيس ${p.byWhy.semantic + p.byWhy.cursor + p.byWhy.tabindex} (دلالي ${p.byWhy.semantic} · مؤشر ${p.byWhy.cursor} · تبويب ${p.byWhy.tabindex}) · مستثنى ${p.excl.hidden + p.excl.disabled + p.excl.sr + p.excl.inIcon + p.excl.inInteractive} · تحت ${FLOOR}: ${p.violations.length}`);
   for (const v of p.violations) failures.push(`${route}: <${v.tag}> ${v.w.toFixed(3)}×${v.h.toFixed(3)} «${v.t}» (${v.why === "semantic" ? "دلالي" : v.why === "cursor" ? "مؤشر" : "تبويب"})`);
+  for (const f of p.hitFails || []) failures.push(`${route}: <${f.tag}> «${f.t}» — النقرة لا تصيبه: ${f.misses.length} من ${f.tested} نقطة (${f.misses.join("، ")})`);
 }
 ws.close();
 
 console.log(`\nالجمهور: ${measured} عنصرًا مقيسًا (دلالي ${byWhyTotal.semantic} · مؤشر ${byWhyTotal.cursor} · تبويب ${byWhyTotal.tabindex}) في ${ROUTES.length} مسارًا`);
-console.log(`المستثنى بأسبابه: مخفي ${exclTotal.hidden} · معطّل ${exclTotal.disabled} · sr-only ${exclTotal.sr} · داخل أيقونة ${exclTotal.inIcon} · داخل عنصر تفاعلي ${exclTotal.inInteractive}`);
+console.log(`المستثنى بأسبابه: مخفي ${exclTotal.hidden} · معطّل ${exclTotal.disabled} · sr-only ${exclTotal.sr} · داخل أيقونة ${exclTotal.inIcon} · داخل عنصر تفاعلي ${exclTotal.inInteractive} · خارج الشاشة ${exclTotal.offViewport}`);
+console.log(`النقرة: ${hitTestedTotal} نقطة اختُبرت بـelementFromPoint (المركز وأربعة أطراف لكل عنصر مقيس داخل الشاشة)`);
 if (unmeasured.length) {
   console.error(`\n✗ تعذّر القياس، لا حكم على الصفحة: ${unmeasured.length} مسارًا لم تُركَّب (${unmeasured.join("، ")}) — أعد التشغيل؛ لا تُعدّ نظيفة.`);
   done(2);

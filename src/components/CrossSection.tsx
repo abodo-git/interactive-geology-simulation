@@ -82,6 +82,10 @@ export default function CrossSection({
   // على رسمه. (35 كم أُسقطت: تبعد 18 بكسلًا عن 660، وتخالف رسمها المضخَّم.)
   const ticks = [0, 660, interior.cmbDepth, interior.icbDepth, 6371];
 
+  // شريط أصغر من 44 بكسل على الشاشة يحتاج قرص لمس شفّافًا، ويحتاج أن يُرسم
+  // أخيرًا كي يعلو جيرانه (انظر ترتيب الرسم في الـsvg).
+  const needsHitDisc = (b: Band) => ((b.drawOuter + b.drawInner) / 2) * PX * 2 < HIT_MIN_U;
+
   const ring = (b: Band) => {
     const rMid = ((b.drawOuter + b.drawInner) / 2) * PX;
     const w = Math.max(0.6, (b.drawOuter - b.drawInner) * PX);
@@ -153,7 +157,12 @@ export default function CrossSection({
       <svg viewBox={compact ? `${CX - 212} ${CY - 212} 424 480` : "0 0 1150 470"} className={compact ? "mx-auto w-full" : "w-full"} style={compact ? { maxWidth: "min(100%, 48vh, 480px)" } : undefined} role="group" aria-label="مقطع نصفي لطبقات الأرض — خمس طبقات، كل واحدة قابلة للاختيار بلوحة المفاتيح">
         {/* خلفية القرص: يملأ الفراغ بين الأشرطة فيبقى القرص قرصًا لا حلقات */}
         <circle cx={CX} cy={CY} r={R_PX} fill="#0b0a09" />
-        {[...bands].reverse().map(ring)}
+        {/* ترتيب الرسم: الأكبر أولًا كما كان. والأشرطة التي قرص لمسها شفّاف
+            (النواة اليوم) تُرسم أخيرًا، لأن القرص الشفّاف يُصيب ما تحته: لو
+            رُسمت النواة أولًا لعلت الأشرطةُ المحيطةُ قرصَها، فلم يصل الإصبع
+            إليها في اتجاه جيرانها — 44 في الصندوق و26 في الإصبع. */}
+        {[...bands].reverse().filter((b) => !needsHitDisc(b)).map(ring)}
+        {[...bands].reverse().filter(needsHitDisc).map(ring)}
         <circle cx={CX} cy={CY} r={R_PX} fill="none" stroke="#ffffff" strokeOpacity={0.18} strokeWidth={1} />
 
         {/* شريط المقياس: ألف كيلومتر بالطول الذي يستحقّه على هذا القرص */}

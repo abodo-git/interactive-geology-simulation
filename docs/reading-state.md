@@ -4,15 +4,15 @@
 التخطيط والتباين والطباعة والمنطق؛ ولا تقرأ جملةً واحدة. والفرق بين الاثنين
 هو الفرق بين ورقة تُطبع بلا عيب وورقة تقول شيئًا خطأً بلا عيب.
 
-## مُبوَّب — ٤٨ فحصًا في `verify`، تُشغَّل بـ`node scripts/verify-local.mjs`
+## مُبوَّب — ٤٩ فحصًا في `verify`، تُشغَّل بـ`node scripts/verify-local.mjs`
 
-العدد مقروء من `package.json` لا مكتوب بيد: `verify` = `verify:code` (١٩) +
+العدد مقروء من `package.json` لا مكتوب بيد: `verify` = `verify:code` (٢٠) +
 `verify:render` (٢٩)، و`npm run prepush` يشغّل `verify:code` وحده في نحو ٢٠ ثانية.
 كل زيادة في الفحوص تُقاس بفكّ السكربتين لا بتعديل هذا السطر يدويًا،
 و`check:inventory` هو ما يفرض ذلك: يفكّ السكربتين ويُفشل البناء إذا خالف
 هذا العنوانُ العدَّ.
 
-المصدر (١٩): typecheck، build، vocab، data، model، isolation، dist، copy،
+المصدر (٢٠): workflow، typecheck، build، vocab، data، model، isolation، dist، copy،
 notes، numerals، claims، mw-wording، inventory، teaching-links، plan-numbers،
 plan-card، hot-rock، rays، words.
 

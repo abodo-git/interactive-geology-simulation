@@ -20,6 +20,10 @@ import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 
+// ساعة البوّابة كلها: من أوّل سطر إلى آخر سطر، لأنّ هذا هو الزمن الذي يقف عليه
+// خطّ الأنابيب. قياس المسارات وحده كان سيخفي إقلاع vite وكروم، وهو ما ينقضي
+// أوّلًا على صندوق أبطأ.
+const GATE_T0 = Date.now();
 const PORT_WEB = 5700 + Math.floor(Math.random() * 150);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
 const PORT = 9500 + Math.floor(Math.random() * 200);
@@ -33,6 +37,19 @@ const MIN_RUNS = 5;       // مسار ينتج أقل من هذا لم يُقس�
 // العدد لم يزد — وهو بالضبط التغيير الذي وُجد الفحص ليوقفه. قيس كل مسار عند
 // العرضين في 2026-12-06: أصغر نصّ مرئي 11px في كلّها، فصفر نصّ تحت الحدّ.
 const MIN_FS = 11;
+// سقف زمن الشريط، وهامشه المسمّى.
+// الشريط الذي يقيس ما دون سقفه لا يُقاس عليه: على صندوق أبطأ بقليل ينقضي، فيُقرأ
+// الانقضاء عيبًا في الصفحة. فالسقف هنا معلن لكلّ مسار (24 ث)، والنجاح ليس «تحته»
+// بل «تحته بهامش يُسمّى»: ربع السقف. شريط العشرة مسارات سقفه 240 ث، ويُرفض
+// توثيقه من 180 ث صعودًا — فيُقسَّم بقياس ثم تقسيم، لا بسقف تشغيل يُكتشف على
+// صندوق أبطأ. الاشتقاق من قياس لا من تقدير: run 48490876290 شغّل الشريط الأول
+// بستّة مسارات في 54 ث (07:02:02 ← 07:02:56)، أي نحو 9 ث للمسار، وأبطأ مسار
+// مقيس فيه 9.1 ث (volcano على 1440x900).
+const SHARD_BUDGET_PER_ROUTE_S = 24;
+const SHARD_HEADROOM = 0.25;
+// نباتٌ يخفض السقف إلى ثانية للمسار، فيُشغّل مسار الرفض الزمنيّ ويُقرأ نصّه.
+// يُخفض ولا يُرفع: أيُّ استعمال له يجعل البوّابة أضيق، لا أوسع.
+const TIME_PLANT = process.env.CONTRAST_TIME_PLANT === "1";
 // للإثبات وحده: يعيد covered() إلى الاختبار باللمس وحده — النموذج الخاطئ الذي
 // اتّهم تسميات دورة الصخور. يُستعمل لإثبات أنّ فحص الحبر يرفض النموذج.
 const COVER_OLD = process.env.CONTRAST_COVER_OLD === "1";
@@ -266,13 +283,17 @@ const STATES = {
 // لوحة المستشار صار لها مدخل على سطح المكتب (زرّ معنون في الشريط العلوي)،
 // فتُقاس عند العرضين: لوحة فوق الصفحة الفعلية خلفها، والضبابية مطفأة، وكلّ نصّ
 // داخل [data-panel="advisor"] — ولكلّ عرض نباته، فحالة سطح المكتب يمكن أن تُخفق.
-const WIDE_ROUTES = ["home", "home@search", "home@tour", "home@advisor", "layers", "volcano", "quake", "plates", "plates@error", "waves", "rock"];
+const WIDE_ROUTES = ["home", "home@search", "home@tour", "home@advisor", "layers", "volcano", "quake", "plates", "plates@error", "waves", "rock", "time", "quiz", "quiz@answered", "quiz@review", "glossary", "history", "safety"];
 // الشريحة: العريض صار 118 ثانية، وسقف الأمر الواحد 120 — فتشغيله كاملًا صار
 // يفشل بلا تقرير. شريحتان بحدّين مكتوبين، والاتحاد يُشترط أن يساوي القائمة كلها
 // بلا تكرار. الشريحة ليست تقليل قياس: كل مسار يُقاس، لكن على دفعتين.
+// 2026-12-10: العرض الواسع صار يغطّي المسارات الثمانية عشر كلها. كان يغطّي
+// أحد عشر، فكانت جملة «صفر مقصوص عند 1440» تصف أحد عشر مسارًا لا ثمانية عشر —
+// وهي الجملة نفسها التي كانت تكذب في خطّ الأساس، على مستوى أعلى. السبعة الباقية
+// قِيست عند 1440 فكانت صفرًا كلّها، وسُجّلت مفاتيحها هنا صراحةً.
 const WIDE_SHARDS = [
-  ["home", "home@search", "home@tour", "home@advisor", "layers", "volcano"],
-  ["quake", "plates", "plates@error", "waves", "rock"],
+  ["home", "home@search", "home@tour", "home@advisor", "layers", "volcano", "time", "quiz"],
+  ["quake", "plates", "plates@error", "waves", "rock", "quiz@answered", "quiz@review", "glossary", "history", "safety"],
 ];
 {
   const flat = WIDE_SHARDS.flat();
@@ -412,6 +433,11 @@ const CLIP_BASELINE = {
   // 2026-12-08 (ج): المستشار عند العرض الواسع. مدخله زرّ معنون في الشريط العلوي،
   // والشريط يحجز 52 بكسل من أعلى main، فما تحت الطيّة قيس على البناء الجديد.
   "home@advisor@1440x900": 0,
+  // 2026-12-10: مفاتيح المسارات السبعة التي لم تكن تُقاس عند 1440. المقيس صفر
+  // في كلّها (time 65 نصًّا أدناها 5.34، quiz 44/6.1، quiz@answered 47/5.92،
+  // quiz@review 46/6.62، glossary 52/6.4، history 49/5.23، safety 54/4.94).
+  "time@1440x900": 0, "quiz@1440x900": 0, "quiz@answered@1440x900": 0, "quiz@review@1440x900": 0,
+  "glossary@1440x900": 0, "history@1440x900": 0, "safety@1440x900": 0,
 };
 if (CLIP_BASELINE.__seed !== CLIP_SEED) {
   console.error(`re-measure: seed changed - lines were measured with ${CLIP_BASELINE.__seed}, gate now uses ${CLIP_SEED}`);
@@ -617,6 +643,7 @@ const collectFor = (rootSel) => `(() => {
 
 const failures = [];
 const lines = [];
+const slowest = { route: "—", ms: 0 };
 
 await send("Emulation.setDeviceMetricsOverride", { width: VIEW.w, height: VIEW.h, deviceScaleFactor: DSF, mobile: VIEW.mobile });
 for (const route of ROUTES) {
@@ -650,6 +677,7 @@ for (const route of ROUTES) {
   const parsed = JSON.parse(rects);
   const sk = parsed.skip;
   const routeMs = Date.now() - routeT0;
+  if (routeMs > slowest.ms) { slowest.ms = routeMs; slowest.route = route; }
   const key = `${route}@${VIEW.label}`;
   const base = SKIP_BASELINE[key];
   if (base === undefined) failures.push(`${route}: لا خطّ أساس لعدد المتخطّى عند ${VIEW.label} — المقيس الآن ${sk.covered} مغطّى و${sk.clipped} مقصوص؛ سجّله صراحةً قبل أن يُعدّ مقيسًا`);
@@ -810,12 +838,32 @@ for (const route of ROUTES) {
  }
 }
 
+// ── زمن الشريط: يُطبع في كلّ تشغيل، ويُحكم عليه بهامش مسمّى ────────────────
+// «تحت السقف» ليس نتيجة: شريط أخذ 178 ث من 240 يمرّ اليوم ويسقط على صندوق
+// أبطأ بثلث، فيُقرأ سقوطه عيبًا في الصفحة. فالحدّ المعلن هو السقف ناقص الهامش،
+// وما فوقه رفضُ توثيق لا إخفاقُ صفحة — ولهذا رمزه 2 لا 1.
+const gateSec = Math.round((Date.now() - GATE_T0) / 1000);
+const budgetSec = Math.round(ROUTES.length * (TIME_PLANT ? 1 : SHARD_BUDGET_PER_ROUTE_S));
+const headroomSec = Math.round(budgetSec * SHARD_HEADROOM);
+const passSec = budgetSec - headroomSec;
+// أبطأ مسار يُطبع بنصيبه من سقفه هو، لا بزمنه وحده: المجموع يمكن أن يمرّ
+// ومسارٌ واحد على 70٪ من سقفه، وذلك المسار هو الذي يسقط أوّلًا على صندوق أبطأ.
+// فالسطران يُقرآن معًا: قرار تقسيم الشريط يخصّ أبطأ مسار، لا المعدّل.
+const perRouteCeiling = TIME_PLANT ? 1 : SHARD_BUDGET_PER_ROUTE_S;
+const slowestShare = Math.round((slowest.ms / 1000 / perRouteCeiling) * 100);
+lines.push(`⏱ الزمن: ${ROUTES.length} مسارًا في ${gateSec} ث — السقف ${budgetSec} ث، والهامش المطلوب ${headroomSec} ث، فالحدّ ${passSec} ث · أبطأ مسار ${slowest.route} ${(slowest.ms / 1000).toFixed(1)} ث = ${slowestShare}٪ من سقفه (${perRouteCeiling} ث)${TIME_PLANT ? " (نبات: السقف ثانية للمسار)" : ""}`);
+
 for (const l of lines) console.log(l);
 console.log(`\nفُحص ${ROUTES.length} مسارًا عند ${VIEW.label}: ${ROUTES.length - new Set(failures.map((f) => f.split(":")[0])).size} نظيف، ${new Set(failures.map((f) => f.split(":")[0])).size} فيه إخفاق.`);
 if (failures.length) {
   console.error("\nالإخفاقات:");
   for (const f of failures) console.error("  ✗ " + f);
   process.exit(1);
+}
+if (gateSec > passSec) {
+  console.error(`\n✗ الزمن: الشريط أخذ ${gateSec} ث لـ${ROUTES.length} مسارًا، والحدّ ${passSec} ث (السقف ${budgetSec} ث والهامش ${headroomSec} ث).`);
+  console.error("  لا حكم على الصفحة — القياس تمّ، والحكم على شكل الشريط: قسّم الشريط بقياس ثم تقسيم. شريط يقارب سقفه يفشل على صندوق أبطأ ويُقرأ إخفاقه عيبًا في الصفحة.");
+  process.exit(2);
 }
 console.log(`✓ التباين: كل نصّ مرئيّ داخل الشاشة عند ${VIEW.label} بلغ 4.5 على الأقل على خلفيته المركّبة فعليًا — وما تحت الطيّة خارج القياس وعدده مطبوع في كل مسار`);
 process.exit(0);

@@ -27,7 +27,10 @@ process.on("exit", () => { try { closeTree(server); } catch { /* انتهى */ }
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.error(`\n✗ قُتل الفحص بـ${sig} قبل أن يكمل — لا يُعدّ ناجحًا`); process.exit(1); });
 
 const PLATES_TOTAL = 12;
-const POSES = [0, 90, 180, 270];
+// شريحتان: هذا المسبار لا يسع نافذة أمر واحدة (120 ثانية)، فالقاعدة نفسها
+// التي كُتبت لـcheck:text-layout تنطبق هنا — شريحتان بحدّين، لا قتل صامت.
+const PHASE = process.env.TAPRAD_PHASE || "empty";
+const POSES = PHASE === "reach" ? [0, 120, 240] : [0, 180];
 const PLANT_ID = "caribbean";
 const failures = [];
 const lines = [];
@@ -61,13 +64,13 @@ for (let i = 0; i < 60; i++) {
 }
 await ev(`(async () => { await document.fonts.ready; return 1; })()`);
 await sleep(1200);
-console.log(`· إطفاء الدوران: ${"spinOff" in {} ? "" : ""}`);
 
 // الدوران التلقائي يُطفأ بزرّه قبل أي قياس: الكرة تدور، فالمراسي تُقرأ في لحظة
 // وتُنقر في أخرى — قِيس ذلك: مرساة «cocos» عند (160,146) ثم عند (251,91) في
 // التشغيل نفسه، فسُمّيت صفيحة جارة وسُجّل عيبًا في المنتج وهو عيب في الشاهد.
 const spinOff = await ev(`(() => { const b = [...document.querySelectorAll("button")].find((x) => /دوران/.test(x.textContent || "")); if (!b) return "none"; b.click(); return "clicked"; })()`);
 await sleep(800);
+console.log(`· زرّ الدوران: ${spinOff}`);
 const poseOf = async () => Math.round((await ev(`window.__platePose()`)) * 10) / 10;
 const sel = async () => ev(`(() => { const s = document.querySelector('select[data-plate-select]'); return s ? s.value : 'none'; })()`);
 const click = async (x, y) => {
@@ -94,7 +97,29 @@ const anchors = async () => {
   fail("المراسي لم تستقرّ على قراءتين متطابقتين — لا يُنقر على مشهد يتحرّك");
   return prev;
 };
-const setPose = async (deg) => { await ev(`window.__plateSetPose(${deg})`); await sleep(500); };
+// لا `__plateSetPose` هنا: الحتمية يجب أن تكون قابلة للوصول بيد إنسان — زرّ
+// يوقف الدوران، ثم سحب يدوّر الكرة. خطّاف يثبّت وضعية يُثبت حالة لا يصلها مستخدم.
+const drag = async (dx) => {
+  const cy = Math.round(box.y + box.h / 2), x0 = Math.round(box.x + box.w / 2);
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: x0, y: cy, button: "left", buttons: 1, clickCount: 1 });
+  await sleep(30);
+  for (let i = 1; i <= 6; i++) {
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: Math.round(x0 + (dx * i) / 6), y: cy, button: "left", buttons: 1 });
+    await sleep(40);
+  }
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: Math.round(x0 + dx), y: cy, button: "left", buttons: 0, clickCount: 1 });
+  await sleep(500);
+};
+const DEG_PER_PX = 33 / 20;   // قِيس في سلسلة السحب: 20 بكسل ≈ 33 درجة
+const gotoPose = async (target) => {
+  for (let i = 0; i < 14; i++) {
+    const p = await poseOf();
+    const d = ((target - p + 540) % 360) - 180;
+    if (Math.abs(d) < 12) return p;
+    await drag(Math.max(-260, Math.min(260, Math.round(d / DEG_PER_PX))));
+  }
+  return await poseOf();
+};
 const setSelect = async (v) => ev(`(() => {
   const s = document.querySelector('select[data-plate-select]');
   if (!s) return 'no-select';
@@ -142,9 +167,9 @@ const ensureSelected = async (id, facingIn) => {
   return await click(box.x + a.x, box.y + a.y);
 };
 let emptyTested = 0, skippedPoints = 0;
-for (const pose of POSES) {
-  await setPose(pose);
-  if (Math.abs(await poseOf() - pose) > 5) fail(`وضعية ${pose}: الكاميرا على ${await poseOf()} لا على ${pose} — الدوران لم يتوقّف، فلا يُقاس شيء`);
+if (PHASE === "empty") for (const pose of POSES) {
+  const gotPose = await gotoPose(pose);
+  if (Math.abs(((gotPose - pose + 540) % 360) - 180) > 12) fail(`وضعية ${pose}: الكاميرا على ${gotPose} — لم تُبلغ الوضعية بالسحب، فلا يُقاس شيء`);
   const facing = (await anchors()).filter((a) => a.facing && insideCanvas(box.x + a.x, box.y + a.y));
   const pts = [
     { x: box.x + 4, y: box.y + 4, label: "زاوية عليا" },
@@ -180,13 +205,13 @@ console.log(`✓ الفراغ: ${emptyTested} نقرة على زوايا الق�
 // 2) كل صفيحة تُنقر من مرساتها.
 const named = new Set();
 let reachTested = 0, skipped = 0;
-for (const pose of POSES) {
-  await setPose(pose);
-  if (Math.abs(await poseOf() - pose) > 5) fail(`وضعية ${pose}: الكاميرا على ${await poseOf()} لا على ${pose} — الدوران لم يتوقّف، فلا يُقاس شيء`);
-  for (const a0 of (await anchors()).filter((x) => x.facing)) {
+if (PHASE === "reach") for (const pose of POSES) {
+  const gotPose = await gotoPose(pose);
+  if (Math.abs(((gotPose - pose + 540) % 360) - 180) > 12) fail(`وضعية ${pose}: الكاميرا على ${gotPose} — لم تُبلغ الوضعية بالسحب، فلا يُقاس شيء`);
+  const list = (await anchors()).filter((x) => x.facing);
+  for (const a0 of list) {
     if (!insideCanvas(box.x + a0.x, box.y + a0.y)) { skipped++; continue; }
-    const a = (await anchors()).find((x) => x.id === a0.id) || a0;
-    const got = await ensureSelected(a.id);
+    const got = await ensureSelected(a0.id, list);
     reachTested++;
     if (got !== a.id) {
       fail(`وضعية ${pose} · مرساة «${a.name}» عند (${Math.round(a.x)},${Math.round(a.y)}): النقرة سمّت «${got || "لا شيء"}» لا «${a.id}»`);
@@ -201,7 +226,9 @@ if (named.size !== PLATES_TOTAL) {
 console.log(`✓ الوصول: ${reachTested} نقرة على مراسي الصفائح الظاهرة داخل القماش عند ${POSES.length} وضعيات (${skipped} مرساة خارج القماش لم تُنقر)، و${named.size} من ${PLATES_TOTAL} صفيحة تُسمّى من النقر وحده`);
 
 // 3) النبات: مستمع يعيد سلوك ما قبل القرص — أي نقرة تسمّي صفيحة.
-await setPose(0);
+if (PHASE === "empty") {
+const p0 = await gotoPose(0);
+if (Math.abs(((p0 + 540) % 360) - 180) > 12) fail(`وضعية 0 للنبات: الكاميرا على ${p0}`);
 {
   const facing = (await anchors()).filter((a) => a.facing && insideCanvas(box.x + a.x, box.y + a.y));
   const corner = { x: box.x + 4, y: box.y + 4, label: "زاوية عليا" };
@@ -227,6 +254,7 @@ await setPose(0);
     console.error(`✗ النبات لم يُحدث أثره: نقرة الفراغ لم تغيّر الاختيار بعد حقن المستمع — البوّابة لا ترى ما وُجدت لتراه`);
     process.exit(1);
   }
+}
 }
 
 if (failures.length) {

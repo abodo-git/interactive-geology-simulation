@@ -549,7 +549,20 @@ export default function Plates() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => { if (controlsRef.current) controlsRef.current.autoRotate = spin; }, [spin]);
+  // الزرّ يوقف الدوران لا يبطّئه. `autoRotate = false` يوقف الدوران الذاتي،
+  // لكن الدلتا المتراكمة في التخميد تُكمل حركة بعد الزرّ: قِيس 0.5 بكسل بين
+  // قراءتين متتاليتين بعد الضغط، مقابل 0.0 بعد وضعية مثبَّتة. فيُفرَّغ الأثر
+  // بإطار واحد بلا تخميد، ثم يُعاد — وإلا فزرّ اسمه «دوران» لا يوقف شيئًا.
+  useEffect(() => {
+    const c = controlsRef.current;
+    if (!c) return;
+    c.autoRotate = spin;
+    if (!spin) {
+      c.enableDamping = false;
+      c.update();
+      c.enableDamping = true;
+    }
+  }, [spin]);
   useEffect(() => { if (labelsGroupRef.current) labelsGroupRef.current.visible = labels; }, [labels]);
 
   return (

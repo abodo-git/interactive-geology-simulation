@@ -85,7 +85,10 @@ export default function AttemptSummary({ onClose }: { onClose: () => void }) {
   return createPortal(
     <div className="fixed inset-0 z-[88] flex justify-start" dir="rtl" role="dialog" aria-modal="true" aria-label="ملخص المحاولات">
       <button aria-label="إغلاق" onClick={onClose} className="note-backdrop absolute inset-0 cursor-pointer bg-black/60 backdrop-blur-sm" />
-      <aside className="note-panel summary-panel relative me-auto flex h-full w-full max-w-[600px] flex-col overflow-y-auto border-e border-white/10 bg-[#0b0e15] p-5 shadow-2xl">
+      {/* الارتفاع بقدر ما يحمله: لوحة تملأ الشاشة وفيها سطر واحد تُقرأ عطبَ عرض،
+            لا لوحة. تمتدّ كاملة حين تحمل محاولة كاملة، وتلتصق بمحتواها حين لا تحمل
+            شيئًا. (الطباعة تُقاس على المسار الممتلئ، فلم يتغيّر ما تقيسه البوّابة.) */}
+        <aside className={`note-panel summary-panel relative me-auto flex w-full max-w-[600px] flex-col overflow-y-auto border-e border-white/10 bg-[#0b0e15] p-5 shadow-2xl max-h-full ${attempt ? "h-full" : "h-auto self-start"}`}>
         <div className="mb-2 flex items-center gap-2">
           <ClipboardList className="size-5 text-ember" />
           <h2 className="font-display text-lg font-black text-white">ملخص المحاولات</h2>

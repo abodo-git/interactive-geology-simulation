@@ -63,7 +63,13 @@ and print the margin. Never lower a floor to get green; change the subject or fi
     count (0 -> 7 named elements). This is the plant for "a bar came back over the content": nothing else in the gate would move.
   - `TAP_PLANT=nav` - restores the pre-fix shell (fixed nav, non-flex root, main at 100vh): guards the never-at-size count (0 -> 4 named
     elements on volcano and plates, each showing 0 height even when centred).
-  - `TAP_PLANT=nonav` - hides every nav: guards the precondition itself (exit 2, no count printed).
+  - `TAP_PLANT=nonav` - hides every nav: guards the precondition's "exists and is visible" half (exit 2, no count printed).
+  - `TAP_PLANT=float` - raises the bar 2px off the screen edge: guards the precondition's "touches the bottom edge" half
+    (exit 2, no count). The tolerance is 0.5px, so a bar floating 2px is refused rather than waved through; 2px used to pass.
+  - `TAP_PLANT=clearance` - translates one control to 6px from the nav edge: guards the clearance number itself
+    (0 -> 1, the control named, exit 1). This one matters most: the clearance rule printed "0" for a whole round while it
+    had no subject to measure, because the nav lookup required `position: fixed` and found nothing. A number nothing can
+    move is not a measurement.
 - Selectors: a gate may select a subject by position, by an explicit role, or by a `data-*` name put there for it. Never
   by a class name (a fact about the source, not about what the person sees) and never by first-of-type in a group that
   can grow. Both shapes have already cost a round: `bottom-0` on the nav, and `querySelector('circle')` in a band group

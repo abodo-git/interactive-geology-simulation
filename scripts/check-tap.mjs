@@ -96,7 +96,9 @@ const PROBE = `(() => {
   });
   const navEl = navCands.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
   const navRect = navEl ? navEl.getBoundingClientRect() : null;
-  const navAtEdge = !!navRect && Math.abs(navRect.bottom - window.innerHeight) <= 2;
+  // 0.5px لا 2px: شريط «موجود لكنه طافٍ 2 بكسل فوق الحدّ» ليس شريطًا على الحدّ،
+  // و2 كانت تمرّره. النصف بكسل يسمح بتقريب التخطيط ويرفض الانزياح المقصود.
+  const navAtEdge = !!navRect && Math.abs(navRect.bottom - window.innerHeight) <= 0.5;
   const navTop = navAtEdge ? navRect.top : null;
   const CLEARANCE = 8;
   const closeCalls = [];
@@ -257,6 +259,42 @@ for (const route of ROUTES) {
   if (PLANT === "nonav" && route === "home") {
     await ev(`(() => { document.querySelectorAll('nav').forEach((n) => { n.style.display = 'none'; }); return 1; })()`);
     console.log("PLANT nonav: أُخفي كل شريط تنقّل — الشرط المسبق يجب أن يسقط بـ2 بلا عدّ");
+    await sleep(200);
+  }
+  // نبات "clearance" يحرس قاعدة الـ8px نفسها: يُثبّت زرًّا واحدًا على 6 بكسل من
+  // حدّ الشريط. القاعدة كانت تُطبع «0» جولة كاملة وهي بلا موضوع يُقاس، ولم
+  // يسقط شيء لأن لا شيء كان يُثبت أنها تشتعل. هذا يُثبته: العدّ يصير 1 والزرّ
+  // يُسمّى، وexit 1.
+  if (PLANT === "clearance" && route === "home") {
+    const r = await ev(`(() => {
+      const navs = [...document.querySelectorAll('nav')].filter((n) => n.getBoundingClientRect().height > 0);
+      const nav = navs.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
+      const b = document.querySelector('#main-content button');
+      if (!nav || !b) return 0;
+      // يُزاح بالتحويل لا بإعادة التموضع: الزرّ داخل عمود مرن، وstyle.left/bottom
+      // لم تُطبَّق عليه (قِيس: بقي عند x=47 وy=321). التحويل يحرّك ما يُرسم
+      // ويُقرأ في getBoundingClientRect، وهو ما تقيسه البوّابة.
+      const r = b.getBoundingClientRect();
+      const dy = (nav.getBoundingClientRect().top - 6) - r.bottom;
+      b.style.transform = 'translateY(' + dy.toFixed(1) + 'px)';
+      b.style.zIndex = '9998';
+      return 1;
+    })()`);
+    if (r !== 1) { console.error("✗ نبات clearance لم يجد زرًّا أو شريطًا — لا قياس"); done(2); }
+    console.log("PLANT clearance: زرّ على 6 بكسل من حدّ الشريط — يجب أن يُسمّى ويُعدّ 1");
+    await sleep(200);
+  }
+  // نبات "float" يحرس نصف الشرط المسبق الذي لا يمسّه nonav: الشريط موجود لكنه
+  // طافٍ بكسلين فوق الحدّ. يجب أن يخرج 2 بلا عدّ، لا أن يمرّ.
+  if (PLANT === "float" && route === "home") {
+    await ev(`(() => {
+      const navs = [...document.querySelectorAll('nav')].filter((n) => n.getBoundingClientRect().height > 0);
+      const nav = navs.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
+      if (!nav) return 0;
+      nav.style.transform = 'translateY(-2px)';
+      return 1;
+    })()`);
+    console.log("PLANT float: الشريط مرفوع 2px عن حدّ الشاشة — الشرط المسبق يجب أن يسقط بـ2");
     await sleep(200);
   }
   if (PLANT === "bar" && route === "home") {

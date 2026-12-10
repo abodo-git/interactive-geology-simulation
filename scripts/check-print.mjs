@@ -13,6 +13,7 @@
 // بوّابة لا تفرّق «العيب موجود» من «لم أستطع أن أنظر» تعلّم الناس أن يتجاهلوها.
 
 import { spawn, execFileSync } from "node:child_process";
+import { counts, selfCheck, failLine, unmeasuredLine, successHead, notRunNote } from "./lib/print-summary.mjs";
 import { inflateSync } from "node:zlib";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -127,6 +128,14 @@ const PAGE_OTHER_MIN = 0.10;
 
 const ONLY = (process.env.PRINT_ONLY || "").split(",").map((x) => x.trim()).filter(Boolean);
 const MINE = ONLY.length ? ROUTES.filter((r) => ONLY.includes(r.route)) : ROUTES;
+const { total: ROUTES_TOTAL, ran: MINE_RAN, notRun: NOT_RUN } = counts(ROUTES, MINE);
+{
+  // الفحص الذاتي قبل أي متصفّح: المقام في كل سطر حكم هو مجموعة التشغيل لا
+  // ROUTES.length. عيب حقيقي وقع هنا (سطر إخفاق يقول «0 من 7» على مسار واحد)،
+  // فالفحص يسبق القياس، وفشله عطل أداة (2) لا حكم على الورقة.
+  const bad = selfCheck();
+  if (bad.length) { console.error("✗ سطور الطباعة لا تصف المجموعة التي شُغّلت: " + bad.join(" · ") + " — عطل أداة، لا حكم على الورقة"); process.exit(2); }
+}
 
 const PORT = 4178;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
@@ -430,7 +439,7 @@ try {
     const named = capFails.filter((f) => f.includes("يتراكب مع «"));
     const proven = PLANT === "1" ? plantHits.length > 0 : PLANT === "uniform" ? capBland : PLANT === "overlap" ? named.length > 0 : capFrozen;
     if (!proven) { console.error(`✗ الغرس «${PLANT}» لم يُكشف`); process.exitCode = 1; }
-    else if (PLANT === "1") console.log(`✓ الغرس كُشف: ${plantHits.length} من ${ROUTES.length} (${plantHits.join("، ")}) سقطت بنصّ قصير بعد إخفاء .lab-stage؛ وما عداها لم يُسقطه هذا الغرس`);
+    else if (PLANT === "1") console.log(`✓ الغرس كُشف: ${plantHits.length} من ${MINE.length} (${plantHits.join("، ")}) سقطت بنصّ قصير بعد إخفاء .lab-stage؛ وما عداها لم يُسقطه هذا الغرس`);
     else if (PLANT === "uniform") console.log("✓ الغرس كُشف: لقطة بلون واحد أسقطت قياس التباين — وجود <img> أو سلسلة base64 لا يكفي، والباقي مرّ");
     else if (PLANT === "overlap") console.log(`✓ الغرس كُشف: ${named.length} تصادمًا سُمّي فيه الصندوقان — مثال: ${named[0]}`);
     else console.log("✓ الغرس كُشف: تجميد أول لقطة أسقط فرق تغيير الحالة — اللقطة لا تتبع الحالة المعروضة، والباقي مرّ");
@@ -438,19 +447,18 @@ try {
     process.exit(process.exitCode || 0);
   }
   if (failed || unmeasured.length || capUnmeasured.length) {
-    const measured = ROUTES.length - unmeasured.length;
+    const measured = MINE.length - unmeasured.length;
     if (failed) {
-      console.error(`✗ إخفاق في الطباعة: ${textFailed} من ${ROUTES.length} معامل بنصّ ناقص · ${capFails.length} إخفاق قياس · ${capUnmeasured.length} تعذّر فحص` +
-        (unmeasured.length ? ` · وتعذّر قياس ${unmeasured.length}: ${unmeasured.join("، ")}` : ""));
+      console.error(failLine({ textFailed, capFails: capFails.length, capUnmeasured: capUnmeasured.length, unmeasured, mine: MINE, notRun: NOT_RUN }));
     } else {
-      console.error(`⚠ تعذّر القياس، لا حكم على الورقة: ${unmeasured.length} من ${ROUTES.length} معملًا لم يُطبع أصلًا${unmeasured.length ? ` (${unmeasured.join("، ")})` : ""}، و${measured} قِيس سليمًا · ${capUnmeasured.length} فحص لقطة تعذّر (لا إخفاق، ولم يُقرأ).`);
+      console.error(unmeasuredLine({ unmeasured, measured, capUnmeasured: capUnmeasured.length, mine: MINE, notRun: NOT_RUN }) + ".");
       console.error("  هذا رمز الخروج 2: كروم لم يُكمل الطباعة، فلم تُقرأ الورقة. أعد التشغيل؛ لا تصلح ورقةً لم تُقرأ.");
     }
     process.exitCode = failed ? 1 : 2;
   }
   const totalS = Math.round((Date.now() - gateT0) / 1000);
   console.log(`⏱ الطباعة: ${totalS} ث للمسارات ${MINE.length} · السقف ${PRINT_TOTAL_BUDGET_S} ث · الهامش ${PRINT_TOTAL_BUDGET_S - totalS} ث${unmeasured.length ? ` · ${unmeasured.length} بلا قياس` : ""}`);
-  if (!failed && !unmeasured.length && !capUnmeasured.length) console.log(`✓ الطباعة سليمة: ${MINE.length} من ${ROUTES.length} معامل بجسم حقيقي · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يعيد صندوقًا إلى absolute — عائلة عيب الزلازل؛ تصادم من سبب آخر لم يُشهَد أحمر · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة لا يُسقط إلا ${PRINT_PLANT_REACH.join("، ")} — البقية تطبع جسمها خارج .lab-stage، فلم يُشهَد أن هذه البوّابة تُسقطها على عيب حقيقي`);
+  if (!failed && !unmeasured.length && !capUnmeasured.length) console.log(`${successHead({ mine: MINE, total: ROUTES_TOTAL, notRun: NOT_RUN })} · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يعيد صندوقًا إلى absolute — عائلة عيب الزلازل؛ تصادم من سبب آخر لم يُشهَد أحمر · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة لا يُسقط إلا ${PRINT_PLANT_REACH.join("، ")} — البقية تطبع جسمها خارج .lab-stage، فلم يُشهَد أن هذه البوّابة تُسقطها على عيب حقيقي`);
 } finally {
   preview.kill("SIGTERM");
 }

@@ -1,0 +1,128 @@
+// أرضية أهداف اللمس عند 360: كل ما يُضغط بإصبع يجب أن يكون 44×44 على الأقل.
+//
+// ولماذا هذه البوّابة: مشية 360 على الحيّ (2026-12-10) وجدت ثلاثة أهداف حقيقية
+// تحت الأرضية — زرّ 36×36 وقائمة ارتفاعها 24 وزرّ عرضه 32 — في تطبيق عربي
+// يُفتح على الهاتف أولًا.
+//
+// وقراران هنا يقرّران هل تقيس البوّابة أم تمرّ فقط:
+//
+// 1) الجمهور. `a/button/select` وحدها لا تكفي: القائمة التي وُجدت لأجلها ليست
+//    بالضرورة أيًّا منها. فالجمهور = الأشكال الدلالية + كل عنصر `cursor:pointer`
+//    أو `tabindex>=0` ليس داخل عنصر تفاعلي مقيس ولا داخل أيقونة SVG. وكل ما
+//    استُثني يُعدّ ويُسمّى بسببه (مخفي، معطّل، sr-only، داخل أيقونة، داخل عنصر
+//    تفاعلي)، فيُقرأ الجمهور ولا يُفترض. عنصر تفاعلي يسقط من العدّ بصمت هو
+//    «جمهور فارغ أخضر» بلبوس آخر.
+// 2) الأرضية. تُقاس الصندوق الخام كما هو، بلا تقريب: 43.94 تحت 44 وتُسمّى
+//    ‏43.94. لو قُرّبت لصار في الوثيقة 44 وفي المقارنة 43، وهذا فمٌ يقول شيئًا
+//    ويعمل آخر. (والمقاسات اليوم 43.94 و43.34 — تحت الأرضية بكسور، وتُسمّى كما هي.)
+//
+// النبات: TAP_PLANT=1 يصغّر أوّل زرّ إلى 30×30 فيجب أن تُقرأ حمراء وتسمّيه.
+import { spawn, execFileSync } from "node:child_process";
+import { closeTree } from "./lib/chrome-lifecycle.mjs";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT_WEB = 5400 + Math.floor(Math.random() * 300);
+const PORT = 9410 + Math.floor(Math.random() * 60);
+const BASE = `http://127.0.0.1:${PORT_WEB}/`;
+const ROUTES = ["home", "layers", "volcano", "quake", "plates", "waves", "rock", "time", "quiz", "glossary", "history", "safety"];
+const FLOOR = 44;
+// تسامح التخطيط الكسري، معلن لا مخفي: عناصر مصمَّمة على 44 تُرسم 43.998 لأن
+// التخطيط يوزّع كسورًا. الفرق 0.002px ليس قصرًا في هدف لمس، وقبولُه بالتسامح
+// المسطور شيء، وقبولُه بتقريب الصندوق إلى 44 شيء آخر: الأول يُقرأ، والثاني
+// يجعل في الوثيقة 44 وفي المقارنة 43. فالتسامح 0.05px، وما دونه يُفشل.
+const TOL = 0.05;
+const PLANT = process.env.TAP_PLANT === "1";
+
+const server = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT_WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
+const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
+if (!chrome) { console.error("✗ لا كروم — لا قياس، وهذا ليس نجاحًا"); try { closeTree(server); } catch { /* */ } process.exit(2); }
+const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-tap-${process.pid}`, "about:blank"], { stdio: "ignore" });
+const done = (c) => { try { closeTree(server); closeTree(proc); } catch { /* انتهى */ } process.exit(c); };
+
+let page = null;
+for (let i = 0; i < 240 && !page; i++) { try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === "page"); } catch { /* يبدأ */ } if (!page) await sleep(250); }
+if (!page) { console.error("✗ لم يفتح المتصفح"); done(2); }
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+let id = 0; const pend = new Map();
+ws.onmessage = (m) => { const o = JSON.parse(m.data); if (o.id && pend.has(o.id)) { pend.get(o.id)(o); pend.delete(o.id); } };
+const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result?.result?.value;
+await send("Page.enable"); await send("Runtime.enable");
+// الخادم قد يتأخّر: يُسأل حتى يجيب، وإلا قُرئت صفحة خطأ «لم تُركَّب» عيبًا.
+for (let i = 0; i < 80; i++) {
+  try { const r = await fetch(BASE); if (r.ok) break; } catch { /* يقلع */ }
+  await sleep(250);
+}
+
+const PROBE = `(() => {
+  const SEM = "a[href],button,select,input,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=switch],[role=radio],[role=menuitem]";
+  const SVG = new Set(["svg","path","g","circle","rect","line","polyline","polygon","use","text","tspan","defs","clippath","lineargradient","radialgradient","ellipse","marker"]);
+  const pop = [], seen = new Set();
+  const excl = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0 };
+  const add = (el, why) => { if (seen.has(el)) return true; seen.add(el); pop.push({ el, why }); return false; };
+  for (const el of document.querySelectorAll(SEM)) add(el, "semantic");
+  const interactiveAncestor = (el) => { let p = el.parentElement; while (p) { if (seen.has(p)) return true; p = p.parentElement; } return false; };
+  for (const el of document.querySelectorAll("body *")) {
+    if (seen.has(el)) continue;
+    const st = getComputedStyle(el);
+    const wants = st.cursor === "pointer" || (el.getAttribute("tabindex") !== null && Number(el.getAttribute("tabindex")) >= 0);
+    if (!wants) continue;
+    if (SVG.has(el.tagName.toLowerCase()) || el.closest("svg")) { excl.inIcon++; continue; }
+    if (interactiveAncestor(el)) { excl.inInteractive++; continue; }
+    add(el, st.cursor === "pointer" ? "cursor" : "tabindex");
+  }
+  const byWhy = { semantic: 0, cursor: 0, tabindex: 0 };
+  const violations = [];
+  for (const { el, why } of pop) {
+    const r = el.getBoundingClientRect();
+    const st = getComputedStyle(el);
+    if (st.display === "none" || st.visibility === "hidden" || r.width === 0 || r.height === 0) { excl.hidden++; continue; }
+    if (r.width <= 1 || r.height <= 1) { excl.sr++; continue; }
+    if (el.disabled === true || el.getAttribute("aria-disabled") === "true") { excl.disabled++; continue; }
+    byWhy[why]++;
+    if (r.width < FLOOR - TOL || r.height < FLOOR - TOL) {
+      violations.push({ why, tag: el.tagName.toLowerCase(), t: (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 28), w: r.width, h: r.height });
+    }
+  }
+  return { pop: pop.length, byWhy, excl, violations };
+})()`;
+
+const failures = [];
+const unmeasured = [];
+let measured = 0;
+const exclTotal = { hidden: 0, disabled: 0, sr: 0, inIcon: 0, inInteractive: 0 };
+const byWhyTotal = { semantic: 0, cursor: 0, tabindex: 0 };
+for (const route of ROUTES) {
+  await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
+  await send("Page.navigate", { url: `${BASE}#/${route}` });
+  await sleep(1500);
+  if (PLANT && route === "home") {
+    await ev(`(() => { const b = document.querySelector('button'); if (!b) return 0; b.style.minHeight='30px'; b.style.height='30px'; b.style.minWidth='30px'; b.style.width='30px'; return 1; })()`);
+    await sleep(200);
+  }
+  // الصفحة قد لا تكون ركّبت بعد: يُعاد السؤال بدل أن يُقرأ الغياب صفرًا.
+  let p = null;
+  for (let i = 0; i < 40; i++) { p = await ev(PROBE); if (p && p.byWhy) break; await sleep(250); }
+  if (!p || !p.byWhy) { unmeasured.push(route); console.log(`· ${route}: تعذّر القياس — الصفحة لم تُركَّب، ولا حكم على أهدافها`); continue; }
+  measured += p.byWhy.semantic + p.byWhy.cursor + p.byWhy.tabindex;
+  for (const k of Object.keys(byWhyTotal)) byWhyTotal[k] += p.byWhy[k];
+  for (const k of Object.keys(exclTotal)) exclTotal[k] += p.excl[k];
+  console.log(`· ${route}: جمهور ${p.pop} · مقيس ${p.byWhy.semantic + p.byWhy.cursor + p.byWhy.tabindex} (دلالي ${p.byWhy.semantic} · مؤشر ${p.byWhy.cursor} · تبويب ${p.byWhy.tabindex}) · مستثنى ${p.excl.hidden + p.excl.disabled + p.excl.sr + p.excl.inIcon + p.excl.inInteractive} · تحت ${FLOOR}: ${p.violations.length}`);
+  for (const v of p.violations) failures.push(`${route}: <${v.tag}> ${v.w.toFixed(3)}×${v.h.toFixed(3)} «${v.t}» (${v.why === "semantic" ? "دلالي" : v.why === "cursor" ? "مؤشر" : "تبويب"})`);
+}
+ws.close();
+
+console.log(`\nالجمهور: ${measured} عنصرًا مقيسًا (دلالي ${byWhyTotal.semantic} · مؤشر ${byWhyTotal.cursor} · تبويب ${byWhyTotal.tabindex}) في ${ROUTES.length} مسارًا`);
+console.log(`المستثنى بأسبابه: مخفي ${exclTotal.hidden} · معطّل ${exclTotal.disabled} · sr-only ${exclTotal.sr} · داخل أيقونة ${exclTotal.inIcon} · داخل عنصر تفاعلي ${exclTotal.inInteractive}`);
+if (unmeasured.length) {
+  console.error(`\n✗ تعذّر القياس، لا حكم على الصفحة: ${unmeasured.length} مسارًا لم تُركَّب (${unmeasured.join("، ")}) — أعد التشغيل؛ لا تُعدّ نظيفة.`);
+  done(2);
+}
+if (failures.length) {
+  for (const f of failures) console.error("  ✗ " + f);
+  console.error(`\n✗ أهداف اللمس: ${failures.length} عنصرًا تحت ${FLOOR}×${FLOOR} — تُقاس الصندوق الخام بلا تقريب، فما دون الأرضية بكسور يُسمّى بكسوره.`);
+  done(1);
+}
+console.log(`✓ أهداف اللمس: كل ${measured} عنصرًا تفاعليًا مقيسًا عند 360 بلغ ${FLOOR}×${FLOOR} (بتسامح ${TOL}px للتخطيط الكسري) — والمستثنى مسمّى بعدده وسببه`);
+done(0);

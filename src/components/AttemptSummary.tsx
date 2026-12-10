@@ -130,10 +130,15 @@ export default function AttemptSummary({ onClose }: { onClose: () => void }) {
               <div className="summary-mods space-y-2">
                 {modules.map((m) => (
                   <section key={m.cat} className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
-                    <div className="mb-1 flex items-center gap-2">
+                    {/* شكل الصفّ لا يتغيّر بعدد الأرقام: الشارة لا تُكسر أبدًا
+                        (nowrap shrink-0) والروابط لا تُكسر داخل عنوانها، فإن ضاق
+                        الصفّ نزلت الروابط وحدةً إلى سطرها. كان الصفّ سطرًا واحدًا
+                        يتقاسمه الشارة والروابط، فـ«10» تُكسر و«14» لا، في صفّين
+                        من قائمة واحدة بثلاثة أشكال. */}
+                    <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <h3 className="text-[12.5px] font-black text-white">{m.cat}</h3>
-                      <span className="rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[11px] font-black text-rose-300">أخطأت في {m.missed} من {m.total}</span>
-                      <span className="ms-auto flex items-center gap-2">
+                      <span className="shrink-0 whitespace-nowrap rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[11px] font-black text-rose-300">أخطأت في {m.missed} من {m.total}</span>
+                      <span className="ms-auto flex shrink-0 items-center gap-2 whitespace-nowrap">
                         {m.plan && (
                           <a href={`#/plan/${m.plan.page}?m=${m.plan.mis}`} onClick={onClose} className="text-[11px] font-bold text-wave hover:underline">خطة الحصة</a>
                         )}

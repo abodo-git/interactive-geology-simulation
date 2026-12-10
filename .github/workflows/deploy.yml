@@ -89,21 +89,23 @@ jobs:
           google-chrome --version
           echo "chrome processes now: $(ps -eo comm | grep -c chrome || true)"
 
-      # بوّابات النموذج والرسم: أشعّة، أرقام، تجاوز، مختبر، تركيز، وصولية.
-      # كانت تعمل عندي فقط ولم تكن في CI إطلاقًا، فلم تحمِ شيئًا.
-      - name: Model gates
-        run: npm run verify:code
-
       # بوّابة التباين تقيس البكسل، فتحتاج Pillow. غيابه أوقف CI في أول تشغيل
       # للبوّابة: البوّابة التي لا تجد ما تقيس به تفشل بصوت عالٍ، وهذا صحيح،
       # لكن الأصحّ أن يوفّر خطّ الأنابيب ما تحتاجه.
+      # الاعتمادان أدناه ليسا شرطًا لبدء التشغيل: فشلهما لم يعد يُسقط المهمّة قبل
+      # أن تُشغَّل بوّابة. البوّابة التي لا تجد ما تقيس به تقول ذلك بنفسها (الرمز 2،
+      # «تعذّر القياس»)، والسجلّ يسمّيها في سطره الأخير. في 2026-12-10 أخفق
+      # `apt-get install poppler-utils` (run 48552103163) فقُرئت الشجرة معطوبة
+      # و29 بوّابة رسم لم تُشغَّل أصلًا.
       - name: Pixel gate dependency
+        continue-on-error: true
         run: python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
 
       # بوّابة الطباعة تقيس على PDF حقيقي، فتحتاج poppler-utils (pdftotext، pdfinfo).
       # أول تشغيل وصل إليها أخفق بـ«أحتاج pdftotext» — البوّابة لم تكن معطوبة، بل
       # لم تُبلَغ قبل اليوم. توفير الاعتماد في المهمّة ليس التفافًا: المهمّة كانت ناقصة.
       - name: Print gate dependency
+        continue-on-error: true
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
 
       # تشغيل غرس: يُمرَّر العيب المتعمّد إلى بوّابة الطباعة أو بوّابة المشهد، والباقي كما هو.
@@ -122,10 +124,15 @@ jobs:
             echo ""
             echo "- **Red gates job = the plant fired = the expected result.** It does not mean main is broken."
             echo "- **Green gates job = the plant did not fire.** The gate never saw the failure, so the gate is not proven for it."
-            echo "- **For print-unmeasured, the expected red is exit code 2 with «تعذّر القياس، لا حكم على الورقة».** Exit 1 there would be the bug: it would blame the sheet for a browser that never opened it."
+            echo "- **For print-unmeasured, the expected red is the gate's own exit code 2 with «تعذّر القياس، لا حكم على الورقة», followed by the ledger line naming `check:print` as «تعذّر قياسه».** The ledger step exits 1 because an unmeasured check is not a pass; a plain exit-1 red from `check:print` itself would be the bug, since it would blame the sheet for a browser that never opened it."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Render gates
+      # سجلّ البوّابات: يشغّل 47 فحصًا بنفس الترتيب الذي كانت تشغّله الخطوتان
+      # السابقتان، ويسجّل لكلّ فحص واحدة من أربع — نجح، أخفق (1)، تعذّر القياس (2)،
+      # لم يُشغَّل — ويُفشل المهمّة إن كان فيها إخفاق أو تعذّر قياس أو لم يُشغَّل.
+      # السبب: «لم يُشغَّل» كان يُقرأ «نجح» لأنه لا سطر له، و«تعذّر القياس» كان
+      # يُقرأ «أخفق» لأنه لا رمز له في السلسلة.
+      - name: Gates (ledger, 47 checks, four states)
         env:
           EXPECTED_CHROME: '158.0.8127.88'
           PRINT_PLANT: ${{ inputs.plant == 'print-hide-stage' && '1' || inputs.plant == 'print-uniform' && 'uniform' || inputs.plant == 'print-frozen' && 'frozen' || '' }}
@@ -133,7 +140,14 @@ jobs:
           PRINT_UNMEASURED_PLANT: ${{ inputs.plant == 'print-unmeasured' && '1' || '' }}
           STAGE_PLANT: ${{ inputs.plant == 'stage-inflate' && 'stage-inflate' || '' }}
           STAGE_PLANT_CI: ${{ inputs.plant && inputs.plant != 'none' && '1' || '' }}
-        run: npm run verify:render
+        run: npm run verify:ledger
+
+      # الحارس الأخير: السجلّ نفسه قد يُقتل، وحينها لا سطر أخير. هذه الخطوة تعمل
+      # دائمًا وتسأل: هل كل فحص متوقّع له نتيجة في التقرير؟ الغياب هنا يُقرأ
+      # «لم يُشغَّل» ويُفشل المهمّة، فلا تبقى بوّابة بلا نتيجة تُقرأ سلامة.
+      - name: Ledger completeness (every check reported?)
+        if: ${{ always() }}
+        run: node scripts/lib/gates-ledger.mjs --verify gates-ledger.json
 
       - name: Plant run result
         if: ${{ always() && inputs.plant && inputs.plant != 'none' }}

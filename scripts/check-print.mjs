@@ -50,7 +50,13 @@ if (!chrome) { console.error("✗ لم أجد Chrome لطباعة الصفحات
   if (!want) console.log("  (EXPECTED_CHROME غير مضبوط: النسخة مطبوعة أعلاه ولا يُقارَن بها أحد)");
 }
 const has = (b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } };
-if (!has("pdftotext") || !has("pdfinfo")) { console.error("✗ أحتاج pdftotext وpdfinfo (poppler-utils)."); process.exit(1); }
+if (!has("pdftotext") || !has("pdfinfo")) {
+  // غياب الأداة ليس حكمًا على الورقة: البوّابة لم تنظر. الرمز 2 يقول «أعد
+  // التشغيل بعد تثبيت poppler» ولا يقول «الورقة مكسورة». وفي 2026-12-10 ماتت
+  // خطوة التثبيت نفسها قبل أن تُشغَّل بوّابة واحدة، فقُرئت الشجرة معطوبة.
+  console.error("✗ تعذّر القياس، لا حكم على الورقة: أحتاج pdftotext وpdfinfo (poppler-utils) ولم أجدهما.");
+  process.exit(2);
+}
 
 // المسارات الستة. الحد الأدنى مشتق من قياس فعلي بخصم هامش (المعامل السليمة 40–60 سطراً، والفارغة 4).
 // ما يُسقطه الغرس فعلًا، مقيسًا لا مُدَّعى: المسارات التي تطبع جسمها داخل

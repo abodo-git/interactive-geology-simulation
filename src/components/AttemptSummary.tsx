@@ -93,11 +93,11 @@ export default function AttemptSummary({ onClose }: { onClose: () => void }) {
           <ClipboardList className="size-5 text-ember" />
           <h2 className="font-display text-lg font-black text-white">ملخص المحاولات</h2>
           {attempt && (
-            <button onClick={() => window.print()} className="ms-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11.5px] font-bold text-slate-300 hover:bg-white/[0.08]">
+            <button onClick={() => window.print()} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11.5px] font-bold text-slate-300 hover:bg-white/[0.08]">
               <Printer className="size-3.5" /> طباعة
             </button>
           )}
-          <button onClick={onClose} aria-label="إغلاق الملخص" className="grid size-8 cursor-pointer place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
+          <button onClick={onClose} aria-label="إغلاق الملخص" className="ms-auto grid size-8 cursor-pointer place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/10">
             <X className="size-4" />
           </button>
         </div>

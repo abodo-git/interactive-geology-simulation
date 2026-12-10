@@ -17,7 +17,7 @@
 import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
-import { writeFileSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { writeFileSync, readdirSync, readFileSync, statSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 
 // ساعة البوّابة كلها: من أوّل سطر إلى آخر سطر، لأنّ هذا هو الزمن الذي يقف عليه
@@ -46,6 +46,11 @@ const MIN_FS = 11;
 // بستّة مسارات في 54 ث (07:02:02 ← 07:02:56)، أي نحو 9 ث للمسار، وأبطأ مسار
 // مقيس فيه 9.1 ث (volcano على 1440x900).
 const SHARD_BUDGET_PER_ROUTE_S = 24;
+// إقلاعٌ ثابت يُحسب مرّةً لا لكلّ مسار: vite وكروم يقلعان مرّة في التشغيل، فزمنهما
+// لا يُضرب في عدد المسارات ولا يُحمَّل على مسار واحد. قِيس 3 ث لمسار واحد (8 ث
+// منها 5.1 للمسار) و4.4 ث لـquake (26 ث منها 21.6)، فالسقف 15 ث يُغطّي الإقلاع
+// بمتنفّس ولا يُخفّف حكم الشريط: في شريط العشرة يضيف 6٪ إلى السقف.
+const SHARD_STARTUP_ALLOWANCE_S = 15;
 const SHARD_HEADROOM = 0.25;
 // نباتٌ يخفض السقف إلى ثانية للمسار، فيُشغّل مسار الرفض الزمنيّ ويُقرأ نصّه.
 // يُخفض ولا يُرفع: أيُّ استعمال له يجعل البوّابة أضيق، لا أوسع.
@@ -463,8 +468,24 @@ process.on("exit", () => { try { closeTree(server); } catch { /* انتهى */ }
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.error(`\n✗ قُتل الفحص بـ${sig} قبل أن يكمل — لا يُعدّ ناجحًا`); process.exit(1); });
 for (let i = 0; i < 200; i++) { try { const r = await fetch(BASE); if (r.ok) break; } catch { /* لم يجهز */ } await sleep(300); }
 
-const chrome = ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
+// من يقيس: المتصفّح يُطبع بمساره ونسخته في أوّل كلّ تشغيل، ويُقارَن بـ
+// EXPECTED_CHROME حين يُمرَّر من خطّ الأنابيب. قبل ذلك كانت البوّابة تقيس بكروم
+// ما تجده على PATH بلا أن تقول أيّه، فسُجّلت خطوط الأساس على متصفّح لا يُعرف —
+// وخطّ أساس مسجَّل على متصفّح آخر حكمٌ في فضاءين. CONTRAST_CHROME يسمّي المتصفّح
+// صراحةً (مقارنةٌ بين متصفّحين، أو صندوقٌ لا يعرف فيه الاسم الافتراضيّ).
+const CHROME_OVERRIDE = (process.env.CONTRAST_CHROME || "").trim();
+const chrome = CHROME_OVERRIDE || ["google-chrome", "google-chrome-stable", "chromium"].find((b) => { try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; } });
 if (!chrome) { console.error("✗ لا Chrome لقياس التباين"); process.exit(1); }
+{
+  const ver = execFileSync(chrome, ["--version"], { encoding: "utf8" }).trim();
+  console.log(`· متصفّح القياس: ${chrome} · ${ver}${CHROME_OVERRIDE ? " (CONTRAST_CHROME)" : ""}`);
+  const want = (process.env.EXPECTED_CHROME || "").trim();
+  if (want && !ver.includes(want)) {
+    console.error(`✗ توقّف القياس: المتصفّح تغيّر — المتوقّع ${want} والمُقاس ${ver}. لم يُفتح مسار ولم يُحكم على شيء.`);
+    process.exit(2);
+  }
+  if (!want) console.log("  (EXPECTED_CHROME غير مضبوط: النسخة مطبوعة أعلاه ولا يُقارَن بها أحد)");
+}
 const proc = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${PORT}`, `--user-data-dir=/tmp/cdp-contrast-${process.pid}`, "about:blank"], { stdio: "ignore" });
 process.on("exit", () => { try { closeTree(proc); } catch { /* انتهى */ } });
 let page = null;
@@ -646,6 +667,7 @@ const lines = [];
 const slowest = { route: "—", ms: 0 };
 
 await send("Emulation.setDeviceMetricsOverride", { width: VIEW.w, height: VIEW.h, deviceScaleFactor: DSF, mobile: VIEW.mobile });
+const LOOP_T0 = Date.now();
 for (const route of ROUTES) {
  const routeT0 = Date.now();
  try {
@@ -823,7 +845,13 @@ for (const route of ROUTES) {
     else lines.push(`   Escape أغلق النافذة`);
   }
 
-  const out = execFileSync("python3", [new URL("./contrast-ink.py", import.meta.url).pathname, png, meta, String(DSF), String(FLOOR), String(FLOOR_LARGE)], { encoding: "utf8" });
+  // كلّ عقدة بنسبتها تُكتب إلى جانب الإطار والصناديق، لا المخالف وحده: سؤال
+  // «هل يغيّر متصفّحٌ حكمًا؟» يُجاب بمن كان قريبًا من حدّه وعبَره في الآخر، لا
+  // بعدد المخالفين في تشغيل واحد.
+  const INK_DIR = (process.env.CONTRAST_INK_DIR || "/tmp").trim();
+  mkdirSync(INK_DIR, { recursive: true });
+  const ink = `${INK_DIR}/ink-${slug}-${VIEW.label}-${process.pid}.json`;
+  const out = execFileSync("python3", [new URL("./contrast-ink.py", import.meta.url).pathname, png, meta, String(DSF), String(FLOOR), String(FLOOR_LARGE), ink], { encoding: "utf8" });
   const res = JSON.parse(out);
   if (res.runs < MIN_RUNS) { failures.push(`${route}: ${res.runs} نصًّا مقيسًا فقط (الحدّ ${MIN_RUNS}) — مسار لم يُقس فعليًا لا يُعدّ ناجحًا`); continue; }
   if (res.bad.length) {
@@ -843,7 +871,13 @@ for (const route of ROUTES) {
 // أبطأ بثلث، فيُقرأ سقوطه عيبًا في الصفحة. فالحدّ المعلن هو السقف ناقص الهامش،
 // وما فوقه رفضُ توثيق لا إخفاقُ صفحة — ولهذا رمزه 2 لا 1.
 const gateSec = Math.round((Date.now() - GATE_T0) / 1000);
-const budgetSec = Math.round(ROUTES.length * (TIME_PLANT ? 1 : SHARD_BUDGET_PER_ROUTE_S));
+const loopSec = Math.round((Date.now() - LOOP_T0) / 1000);
+const startupSec = Math.max(0, gateSec - loopSec);
+// النبات يخفض الإقلاع أيضًا، لا السقف لكلّ مسار وحده: أوّل صياغة له أبقت الإقلاع
+// 15 ث فصار سقف المسار الواحد 16 ث، فأخفق النبات في الإخفاق (نجح بتسع ثوانٍ) —
+// بوابةٌ خضراء ومكتشفٌ ميّت. يُقاس النبات بعد كلّ تغيير في الحساب، لا مرّةً واحدة.
+const startupAllowance = TIME_PLANT ? 0 : SHARD_STARTUP_ALLOWANCE_S;
+const budgetSec = Math.round(startupAllowance + ROUTES.length * (TIME_PLANT ? 1 : SHARD_BUDGET_PER_ROUTE_S));
 const headroomSec = Math.round(budgetSec * SHARD_HEADROOM);
 const passSec = budgetSec - headroomSec;
 // أبطأ مسار يُطبع بنصيبه من سقفه هو، لا بزمنه وحده: المجموع يمكن أن يمرّ
@@ -851,7 +885,7 @@ const passSec = budgetSec - headroomSec;
 // فالسطران يُقرآن معًا: قرار تقسيم الشريط يخصّ أبطأ مسار، لا المعدّل.
 const perRouteCeiling = TIME_PLANT ? 1 : SHARD_BUDGET_PER_ROUTE_S;
 const slowestShare = Math.round((slowest.ms / 1000 / perRouteCeiling) * 100);
-lines.push(`⏱ الزمن: ${ROUTES.length} مسارًا في ${gateSec} ث — السقف ${budgetSec} ث، والهامش المطلوب ${headroomSec} ث، فالحدّ ${passSec} ث · أبطأ مسار ${slowest.route} ${(slowest.ms / 1000).toFixed(1)} ث = ${slowestShare}٪ من سقفه (${perRouteCeiling} ث)${TIME_PLANT ? " (نبات: السقف ثانية للمسار)" : ""}`);
+lines.push(`⏱ الزمن: ${ROUTES.length} مسارًا في ${gateSec} ث (منها إقلاع ${startupSec} ث) — السقف ${budgetSec} ث = ${startupAllowance} إقلاع + ${ROUTES.length}×${perRouteCeiling}، والهامش المطلوب ${headroomSec} ث، فالحدّ ${passSec} ث · أبطأ مسار ${slowest.route} ${(slowest.ms / 1000).toFixed(1)} ث = ${slowestShare}٪ من سقفه (${perRouteCeiling} ث)${TIME_PLANT ? " (نبات: السقف ثانية للمسار)" : ""}`);
 
 for (const l of lines) console.log(l);
 console.log(`\nفُحص ${ROUTES.length} مسارًا عند ${VIEW.label}: ${ROUTES.length - new Set(failures.map((f) => f.split(":")[0])).size} نظيف، ${new Set(failures.map((f) => f.split(":")[0])).size} فيه إخفاق.`);

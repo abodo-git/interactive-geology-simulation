@@ -5,7 +5,11 @@
 صغيرًا منه)، والحبر = الطرف البعيد عن الخلفية في توزيع الإضاءة. النسبة تُحسب
 على البكسل، لا على اللون المعلن.
 
-الاستخدام: contrast-ink.py IMAGE META DSF FLOOR FLOOR_LARGE
+الاستخدام: contrast-ink.py IMAGE META DSF FLOOR FLOOR_LARGE [DUMP]
+
+DUMP اختياريّ: مسار يُكتب فيه كلّ عقدة بنسبتها وحدّها، لا المخالف منها وحده.
+سببه أنّ سؤال «هل يغيّر متصفّحٌ حكمًا؟» لا يُجاب بعدد المخالفين: يُجاب بمن كان
+قريبًا من حدّه في أحد المتصفّحين وعبَره في الآخر. ورقمٌ لا يُكتب لا يُقارَن.
 """
 import json
 import sys
@@ -31,12 +35,14 @@ def ratio(a, b):
 
 def main():
     image, meta_path, dsf, floor, floor_large = sys.argv[1:6]
+    dump_path = sys.argv[6] if len(sys.argv) > 6 else None
     dsf = int(dsf)
     floor = float(floor)
     floor_large = float(floor_large)
     im = Image.open(image).convert("RGB")
     meta = json.load(open(meta_path))
     bad = []
+    nodes = []
     seen = 0
     lowest = 99.0
     for m in meta:
@@ -61,8 +67,12 @@ def main():
         lowest = min(lowest, r)
         big = m["fs"] >= 24 or (m["fs"] >= 18.66 and m["fw"] >= 700)
         limit = floor_large if big else floor
+        nodes.append({"i": len(nodes), "t": m["t"], "fs": m["fs"], "ratio": r, "floor": limit, "big": big})
         if r < limit:
             bad.append({"t": m["t"], "px": m["fs"], "ratio": r, "floor": limit, "color": m["color"]})
+    if dump_path:
+        with open(dump_path, "w", encoding="utf-8") as fh:
+            json.dump({"nodes": nodes}, fh, ensure_ascii=False)
     print(json.dumps({"runs": seen, "min": lowest if seen else None, "bad": bad}, ensure_ascii=False))
 
 

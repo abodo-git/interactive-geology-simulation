@@ -66,6 +66,52 @@ if (wrong.length) {
   process.exit(1);
 }
 
+// ── الاسم لا العدد ────────────────────────────────────────────────────────
+// العدد ملخّص: اسم يغيب واسم يتكرّر يعطيان العدد نفسه، فقائمة تتفق عدًّا مع
+// الوثيقة وتخالفها اسمًا تمرّ. وتُقارن هنا **المجموعات**: أسماء البوّابات في
+// scripts/gates-expected.txt مقابل الأسماء المشتقّة من توسيع package.json، مع
+// تسمية الغائب والمكرّر والزائد.
+//
+// والخطوة المتداخلة تُوسَّع: check:dist خطوتان (check-dist.mjs وcheck-copy.mjs)
+// فالثانية اسمها check:copy — وهذا الاسم هو ما كان ناقصًا في الملف (54 مقابل 55)
+// ولم يلتقطه عدّ الوثيقة.
+const file = readFileSync(new URL('scripts/gates-expected.txt', ROOT), 'utf8')
+  .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+const fileSet = new Set(file);
+const dupes = [...fileSet].filter((n) => file.filter((m) => m === n).length > 1);
+// اسم كل خطوة: إمّا مفتاح سكربت يساوي نصّها، أو مفتاح يحمل ملفّها نفسه.
+const nameOf = (step) => {
+  for (const [k, v] of Object.entries(scripts)) if (v === step) return k;
+  const m = /scripts\/([\w.-]+\.mjs)/.exec(step);
+  if (m) {
+    // أقصر قيمة تحتوي الملف: `check:dist` يحتوي `check-copy.mjs` أيضًا لأنه
+    // يوسّع إلى الخطوتين، فالمطابقة الأولى أعطت check:dist مرّتين وحيّدت
+    // check:copy — وهو الخطأ نفسه الذي كلّف الليلة سطرًا ناقصًا.
+    const cand = Object.entries(scripts).filter(([, v]) => v.includes(m[1])).sort((a, b) => a[1].length - b[1].length);
+    if (cand.length) return cand[0][0];
+  }
+  return null;
+};
+const steps = [...expand('verify:code'), ...expand('verify:render')];
+const names = [];
+const unnamed = [];
+for (const step of steps) {
+  const n = nameOf(step);
+  if (n) names.push(n); else unnamed.push(step);
+}
+const nameSet = new Set(names);
+const absent = [...nameSet].filter((n) => !fileSet.has(n));
+const extra = [...fileSet].filter((n) => !nameSet.has(n));
+if (unnamed.length || absent.length || extra.length || dupes.length) {
+  console.error('check:inventory — the gate list and the scripts disagree by name');
+  if (unnamed.length) console.error(`  خطوة بلا اسم في package.json: ${unnamed.join(' · ')}`);
+  if (absent.length) console.error(`  في السكربتات وليس في gates-expected.txt: ${absent.join(' · ')}`);
+  if (extra.length) console.error(`  في gates-expected.txt وليس في السكربتات: ${extra.join(' · ')}`);
+  if (dupes.length) console.error(`  مكرّر في gates-expected.txt: ${dupes.join(' · ')}`);
+  console.error(`  الأعداد: ${names.length} اسمًا مشتقًّا · ${file.length} سطرًا في الملف · ${real.total} خطوة في الوثيقة`);
+  process.exit(1);
+}
+
 console.log(
-  `check:inventory — reading-state header matches the scripts: ${real.total} checks, ${real.source} source, ${real.render} render (verify:code + verify:render expanded)`,
+  `check:inventory — reading-state header matches the scripts: ${real.total} checks, ${real.source} source, ${real.render} render (verify:code + verify:render expanded) · والأسماء: ${file.length} سطرًا في gates-expected.txt تطابق ${nameSet.size} اسمًا مشتقًّا، بلا غائب ولا مكرّر`,
 );

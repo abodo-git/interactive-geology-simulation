@@ -7,9 +7,13 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Flame, Play, Square, RotateCcw, Wind, Gauge, Beaker, AlertTriangle } from "lucide-react";
 import { simState } from "../store";
 import { hasWebGL } from "../utils/webgl";
+import { frameDamping } from "../lib/time-damping";
 import { setRumble, stopRumble, explosion } from "../audio";
 import { PointCloud } from "../three/pfx";
 import { PageHeader, SliderRow, Panel, Badge, NoWebGL } from "./ui";
+
+// التخميد: مرجعية على 60 إطار/ث تُشتقّ لكل إطار من الزمن المنقضي (src/lib/time-damping.ts).
+const VOLCANO_DAMPING = 0.06;
 import lavaTexUrl from "../assets/lava.jpg";
 import rockTexUrl from "../assets/rock.jpg";
 
@@ -217,7 +221,10 @@ export default function Volcano() {
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 3, 0);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
+    // 0.06 مرجعية على 60 إطار/ث، لا معامل لكل إطار: تُشتقّ في حلقة الرسم من
+    // الزمن المنقضي (src/lib/time-damping.ts). وإطارٌ واحد عند 0.06 يترك الكرة
+    // تنزلق 128 إطارًا حتى السكون — أي ثانيتين على 60 إطار/ث.
+    controls.dampingFactor = VOLCANO_DAMPING;
     controls.minDistance = 9;
     controls.maxDistance = 90;
     controls.maxPolarAngle = Math.PI * 0.52;
@@ -464,8 +471,11 @@ export default function Volcano() {
     const animate = () => {
       raf = requestAnimationFrame(animate);
       const nowMs = performance.now();
-      const dt = Math.min(0.05, (nowMs - prevMs) / 1000);
+      const rawDt = (nowMs - prevMs) / 1000;
+      const dt = Math.min(0.05, rawDt);
       prevMs = nowMs;
+      // التخميد بالزمن المنقضي لا بالإطار — ولذلك يُقرأ dt قبل قصّه للفيزياء.
+      controls.dampingFactor = frameDamping(VOLCANO_DAMPING, rawDt);
       const t = (nowMs - startMs) / 1000;
       const st = refsRef.current;
       explosivityRef.current = Math.min(1, Math.max(0.05, (st.gas / 100) * 0.62 + ((st.silica - SILICA_RANGE.min) / (SILICA_RANGE.max - SILICA_RANGE.min)) * 0.5 - 0.06));

@@ -2027,3 +2027,53 @@ clicks outside the box. And the first plant — a listener that emptied the sele
 because React rewrote the value from its own state; the plant that works swallows the click with
 `stopImmediatePropagation` and reddens all four label clicks. Shard 4 is now registered
 (`check:tapradius:4`), 56 checks: 21 source, 35 render.
+
+## A right number describing the wrong quantity: the damping was in frames, not seconds (2026-12-11)
+
+The tilt-and-damping slice shipped with `dampingFactor = 0.35`, chosen from a measured series
+(0.05 → 290px coast, 0.20 → 96px, 0.35 → 37px). The number was right. The quantity it named was
+not: `OrbitControls` multiplies the rotation delta by `1 - dampingFactor` **once per rendered
+frame**, so 0.35 meant 18 frames, never a duration.
+
+Measured on one tree, one gesture (140px drag), the series read from inside the page every 100ms:
+
+| width | CPU throttle | fps | coast px | coast ° | settle s | frames to settle |
+|-------|--------------|-----|----------|---------|----------|------------------|
+| 360   | ×1           | 13  | 55       | 27.92   | 1.4      | 18               |
+| 360   | ×4           | 7   | 47       | 27.92   | 2.6      | 18               |
+| 1280  | ×1           | 5   | 50       | 9.69    | 3.5      | 18               |
+| 1280  | ×4           | 2   | 61       | 9.69    | 7.6      | 18               |
+
+Eighteen frames in all four. The throttle is the witness: same tree, same width, same gesture, and
+four times the throttle doubled the time without touching the damping. The seconds were the
+runner's frame rate. And the shipped 1.5s floor could only be met by a fast machine.
+
+Two things followed, and both are recorded because each is a rule:
+
+1. **The decay is now per second.** `frameDamping(base, dt)` (src/lib/time-damping.ts) returns
+   `1 - (1 - base)^(dt × 60)`, so on 60fps `base` applies literally — the approved feel is kept
+   exactly — and on 5fps the same wall-clock decay happens in fewer frames. Reference 60 because
+   that is what a user sees today, not because 60 is sacred: 0.3s is the duration they see, and it
+   is not to be replaced by a duration measured on a software-GL renderer.
+   After the change: 360 → coast 1px/0.5°, settle 0.40s in 5 frames × 79ms; 1280 → 0px/0°, 0.40s in
+   2 frames × 201ms. Same wall-clock drift on both, at 13fps and at 5fps.
+
+2. **The gate stops asserting wall-clock seconds.** `check:tapradius:3` now measures at 360 and at
+   1280, prints fps, dt and frame count beside every reading, and asserts `frames × dt` — the
+   rendered time — plus a coast bound in **degrees** (6°, measured 0–0.5°), a unit that depends on
+   neither the canvas width nor the frame rate. The pixel bound (60px, measured 0–2px) stays as the
+   finger sees it. Degrees were added because the pixel coast is width-blind only by coincidence:
+   measured 47–61px at both widths, while as a fraction of width that is 16.5% at 360 and 4.3–5.2%
+   at 1280 — so a "17% of canvas width" bound would have been 197px at 1280, three and a half times
+   what is measured, and would have passed a 150px regression. The relative threshold was the
+   obvious fix and it was the wrong one; the measurement said so before the code did.
+
+**The plant had to change with it.** Restoring the old per-frame application is invisible at 60fps
+(`dt × 60 = 1`), so that plant would pass green on a fast runner — a plant that cannot be seen is
+not a plant. The plant now weakens the damping tenfold in the served `time-damping` chunk
+(`n * 0.1`), and reddens at any frame rate: coast 139px/370.65°, 2.88s rendered, against 1px/0.5°/
+0.40s shipped.
+
+The general rule this adds to the ledger, next to "a series that cannot fail is not a measurement":
+**a true number can describe a quantity the reader does not think it describes.** 0.35 was right,
+"1.4s" was right, and neither was a duration.

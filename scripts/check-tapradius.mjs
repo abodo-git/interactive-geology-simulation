@@ -100,6 +100,20 @@ async function spinOff() {
   await sleep(800);
   return r;
 }
+// الزرّ يُوجّل: نقرة ثانية تعيد الدوران. فتُقرأ الوضعية أولًا ولا يُضغط إلا إذا
+// كانت الكرة تتحرّك — العيب نفسه الذي أُغلق في الشريحة 4 كان هنا في القياس.
+const ensureSpinOff = async () => {
+  const a = await poseOf();
+  await sleep(600);
+  const b = await poseOf();
+  if (Math.abs(b - a) < 0.02) return `ساكنة (${a}°) ولم يُضغط`;
+  await ev(`(() => { const btn = [...document.querySelectorAll("button")].find((x) => /دوران/.test(x.textContent || "")); if (!btn) return "none"; btn.click(); return 1; })()`);
+  await sleep(900);
+  const c = await poseOf();
+  await sleep(600);
+  const d = await poseOf();
+  return `كانت تتحرّك ${a}°←${b}° فضُغط الزرّ ← ${c}°←${d}°`;
+};
 // المراسي لا تُقرأ إلا إذا تطابقت قراءتان متتاليتان: المشهد يدور في السكون
 // (قِيس: 0.45 درجة كل 600ms قبل إطفاء الدوران، و0.0 بعده). قراءة واحدة قد تقع
 // في وضعية والنقرة في أخرى — وهذا ما جعل مرساة «cocos» تُقاس عند (160,146)
@@ -177,16 +191,20 @@ const settleAfterDrag = async (dx) => {
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: Math.round(cx + (dx * i) / 6), y: cy, button: "left", buttons: 1 });
     await sleep(30);
   }
-  // القراءة من داخل الصفحة كل 100 مللي ثانية: كل قراءة عبر الوصلة تكلّف عشرات
-  // المللي ثانية، فسلسلة تُقرأ من الخارج تقيس تأخير الوصلة لا حركة الكرة —
-  // قِيس الفرق: 0.9 ث من الخارج بمعدّل 130 مللي، و1.5 ث بمعدّل 200.
+  // القراءة من داخل الصفحة كل 100 مللي ثانية، ومعها عدد الإطارات المرسومة:
+  // التخميد صار بالزمن المنقضي (src/lib/time-damping.ts)، فالسؤال «كم ثانية من
+  // الزمن المرسوم حتى السكون» لا «كم ثانية حائطية» — والثانية الحائطية تُطبع
+  // ولا تُؤكَّد وحدها، لأنها تقيس معدّل إطارات الجهاز أيضًا.
   await ev(`(() => {
     window.__settleStop = false;
     window.__settleSeries = [];
+    let fr = 0;
+    const count = () => { fr++; if (!window.__settleStop) requestAnimationFrame(count); };
+    requestAnimationFrame(count);
     const t0 = performance.now();
     const tick = () => {
       if (window.__settleStop) return;
-      window.__settleSeries.push({ t: Math.round(performance.now() - t0), a: window.__plateAnchors().map((x) => ({ id: x.p.id, x: x.x, y: x.y })) });
+      window.__settleSeries.push({ t: Math.round(performance.now() - t0), f: fr, p: window.__platePose(), a: window.__plateAnchors().map((x) => ({ id: x.p.id, x: x.x, y: x.y })) });
       if (performance.now() - t0 < 14000) setTimeout(tick, 100);
     };
     tick();
@@ -201,18 +219,33 @@ const settleAfterDrag = async (dx) => {
     series = JSON.parse(await ev(`JSON.stringify(window.__settleSeries)`));
     const tail = series.slice(-10);
     let calm = tail.length === 10;
-    for (let k = 1; k < tail.length && calm; k++) if (maxMove(tail[k - 1].a, tail[k].a) >= 0.05) calm = false;
+    for (let k = 1; k < tail.length && calm; k++) {
+      if (Math.abs(tail[k].p - tail[k - 1].p) >= 0.02) calm = false;
+      if (maxMove(tail[k - 1].a, tail[k].a) >= 0.05) calm = false;
+    }
     if (calm) break;
   }
   await ev(`(() => { window.__settleStop = true; return 1; })()`);
-  let coast = 0, settle = null;
+  let coast = 0, coastDeg = 0, settle = null, frames = null;
   for (let i = 1; i < series.length; i++) {
     const m = maxMove(series[i - 1].a, series[i].a);
-    if (settle === null && m < 0.05) settle = series[i].t / 1000;
-    if (settle === null) coast += m;
+    const d = Math.abs(series[i].p - series[i - 1].p);
+    if (settle === null && m < 0.05) { settle = series[i].t / 1000; frames = series[i].f; }
+    if (settle === null) { coast += m; coastDeg += d; }
   }
-  return { coast: Math.round(coast), settle, samples: series.length, waited: series.length ? series[series.length - 1].t / 1000 : 0 };
+  const last = series[series.length - 1] || { t: 0, f: 0 };
+  return {
+    coast: Math.round(coast),
+    coastDeg: Math.round(coastDeg * 100) / 100,
+    settle,
+    frames,
+    fps: last.t ? Math.round((last.f / last.t) * 1000) : 0,
+    dtMs: frames && settle ? Math.round((settle * 1000) / frames) : null,
+    samples: series.length,
+    waited: last.t / 1000,
+  };
 };
+
 const DEG_PER_PX = 33 / 20;   // قِيس في سلسلة السحب: 20 بكسل ≈ 33 درجة
 const gotoPose = async (target) => {
   for (let i = 0; i < 10; i++) {
@@ -384,37 +417,93 @@ if (PHASE === "reach") {
 }
 
 // 3) السكون. البوّابة تقيس السكون لا الثابت: قراءة dampingFactor داخل بوّابة
-// تعيدنا إلى __plateTapRadius بعينه — ثابتٌ يُقرأ يمرّ بينما السلوك لا يطبّقه،
-// وقد حدث. فالمقيس: بعد سحب 140 بكسل، كم بكسل تنزلق الكرة بعد رفع الإصبع،
-// ومتى تهبط حركتها تحت 0.05 بكسل بين قراءتين. الحدّان من قياس 0.35: 37 بكسل
-// و0.9 ث؛ ويُتركان هامشًا صغيرًا (50 بكسل و1.0 ث) لا يسمح بعودة 0.05 (290 و9.6).
-// العتبتان حدٌّ على **التشتيت** لا على الدقّة، ولا تُشدّان لاحقًا إلى اختبار
-// دقّة فيُشدّ التخميد إلى 0.5 كي يمرّ: `pick` يقرأ المراسي الحيّة عند لحظة
-// النقر، فالمستخدم ينقر ما يراه بعد الانزلاق لا ما صوّب عليه أثناء السحب.
-// المقيس على 0.35: انزلاق 55 بكسل واستقرار 1.4 ث. وعلى 0.05: 307 بكسل و10.1 ث.
-// فالعتبة 60 و1.5 تترك هامشًا صغيرًا للشحن (5 بكسل و0.1 ث) وهامشًا خمسة أضعاف
-// وسبعة للعيب — وهو ما يجعل الأحمر يُقرأ لا يُجادَل.
+// تعيدنا إلى `__plateTapRadius` بعينه — ثابتٌ يُقرأ يمرّ بينما السلوك لا يطبّقه،
+// وقد حدث. فالمقيس: بعد سحب 140 بكسل، كم بكسل وكم درجة تنزلق الكرة بعد رفع
+// الإصبع، وكم إطارًا (وبأي dt) حتى تهبط حركتها تحت 0.05 بكسل بين قراءتين.
+//
+// **والوحدة تغيّرت لأن القياس غيّرها.** التخميد في `OrbitControls` يُطبَّق لكل
+// إطار، فـ«1.5 ث» التي اعتُمدت كانت تقيس معدّل إطارات الجهاز: قِيس على نفس
+// الشجرة 18 إطارًا في كل الأحوال — 1.4 ث عند 13 إطار/ث، 2.6 عند 7، 3.5 عند 5،
+// 7.6 عند 2 — والخنق وحده ضاعف الزمن بلا أن يمسّ التخميد. فصار التخميد بالزمن
+// المنقضي (src/lib/time-damping.ts، ومرجعه 60 إطار/ث أي السلوك المعتمد نفسه).
+//
+// وثلاث عتبات، كل واحدة في وحدتها وسببها:
+//   • الدرجات: انزلاق الكرة بعد رفع الإصبع — لا تعتمد على عرض القماش ولا على
+//     معدّل الإطارات، وهي الكمية التي يضبطها التخميد. قِيس 0.36–0.95°.
+//   • البكسل: ما يفلت من تحت الإصبع على الشاشة. قِيس 0–2 بكسل عند 360 و1280،
+//     والحدّ 60 هو ما اعتُمد، ويُقاس الآن عند العرضين لا عند 360 وحده.
+//   • الزمن المرسوم (إطارات × dt): تُطبع الإطارات وdt ومعدّل الإطارات بجانب كل
+//     نتيجة، والمؤكَّد هو حاصل ضربهما لا ساعة الحائط — فالثانية الحائطية وحدها
+//     تعود إلى قياس الجهاز.
 const SETTLE_MAX_SEC = 1.5;
 const COAST_MAX_PX = 60;
-const SHIPPED_DAMPING_PATCH = "dampingFactor=.05";
+const COAST_MAX_DEG = 6;
+// النبات: يُضعَّف التخميد عشرة أضعاف في الحزمة المخدومة نفسها (n×0.1 في أس
+// الاحتساب)، فتُقرأ البوّابة حمراء بالرقمين عند أي معدّل إطارات.
+// ولماذا لا «إعادة التطبيق لكل إطار» كما كان النبات قبل الإصلاح: على 60 إطار/ث
+// يتساوى السلطان بالضبط (dt×60 = 1)، فذلك النبات يمرّ أخضر على runner سريع —
+// نبات لا يُرى ليس نباتًا.
+const PLANT_WEAKEN = "n*0.1";
+const settleAt = async (label) => {
+  await readBox();
+  const spin = await ensureSpinOff();
+  const r = await settleAfterDrag(140);
+  const sec = r.settle === null ? null : r.settle;
+  const rendered = r.frames !== null && r.dtMs !== null ? (r.frames * r.dtMs) / 1000 : null;
+  const settleText = sec === null
+    ? `لم تستقرّ خلال ${r.waited.toFixed(1)} ث`
+    : `استقرّ ${sec.toFixed(2)} ث حائطية في ${r.frames} إطارًا × dt ${r.dtMs} مللي = ${rendered.toFixed(2)} ث مرسومة`;
+  console.log(
+    `· ${label} · قماش ${Math.round(box.w)}×${Math.round(box.h)} · الدوران: ${spin} · ${r.fps} إطار/ث · ` +
+    `انزلاق ${r.coast} بكسل (${((100 * r.coast) / box.w).toFixed(1)}% من العرض) = ${r.coastDeg}° · ${settleText} · ${r.samples} قراءة`,
+  );
+  return { ...r, rendered, w: box.w, h: box.h };
+};
+const checkSettle = (m, where) => {
+  if (m.settle === null) fail(`السكون عند ${where}: لم تهبط الحركة تحت 0.05 بكسل خلال 13 ث — لا يُقرأ انتظار طويل سكونًا`);
+  if (m.rendered === null || m.rendered > SETTLE_MAX_SEC)
+    fail(`السكون عند ${where}: ${m.frames ?? "—"} إطارًا × dt ${m.dtMs ?? "—"} مللي = ${m.rendered === null ? "—" : m.rendered.toFixed(2)} ث مرسومة (الحدّ ${SETTLE_MAX_SEC} ث) — الكرة تظلّ تنزلق بعد رفع الإصبع`);
+  if (m.coastDeg > COAST_MAX_DEG)
+    fail(`الانزلاق بالدرجات عند ${where}: ${m.coastDeg}° بعد سحب 140 بكسل (الحدّ ${COAST_MAX_DEG}°) — التخميد أضعف من أن يوقفها`);
+  if (m.coast > COAST_MAX_PX)
+    fail(`الانزلاق بالبكسل عند ${where}: ${m.coast} بكسل بعد سحب 140 بكسل (الحدّ ${COAST_MAX_PX}) — الهدف يخرج من تحت الإصبع`);
+};
+const go = async (w, h) => {
+  await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
+  // إعادة تحميل لا تنقّل بالهاش: التنقّل إلى الهاش نفسه لا يعيد بناء الصفحة، فلا
+  // تُعاد قراءة الحزم ولا يُعاد ضبط الدوران — فيُقاس على حالة الصفحة السابقة.
+  await send("Page.navigate", { url: `${BASE}#/plates` });
+  await send("Page.reload", { ignoreCache: false });
+  for (let i = 0; i < 80; i++) {
+    if (await ev(`!!document.querySelector('canvas') && typeof window.__plateAnchors === 'function'`)) break;
+    await sleep(250);
+  }
+  await ev(`(async () => { await document.fonts.ready; return 1; })()`);
+  await sleep(1200);
+};
 if (PHASE === "settle") {
-  const clean = await settleAfterDrag(140);
-  const cleanLine = clean.settle === null ? "لم تستقرّ خلال 10 ث" : `${clean.settle.toFixed(1)} ث`;
-  console.log(`· سحب 140 بكسل: انزلاق ${clean.coast} بكسل بعد رفع الإصبع · استقرار ${cleanLine}`);
-  if (clean.settle === null || clean.settle > SETTLE_MAX_SEC) fail(`السكون: الكرة لم تستقرّ تحت 0.05 بكسل إلا بعد ${cleanLine} (الحدّ ${SETTLE_MAX_SEC} ث) — تنزلق ${clean.coast} بكسل بعد رفع الإصبع`);
-  if (clean.coast > COAST_MAX_PX) fail(`الانزلاق: ${clean.coast} بكسل بعد سحب 140 بكسل (الحدّ ${COAST_MAX_PX}) — الهدف يخرج من تحت الإصبع`);
-  if (clean.settle !== null && clean.settle <= SETTLE_MAX_SEC && clean.coast <= COAST_MAX_PX)
-    console.log(`✓ السكون: بعد سحب 140 بكسل تنزلق الكرة ${clean.coast} بكسل وتستقرّ في ${cleanLine} (الحدّان ${COAST_MAX_PX} بكسل و${SETTLE_MAX_SEC} ث، قِيسا على 0.35)`);
+  // العرضان في الشريحة نفسها: العتبة المطلقة تُقاس عند 360 فقط كانت تقول
+  // «الهدف لا يفلت» عن شاشة لم تُقَس أصلًا.
+  await go(360, 780);
+  const at360 = await settleAt("360");
+  checkSettle(at360, "360");
+  await go(1280, 800);
+  const at1280 = await settleAt("1280");
+  checkSettle(at1280, "1280");
+  if (!failures.length)
+    console.log(
+      `✓ السكون: على العرضين، تنزلق الكرة ${at360.coast} و${at1280.coast} بكسل (${at360.coastDeg}° و${at1280.coastDeg}°) ` +
+      `وتستقرّ في ${at360.rendered.toFixed(2)} و${at1280.rendered.toFixed(2)} ث مرسومة — الحدود ${COAST_MAX_PX} بكسل و${COAST_MAX_DEG}° و${SETTLE_MAX_SEC} ث، والثواني حاصل إطارات × dt لا ساعة حائط`,
+    );
 
-  // النبات: يُعاد التخميد إلى ما كان عليه في الحزمة المخدومة نفسها — لا ثابت
-  // يُقرأ في الشيفرة، بل سلوك الصفحة يُعاد إلى وضعه القديم، ويُطلب أن تردّ
+  // النبات: يُضعَّف التخميد في حزمة `time-damping` المخدومة، ويُطلب أن تردّ
   // البوّابة حمراء بالرقمين. نبات يمرّ أخضر ليس نباتًا.
-  let patched = false, unmatched = false;
+  let patched = false;
   const serve = async (params) => {
     try {
       const body = await (await fetch(params.request.url)).text();
-      const next = body.replace(/dampingFactor=[0-9.]+/g, SHIPPED_DAMPING_PATCH);
-      if (next === body) unmatched = true; else patched = true;
+      const next = body.replace(/return 1-Math\.pow\(1-([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\)/, `return 1-Math.pow(1-$1,$2*0.1)`);
+      if (next !== body) patched = true;
       await send("Fetch.fulfillRequest", {
         requestId: params.requestId,
         responseCode: 200,
@@ -425,28 +514,21 @@ if (PHASE === "settle") {
       await send("Fetch.continueRequest", { requestId: params.requestId });
     }
   };
-  await send("Fetch.enable", { patterns: [{ urlPattern: "*/assets/Plates-*.js", requestStage: "Request" }] });
+  await send("Fetch.enable", { patterns: [{ urlPattern: "*/assets/time-damping-*.js", requestStage: "Request" }] });
   ws.onmessage = (m) => {
     const o = JSON.parse(m.data);
     if (o.id && pending.has(o.id)) { pending.get(o.id)(o); pending.delete(o.id); }
     else if (o.method === "Fetch.requestPaused") serve(o.params);
   };
-  await send("Page.reload", { ignoreCache: true });
-  for (let i = 0; i < 80; i++) {
-    if (await ev(`!!document.querySelector('canvas') && typeof window.__plateAnchors === 'function'`)) break;
-    await sleep(250);
-  }
-  await sleep(1200);
-  await readBox();
-  await spinOff();
-  const plant = await settleAfterDrag(140);
-  const plantLine = plant.settle === null ? "لم تستقرّ خلال 10 ث" : `${plant.settle.toFixed(1)} ث`;
-  console.log(`PLANT settle: ${SHIPPED_DAMPING_PATCH} في الحزمة المخدومة ← انزلاق ${plant.coast} بكسل · استقرار ${plantLine} (الشحن: ${clean.coast} بكسل · ${cleanLine})`);
-  if (!patched) { console.error(`✗ النبات لم يجد ما يعدّله في حزمة الصفائح (${unmatched ? "لا مطابقة لـ dampingFactor" : "لم تُخدَم الحزمة"}) — البوّابة لا ترى ما وُجدت لتراه`); process.exit(1); }
-  if (!(plant.coast > COAST_MAX_PX || plant.settle === null || plant.settle > SETTLE_MAX_SEC)) {
-    console.error(`✗ النبات لم يُحدث أثره: بالرقمين ${plant.coast} بكسل و${plantLine} ما زال داخل الحدّ — البوّابة لا ترى ما وُجدت لتراه`);
+  await go(360, 780);
+  const plant = await settleAt("PLANT");
+  if (!patched) { console.error(`✗ النبات لم يجد ما يعدّله في حزمة التخميد — البوّابة لا ترى ما وُجدت لتراه`); process.exit(1); }
+  const plantRed = plant.coastDeg > COAST_MAX_DEG || plant.coast > COAST_MAX_PX || plant.rendered === null || plant.rendered > SETTLE_MAX_SEC;
+  if (!plantRed) {
+    console.error(`✗ النبات لم يُحدث أثره: التخميد أُضعف عشرة أضعاف (${PLANT_WEAKEN}) وما زال داخل الحدود — ${plant.coastDeg}° و${plant.coast} بكسل و${plant.rendered === null ? "—" : plant.rendered.toFixed(2)} ث — البوّابة لا ترى ما وُجدت لتراه`);
     process.exit(1);
   }
+  console.log(`PLANT settle: التخميد أُضعف عشرة أضعاف (${PLANT_WEAKEN}) في الحزمة المخدومة ← انزلاق ${plant.coastDeg}° و${plant.coast} بكسل · ${plant.rendered === null ? "لم يستقرّ" : plant.rendered.toFixed(2) + " ث مرسومة"} (الشحن: ${at360.coastDeg}° · ${at360.coast} بكسل · ${at360.rendered.toFixed(2)} ث)`);
 }
 
 // 4) الاسم المرسوم هدف يُنقر. على شاشة واسعة يقع صندوق التسمية بعيدًا عن

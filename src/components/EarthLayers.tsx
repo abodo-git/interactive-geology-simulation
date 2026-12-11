@@ -5,11 +5,15 @@ import { Layers, RotateCw, MousePointerClick, Thermometer, Gauge, Ruler, FlaskCo
 import { earthLayers, type EarthLayer } from "../data/content";
 import { simState } from "../store";
 import { hasWebGL } from "../utils/webgl";
+import { frameDamping } from "../lib/time-damping";
 import { readParam, writeParam, loadTab, saveTab } from "../utils/viewState";
 import { PageHeader, SliderRow, Panel, InfoRow, Badge, NoWebGL } from "./ui";
 import InteriorLab, { type Interior } from "./InteriorLab";
 import CrossSection from "./CrossSection";
 import earthTex from "../assets/earth.jpg";
+
+// التخميد: مرجعية على 60 إطار/ث تُشتقّ لكل إطار من الزمن المنقضي (src/lib/time-damping.ts).
+const EARTHLAYERS_DAMPING = 0.06;
 
 
 export default function EarthLayers() {
@@ -99,7 +103,8 @@ export default function EarthLayers() {
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
+    // 0.06 مرجعية على 60 إطار/ث، لا معامل لكل إطار (src/lib/time-damping.ts).
+    controls.dampingFactor = EARTHLAYERS_DAMPING;
     controls.minDistance = 12;
     controls.maxDistance = 90;
     controls.autoRotate = spin;
@@ -246,7 +251,10 @@ export default function EarthLayers() {
     const animate = () => {
       raf = requestAnimationFrame(animate);
       const nowMs = performance.now();
+      const rawDt = (nowMs - prevMs) / 1000;
       prevMs = nowMs;
+      // التخميد بالزمن المنقضي لا بالإطار (src/lib/time-damping.ts).
+      controls.dampingFactor = frameDamping(EARTHLAYERS_DAMPING, rawDt);
       const t = (nowMs - startMs) / 1000;
       // تفكيك مرن
       const cur = groupsRef.current[0]?.userData.ex ?? 0;

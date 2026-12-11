@@ -5,6 +5,7 @@ import { Globe2, RotateCw, Tags, Gauge, Navigation2, Info } from "lucide-react";
 import { plates, boundaries, boundaryTypeAr, boundaryColors, type Plate } from "../data/content";
 import { simState } from "../store";
 import { hasWebGL } from "../utils/webgl";
+import { frameDamping } from "../lib/time-damping";
 import { readParam, writeParam } from "../utils/viewState";
 import { prefersReducedMotion, useReducedMotion } from "../utils/motion";
 import { PageHeader, Panel, Badge, NoWebGL } from "./ui";
@@ -140,7 +141,12 @@ export default function Plates() {
     //   0.35 ← انزلاق  37 بكسل، وهدوء تحت 1 بكسل عند 0.5 ث (التامّ 0.9 ث)
     // والاختيار 0.35 لأن 290 بكسل انزلاقًا بعد 140 بكسل سحبًا تُخرج الصفيحة من
     // تحت الإصبع في صفحة تُنقر — عيب لا نعومة. و37 بكسل أي عُشر عرض القماش.
-    controls.dampingFactor = 0.35;
+    //
+    // و0.35 هذه **قيمة مرجعية على 60 إطار/ث**، لا معامل لكل إطار: تُشتقّ في حلقة
+    // الرسم من الزمن المنقضي (`frameDamping`). قِيس على نفس الشجرة أن التخميد
+    // بالإطار يعطي 18 إطارًا في كل الأحوال — 1.4 ث عند 13 إطار/ث و7.6 عند 2 —
+    // فالرقم كان صحيحًا والكمية التي يصفها لم تكن الزمن.
+    const PLATES_DAMPING = 0.35;
     controls.minDistance = 13;
     controls.maxDistance = 60;
     // الإمالة: السحب الأفقي يدير والسحب الرأسي يميل — والحدّ خمس درجات من
@@ -514,8 +520,13 @@ export default function Plates() {
     };
 
     let raf = 0;
+    let dampMs = performance.now();
     const animate = () => {
       raf = requestAnimationFrame(animate);
+      const nowMs = performance.now();
+      const dtSec = (nowMs - dampMs) / 1000;
+      dampMs = nowMs;
+      controls.dampingFactor = frameDamping(PLATES_DAMPING, dtSec);
       controls.update();
       placeLabels();
       // حلقة الصفيحة المختارة: تسمية مقطوعة عيبٌ في الرسم، وقوسٌ مقطوع عند حدّ

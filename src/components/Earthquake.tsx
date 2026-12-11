@@ -8,10 +8,14 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Activity, Zap, RotateCcw, ArrowRightLeft, ArrowUp, FileWarning, Gauge, Clock, ArrowDown } from "lucide-react";
 import { simState, type FaultType } from "../store";
 import { hasWebGL } from "../utils/webgl";
+import { frameDamping } from "../lib/time-damping";
 import { setRumble, stopRumble, crash } from "../audio";
 import { PointCloud } from "../three/pfx";
 import { PageHeader, SliderRow, Panel, Seg, NoWebGL } from "./ui";
 import rockTexUrl from "../assets/rock.jpg";
+
+// التخميد: مرجعية على 60 إطار/ث تُشتقّ لكل إطار من الزمن المنقضي (src/lib/time-damping.ts).
+const EARTHQUAKE_DAMPING = 0.06;
 
 // ---------- دوال مساعدة للرسم ----------
 function groundCanvas(): THREE.CanvasTexture {
@@ -225,7 +229,8 @@ export default function Earthquake() {
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 1.5, 0);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
+    // 0.06 مرجعية على 60 إطار/ث، لا معامل لكل إطار (src/lib/time-damping.ts).
+    controls.dampingFactor = EARTHQUAKE_DAMPING;
     controls.minDistance = 14;
     controls.maxDistance = 110;
     controls.maxPolarAngle = Math.PI * 0.52;
@@ -610,8 +615,11 @@ export default function Earthquake() {
     const animate = () => {
       raf = requestAnimationFrame(animate);
       const nowMs = performance.now();
-      const dt = Math.min(0.05, (nowMs - prevMs) / 1000);
+      const rawDt = (nowMs - prevMs) / 1000;
+      const dt = Math.min(0.05, rawDt);
       prevMs = nowMs;
+      // التخميد بالزمن المنقضي لا بالإطار — ولذلك يُقرأ dt قبل قصّه للفيزياء.
+      controls.dampingFactor = frameDamping(EARTHQUAKE_DAMPING, rawDt);
       const t = (nowMs - startMs) / 1000;
 
       // ---- حركة الأرض ----

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { earthLayers, type EarthLayer } from "../data/content";
+import { earthLayers, coreBoundaries, type EarthLayer } from "../data/content";
 import type { Interior } from "./InteriorLab";
 
 // مخطط المقطع: قرص مسطّح، أشرطة متحدة المركز عند حدودها الحقيقية في العمق،
@@ -152,7 +152,7 @@ export default function CrossSection({
         <h2 id="xs-title" className="font-display text-sm font-black text-white">مقطع الأرض بمقياسه الحقيقي</h2>
         <p className="text-[15px] font-bold text-slate-400">
           مقطع كامل من السطح إلى المركز، والخمس طبقات بحدودها الحقيقية في العمق. القشرة وحدها مرسومة أعرض من الحقيقة كي تُرى، ورقمها عند شريطها.
-          {Math.abs(interior.cmbDepth - 2891) > 10 || Math.abs(interior.icbDepth - 5150) > 10
+          {Math.abs(interior.cmbDepth - coreBoundaries.cmbDepth) > 10 || Math.abs(interior.icbDepth - coreBoundaries.icbDepth) > 10
             ? ` · وحدّا اللب كما ضبطتهما في المختبر: ${interior.cmbDepth} و${interior.icbDepth} كم`
             : ""}
         </p>

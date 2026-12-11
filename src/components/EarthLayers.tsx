@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Layers, RotateCw, MousePointerClick, Thermometer, Gauge, Ruler, FlaskConical } from "lucide-react";
-import { earthLayers, type EarthLayer } from "../data/content";
+import { earthLayers, type EarthLayer, coreBoundaries } from "../data/content";
 import { simState } from "../store";
 import { hasWebGL } from "../utils/webgl";
 import { frameDamping } from "../lib/time-damping";
@@ -46,7 +46,7 @@ export default function EarthLayers() {
     if (!d || !Number.isFinite(d.cmbDepth) || !Number.isFinite(d.icbDepth) || typeof d.solid !== "boolean") return null;
     if ((d.cmbDepth as number) < 2700 || (d.cmbDepth as number) > 3200 || (d.icbDepth as number) < 4900 || (d.icbDepth as number) > 5400) return null;
     return { cmbDepth: d.cmbDepth as number, icbDepth: d.icbDepth as number, solid: d.solid };
-  }) ?? { cmbDepth: 2891, icbDepth: 5150, solid: false });
+  }) ?? { ...coreBoundaries, solid: false });
   useEffect(() => { saveTab("layers-interior", interior); }, [interior]);
   const controlsRef = useRef<OrbitControls | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);

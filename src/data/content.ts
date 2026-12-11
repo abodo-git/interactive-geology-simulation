@@ -44,19 +44,31 @@ export const earthLayers: EarthLayer[] = [
   },
   {
     id: "outer-core", name: "النواة الخارجية", color: "#ff5a1f", innerColor: "#b45309",
-    rOuter: 5.4624, rInner: 1.9149, depthKm: "2891 – 5150 كم", temp: "3700 – 5000°م", pressure: "136 – 330 غيغاباسكال",
+    rOuter: 5.4624, rInner: 1.9165, depthKm: "2891 – 5150 كم", temp: "3700 – 5000°م", pressure: "136 – 330 غيغاباسكال",
     state: "سائلة منصهرة", thickness: "≈ 2260 كم",
     composition: "حديد ونيكل منصهران مع كبريت وأكسجين — معدن سائل يجري كتيار دائم",
     fact: "جريان الحديد السائل فيها يولّد المجال المغناطيسي الذي يحمي الأرض من الرياح الشمسية — وهي لا تمرّر الموجات الثانوية S إطلاقاً!",
   },
   {
     id: "inner-core", name: "النواة الداخلية", color: "#eef2f7", innerColor: "#c3cddb",
-    rOuter: 1.9149, rInner: 0, depthKm: "5150 – 6371 كم", temp: "5200 – 6000°م", pressure: "330 – 364 غيغاباسكال",
+    rOuter: 1.9165, rInner: 0, depthKm: "5150 – 6371 كم", temp: "5200 – 6000°م", pressure: "330 – 364 غيغاباسكال",
     state: "صلبة (رغم الحرارة الهائلة)", thickness: "نصف قطر 1220 كم",
     composition: "بلّورات حديد ونيكل فائقة الكثافة مضغوطة في حالة صلبة",
     fact: "حرارتها تعادل سطح الشمس تقريباً، لكن الضغط الهائل (3.6 مليون ضعف الضغط الجوي) يبقيها صلبة، وهي تنمو ببطء كل عام.",
   },
 ];
+// ======================== حدود اللب ========================
+// حدّا اللب يُشتقّان من نصف قطر الطبقة في الجدول أعلاه، لا من رقم ثانٍ مكتوب بيد.
+// المقطع يرسمهما من نصف القطر، والمختبر يبدأ منهما، والكرة تُبنى بهما. وكان قبل
+// ذلك رقمان: المختبر يبدأ من 2891 والجدول يقول 2890، فتقرأ الصفحة الواحدة الرقمين.
+// تغيير نصف القطر هنا يحرّك الاثنين معًا — وهو ما يُثبت أن الحقل حيّ.
+export const EARTH_R_KM = 6371;
+const kmOfRadius = (u: number) => (u * EARTH_R_KM) / 10;
+const radiusOf = (id: string) => earthLayers.find((l) => l.id === id)!.rInner;
+export const coreBoundaries = {
+  cmbDepth: Math.round(EARTH_R_KM - kmOfRadius(radiusOf("lower-mantle"))),
+  icbDepth: Math.round(EARTH_R_KM - kmOfRadius(earthLayers.find((l) => l.id === "inner-core")!.rOuter)),
+};
 
 // ======================== الصفائح التكتونية ========================
 export interface Plate {

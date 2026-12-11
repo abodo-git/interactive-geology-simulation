@@ -1,6 +1,7 @@
 // مختبر "ابنِ الداخل": الطالب يبني باطناً، يتوقّع ما تسجّله محطة، ثم يرى باطنه والسجل الحقيقي على حلقتين.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildProfile, curve, rayPath } from "../utils/rays.mjs";
+import { coreBoundaries } from "../data/content";
 import { Panel, SliderRow } from "./ui";
 
 const R_EARTH = 6371;
@@ -23,7 +24,7 @@ const labelOf = (k: Key) => (k === "PS" ? "P و S" : k === "P" ? "P فقط" : k 
 export type Interior = { cmbDepth: number; icbDepth: number; solid: boolean };
 
 export default function InteriorLab(props: { interior?: Interior; onInterior?: (i: Interior) => void; onRun?: () => void }) {
-  const [local, setLocal] = useState<Interior>({ cmbDepth: 2891, icbDepth: 5150, solid: false });
+  const [local, setLocal] = useState<Interior>({ ...coreBoundaries, solid: false });
   const interior = props.interior ?? local;
   const setInterior = props.onInterior ?? setLocal;
   const cmbDepth = interior.cmbDepth, icbDepth = interior.icbDepth, solid = interior.solid;
@@ -66,7 +67,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
 
   const verdict = (() => {
     if (!ran || pred === null) return null;
-    const realInterior = Math.abs(cmbDepth - 2891) <= 10 && Math.abs(icbDepth - 5150) <= 10 && !solid;
+    const realInterior = Math.abs(cmbDepth - coreBoundaries.cmbDepth) <= 10 && Math.abs(icbDepth - coreBoundaries.icbDepth) <= 10 && !solid;
     const clashes = stations.filter((x) => x.model !== x.record).map((x) => x.d);
     if (pred === truthKey && !realInterior) {
       return {

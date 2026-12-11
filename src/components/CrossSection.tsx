@@ -184,7 +184,7 @@ export default function CrossSection({
           <g aria-hidden="true">
             <line x1={CX - R_PX * Math.cos(Math.PI / 4)} y1={CY + R_PX * Math.sin(Math.PI / 4)} x2={CX - R_PX * Math.cos(Math.PI / 4) - 34} y2={CY + R_PX * Math.sin(Math.PI / 4) + 26} stroke="#ffffff" strokeOpacity={0.3} strokeWidth={1} />
             <circle cx={CX - R_PX * Math.cos(Math.PI / 4)} cy={CY + R_PX * Math.sin(Math.PI / 4)} r={2.2} fill="#ffffff" fillOpacity={0.5} />
-            <text data-crust-note={true} x={CX - R_PX * Math.cos(Math.PI / 4) - 40} y={CY + R_PX * Math.sin(Math.PI / 4) + 29} textAnchor="start" direction="rtl" className="fill-slate-300 text-[15px] font-bold">
+            <text data-crust-note={true} x={CX - R_PX * Math.cos(Math.PI / 4) - 40} y={CY + R_PX * Math.sin(Math.PI / 4) + 29} textAnchor="start" direction="rtl" className={`text-[15px] font-bold ${compact ? "fill-slate-300" : "fill-slate-900"}`}>
               القشرة {(crust ? crust.rOuter - crust.rInner : 35).toFixed(0)} كم، مرسومة {crustFactor.toFixed(1)} أضعافها
             </text>
           </g>
@@ -227,7 +227,7 @@ export default function CrossSection({
                 <text x={LEGEND_RIGHT - 14} y={y} textAnchor="start" direction="rtl" className="fill-slate-200 text-[15px] font-black">{b.layer.name}</text>
                 {/* المدى سطر مستقلّ باتجاه LTR: خلطه بنص عربي في سطر واحد
                     يعيد ترتيبه فيُقرأ «35–0» بدل «0–35» */}
-                <text data-row-depth={`${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`} x={LEGEND_RIGHT - 14} y={y + 13} textAnchor="start" direction="ltr" className="fill-slate-400 text-[15px] font-bold" style={{ fontVariantNumeric: "tabular-nums" }}>
+                <text data-row-depth={`${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`} x={LEGEND_RIGHT - 14} y={y + 13} textAnchor="start" direction="ltr" className="fill-slate-400 text-[15px] font-bold" style={{ fontVariantNumeric: "tabular-nums", paintOrder: "stroke", stroke: "#05060a", strokeWidth: 4, strokeLinejoin: "round" }}>
                   {Math.round(R_KM - b.rOuter)}–{Math.round(R_KM - b.rInner)} كم
                 </text>
               </g>

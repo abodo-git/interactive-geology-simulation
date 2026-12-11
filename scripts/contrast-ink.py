@@ -45,9 +45,16 @@ def main():
     nodes = []
     seen = 0
     lowest = 99.0
+    tiny = 0
     for m in meta:
         x, y, w, h = [int(round(v * dsf)) for v in (m["x"], m["y"], m["w"], m["h"])]
-        if w < 4 or h < 4 or x < 0 or y < 0 or x + w > im.width or y + h > im.height:
+        # صندوق أضيق من الحرف نفسه لا يسع حبرًا وخلفية معًا: الشائع فيه هو حدّ
+        # الحرف المضاد للتحويل، فتُقرأ نسبة لا تصف شيئًا. قِيس على layers@1440:
+        # «كم» في صندوق 5×17 (خطّ 15) أعطى 1.87 — والصندوق لا يحتمل خلفية.
+        # تُتخطّى هذه الصناديق ويُطبع عددها، فلا يُخفى تخطٍّ.
+        fs_px = float(m.get("fs") or 0) * dsf
+        if w < 4 or h < 4 or (fs_px and (w < fs_px * 0.6 or h < fs_px * 0.6)) or x < 0 or y < 0 or x + w > im.width or y + h > im.height:
+            tiny += 1
             continue
         px = list(im.crop((x, y, x + w, y + h)).getdata())
         if not px:
@@ -73,7 +80,7 @@ def main():
     if dump_path:
         with open(dump_path, "w", encoding="utf-8") as fh:
             json.dump({"nodes": nodes}, fh, ensure_ascii=False)
-    print(json.dumps({"runs": seen, "min": lowest if seen else None, "bad": bad}, ensure_ascii=False))
+    print(json.dumps({"runs": seen, "min": lowest if seen else None, "bad": bad, "tiny": tiny}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

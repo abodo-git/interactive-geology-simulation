@@ -154,9 +154,9 @@ console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"} INPUTS ${INPUTS_PRINT} BUIL
 // b36232ad14ebe00c، والبناء 4e702a52009b87b8 ← 678537a1c3c8ae5c. الأرضيات
 // (4.5) والحدّ الأدنى (11px) والمسارات الثمانية عشر لم تُمَسّ: إعادة قياس لا
 // تخفيف — والتخميد لا يغيّر لونًا في وضع ساكن.
-const BASELINE_PRINT = "699346aa309d3ae5";
-const BASELINE_INPUTS = "629bd56754223b8d";
-const BASELINE_BUILT = "2026-12-11T18:45:37.023Z";
+const BASELINE_PRINT = "ff86e05a4b0ceb1e";
+const BASELINE_INPUTS = "87fc521dc634a738";
+const BASELINE_BUILT = "2026-12-11T18:54:41.917Z";
 // الحارس الميكانيكي: هل تغيّر المصدر منذ أن قيس الخطّ؟ المقارنة ببصمة المصدر لا
 // بزمن الإيداع، لأنّ البناء يسبق الإيداع دائمًا في المسار السليم، فمقارنة زمن البناء
 // بزمن الإيداع كانت سترفض كلّ تسجيل صحيح. بصمة المصدر ترفض الحالة التي وقعت فعلًا:
@@ -946,7 +946,7 @@ const runInk = (argsList) => {
     for (const b of res.bad) failures.push(`${route}: «${b.t}» ${b.px}px تباينه ${b.ratio} (الحدّ ${b.floor}) — ${b.color}`);
     lines.push(`✗ ${route}: ${res.bad.length} من ${res.runs} نصًّا تحت الحدّ`);
   } else {
-    lines.push(`✓ ${route}: ${res.runs} نصًّا مقيسًا من البكسل، أدناها ${res.min}، كلها فوق الحدّ`);
+    lines.push(`✓ ${route}: ${res.runs} نصًّا مقيسًا من البكسل، أدناها ${res.min}، كلها فوق الحدّ${res.tiny ? ` · تُخطّي ${res.tiny} صندوقًا أضيق من حرفه (لا يحتمل خلفية)` : ""}`);
   }
  } catch (err) {
   // استثناء في مسار كان يُسقط البوابة كلها بلا تقرير عن بقية المسارات.

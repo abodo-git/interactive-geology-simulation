@@ -154,9 +154,9 @@ console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"} INPUTS ${INPUTS_PRINT} BUIL
 // b36232ad14ebe00c، والبناء 4e702a52009b87b8 ← 678537a1c3c8ae5c. الأرضيات
 // (4.5) والحدّ الأدنى (11px) والمسارات الثمانية عشر لم تُمَسّ: إعادة قياس لا
 // تخفيف — والتخميد لا يغيّر لونًا في وضع ساكن.
-const BASELINE_PRINT = "ff86e05a4b0ceb1e";
-const BASELINE_INPUTS = "87fc521dc634a738";
-const BASELINE_BUILT = "2026-12-11T18:54:41.917Z";
+const BASELINE_PRINT = "0f9bbf1e95e7a7e4";
+const BASELINE_INPUTS = "b33fbc453b9dd31b";
+const BASELINE_BUILT = "2026-12-11T22:49:03.168Z";
 // الحارس الميكانيكي: هل تغيّر المصدر منذ أن قيس الخطّ؟ المقارنة ببصمة المصدر لا
 // بزمن الإيداع، لأنّ البناء يسبق الإيداع دائمًا في المسار السليم، فمقارنة زمن البناء
 // بزمن الإيداع كانت سترفض كلّ تسجيل صحيح. بصمة المصدر ترفض الحالة التي وقعت فعلًا:

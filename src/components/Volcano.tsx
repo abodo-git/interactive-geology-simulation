@@ -238,6 +238,7 @@ export default function Volcano() {
     // البوّابة تقرأ الحالة التي أنتجتها الإيماءة لا ثابتًا في الشيفرة، والوحدة
     // درجات من القطب — وهي الوحدة نفسها في المشاهد الثلاثة.
     (window as unknown as { __sceneTilt?: () => number }).__sceneTilt = () => Math.round((controls.getPolarAngle() * 180) / Math.PI * 10) / 10;
+    (window as unknown as { __sceneAz?: () => number }).__sceneAz = () => Math.round((controls.getAzimuthalAngle() * 180) / Math.PI * 10) / 10;
 
     const world = new THREE.Group();
     scene.add(world);
@@ -481,6 +482,11 @@ export default function Volcano() {
     const animate = () => {
       raf = requestAnimationFrame(animate);
       const nowMs = performance.now();
+      // عدّاد إطارات المشهد نفسه: مصدر الزمن هو حلقة الصفحة لا عدٌّ من
+      // خارجها. عدُّ rAF من خارج الصفحة أعطى 0–4 إطار/ث في متصفّح رأس،
+      // وقرأ «تخميدًا لم يستقرّ» في صفحة تستقرّ — والرقم كان عن المتصفّح.
+      const sc = (window as unknown as { __sceneFrames?: { n: number; t: number } }).__sceneFrames;
+      if (sc) { sc.n++; sc.t = nowMs; } else { (window as unknown as { __sceneFrames?: { n: number; t: number } }).__sceneFrames = { n: 1, t: nowMs }; }
       const rawDt = (nowMs - prevMs) / 1000;
       const dt = Math.min(0.05, rawDt);
       prevMs = nowMs;

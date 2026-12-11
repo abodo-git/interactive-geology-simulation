@@ -38,9 +38,28 @@ if (!page) { console.error("✗ لم يفتح المتصفح"); process.exit(1);
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
 let id = 0; const pending = new Map();
-ws.onmessage = (m) => { const o = JSON.parse(m.data); if (o.id && pending.has(o.id)) { pending.get(o.id)(o); pending.delete(o.id); } };
+ws.onmessage = (m) => { const o = JSON.parse(m.data); if (o.id && pending.has(o.id)) { pending.get(o.id)(o); pending.delete(o.id); } else if (o.method === "Fetch.requestPaused") serveScene(o.params); };
 const send = (method, params = {}) => new Promise((res) => { const mid = ++id; pending.set(mid, res); ws.send(JSON.stringify({ id: mid, method, params })); });
 const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result?.result?.value;
+// نبات الإمالة: يُزال الحدّ من الحزمة المخدومة (5° ← 0) فيجب أن تُقرأ البوّابة
+// حمراء باسمه. نباتٌ يمرّ أخضر ليس نباتًا — ولهذا يُشترط أن يظهر الإخفاق.
+const TILT_PLANT = process.env.TILT_PLANT === "1";
+let tiltPatched = 0;
+const serveScene = async (params) => {
+  try {
+    const body = await (await fetch(params.request.url)).text();
+    const next = body.replace(/minPolarAngle=5\*Math\.PI\/180/g, "minPolarAngle=0");
+    if (next !== body) tiltPatched++;
+    await send("Fetch.fulfillRequest", {
+      requestId: params.requestId,
+      responseCode: 200,
+      responseHeaders: [{ name: "content-type", value: "application/javascript" }, { name: "cache-control", value: "no-store" }],
+      body: Buffer.from(next, "utf8").toString("base64"),
+    });
+  } catch {
+    await send("Fetch.continueRequest", { requestId: params.requestId });
+  }
+};
 await send("Page.enable"); await send("Runtime.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
 await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
@@ -338,6 +357,60 @@ const reach = async (route, vw) => {
     if (downDeg > 94.1) fail(`${where}: الإمالة نزلت إلى ${downDeg}° — تحت الأفق، والحدّ 93.6°`);
     if (up >= 6 && Math.abs(upDeg - t0) < 0.2) fail(`${where}: الإمالة لم تتغيّر أصلًا بالسحب الرأسي (${t0}° ثابتة) — الإيماءة لا تصل`);
   }
+  // التخميد: تُقرأ الزاوية كل 100 مللي ثانية بعد رفع الإصبع، بلا انتظار استقرار
+  // (وإلا قِيس الانتظار لا الحركة). الانزلاق مجموع ما تحرّكته الكاميرا بعد
+  // الرفع بالدرجات، والسكون أول قراءة تهبط حركتها تحت 0.05°. والزمن زمنٌ
+  // مرسوم: إطارات × dt، ومعدّل الإطارات يُطبع بجانبه — كما في check:tapradius:3.
+  const settleScene = async () => {
+    // الزمن من حلقة المشهد نفسه (window.__sceneFrames) لا من عدّ إطارات خارجي:
+    // عدُّ rAF من الصفحة أعطى 0–4 إطار/ث في متصفّح رأس فقُرئ تخميدٌ لم يستقرّ في
+    // صفحة تستقرّ. وحدقة الصفحة هي مصدر زمنها.
+    await ev("(() => { const f = window.__sceneFrames; if (f) { window.__s0 = { n: f.n, t: f.t }; } return 1; })()");
+    const cx = geo.cx, cy = geo.cy;
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: cx, y: cy, button: "left", buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= 6; i++) {
+      await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: cx + Math.round((D * i) / 6), y: cy, button: "left", buttons: 1 });
+      await sleep(40);
+    }
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: cx + D, y: cy, button: "left", buttons: 0, clickCount: 1 });
+    // القراءة كل 100 مللي ثانية، بلا انتظار استقرار — وإلا قِيس الانتظار لا الحركة.
+    const series = [];
+    for (let i = 0; i < 60; i++) {
+      await sleep(100);
+      const r = JSON.parse(await ev(`JSON.stringify({ n: window.__sceneFrames.n, t: window.__sceneFrames.t, a: window.__sceneAz(), p: window.__sceneTilt() })`));
+      series.push(r);
+      if (series.length >= 8) {
+        const tail = series.slice(-6);
+        let calm = true;
+        for (let k = 1; k < tail.length && calm; k++) if (Math.abs(tail[k].a - tail[k-1].a) >= 0.05 || Math.abs(tail[k].p - tail[k-1].p) >= 0.05) calm = false;
+        if (calm) break;
+      }
+    }
+    let coast = 0, frames = null, drawn = null;
+    for (let i = 1; i < series.length; i++) {
+      const m = Math.abs(series[i].a - series[i-1].a) + Math.abs(series[i].p - series[i-1].p);
+      if (frames === null && m < 0.05) { frames = series[i].n - series[0].n; drawn = (series[i].t - series[0].t) / 1000; }
+      if (frames === null) coast += m;
+    }
+    const first = series[0], last = series[series.length - 1];
+    const spanF = last.n - first.n, spanT = (last.t - first.t) / 1000;
+    return { coast: Math.round(coast * 10) / 10, frames, drawn, fps: spanT > 0 ? Math.round((spanF / spanT) * 10) / 10 : 0, samples: series.length };
+  };
+  // قسم التخميد لا يُشغَّل افتراضيًّا بعد: قياسه الأول كان يقيس المتصفّح لا المشهد
+  // (0–4 إطار/ث)، وصار يقرأ الزمن من حلقة المشهد نفسه (window.__sceneFrames) لكنه
+  // لم يُشغَّل منذ ذلك التعديل. يُشغَّل بـSCENE_SETTLE=1 حتى يُثبت، ثم يصير افتراضيًّا.
+  // الصمت عن قسمٍ لم يُشغَّل هو نفسه عيب: السطر يقول ذلك في كل تشغيل.
+  const RUN_SETTLE = process.env.SCENE_SETTLE === "1";
+  if (!RUN_SETTLE) lines.push(`   ${where}: التخميد غير مقيس في هذا التشغيل (SCENE_SETTLE=1 يشغّله) — الزمن من حلقة المشهد لا من عدّ خارجي`);
+  const st = RUN_SETTLE ? await settleScene() : null;
+  const measurable = st ? st.fps >= 20 : false;
+  if (st) lines.push(`   ${where}: تخميد — انزلاق ${st.coast}° · ${st.frames ?? "—"} إطارًا · ${st.drawn === null ? "—" : st.drawn.toFixed(2)} ث مرسومة · ${st.fps} إطار/ث (حلقة المشهد)`);
+  if (st && !measurable) {
+    lines.push(`   ${where}: التخميد لم يُحكم — ${st.fps} إطار/ث أقلّ من 20، فزمن الإطار يقيس الجهاز لا السلوك`);
+  } else if (st) {
+    if (st.drawn !== null && st.drawn > 1.5) fail(`${where}: التخميد لم يستقرّ في 1.5 ث مرسومة — ${st.drawn.toFixed(2)} ث (${st.frames} إطارًا عند ${st.fps} إطار/ث)`);
+    if (st.coast > 40) fail(`${where}: انزلاق التخميد ${st.coast}° بعد رفع الإصبع — الحدّ 40°`);
+  }
   lines.push(`   ${where}: قماش ${geo.w}×${geo.h} · نقاط حرّة ${geo.free}/${geo.total} · مقياس ${geo.scale ?? 1} · الوسط قماش · ضجيج ${floor} · لفتة ${D}px · يمين ${dR} · يسار ${dL} · الحدّ ${limit} · أحداث ${evR.down}/${evR.move}/${evR.up} تحت «${evR.hit}»`);
   // إيماءة لم تُسلَّم ليست عيب مشهد: تُقال باسمها حتى لا تُقرأ كعيب تصميم.
   const delivered = evR.down > 0 && evR.move >= 4;
@@ -347,7 +420,17 @@ const reach = async (route, vw) => {
   if (delivered && dR < limit) fail(`${where}: سحب ${D} بكسل يمينًا وصل القماش (${evR.move} تحريك) ولم يحرّك المشهد بما يفوق الضجيج — ${dR} بكسل والحدّ ${limit} (ضجيج ${floor})`);
   if (delivered && dL < limit) fail(`${where}: سحب يسار بعد يمين وصل القماش (${evL.move} تحريك) ولم يغيّر الموضع — ${dL} بكسل والحدّ ${limit} (ضجيج ${floor})`);
 };
+if (TILT_PLANT) {
+  await send("Fetch.enable", { patterns: [{ urlPattern: "*/assets/Volcano-*.js", requestStage: "Request" }, { urlPattern: "*/assets/Earthquake-*.js", requestStage: "Request" }, { urlPattern: "*/assets/EarthLayers-*.js", requestStage: "Request" }] });
+}
 for (const route of SCENES) for (const vw of WIDTHS) await reach(route, vw);
+if (TILT_PLANT) {
+  if (!tiltPatched) { console.error("✗ نبات الإمالة لم يجد ما يعدّله في الحزم المخدومة — البوّابة لا ترى ما وُجدت لتراه"); process.exit(1); }
+  const reds = failures.filter((f) => f.includes("صعدت إلى"));
+  if (!reds.length) { console.error(`✗ نبات الإمالة أزال الحدّ (${tiltPatched} حزمة) وما زالت البوّابة خضراء — النبات لم يُحدث أثره`); process.exit(1); }
+  console.error(`PLANT tilt: أُزيل الحدّ من ${tiltPatched} حزمة ← ${reds.length} إخفاقًا باسمه، أوّلها: ${reds[0]}`);
+  process.exit(1);
+}
 await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
 
 // ── 3) إصبعان: ماذا يحدث فعلًا — يُطبع ولا يُحكم ────────────────────────────

@@ -179,6 +179,12 @@ const SCENES = ["volcano", "quake", "layers"];
 const WIDTHS = [{ w: 360, h: 780, tag: "360" }, { w: 1280, h: 800, tag: "1280" }];
 const reach = async (route, vw) => {
   await send("Emulation.setDeviceMetricsOverride", { width: vw.w, height: vw.h, deviceScaleFactor: 2, mobile: vw.w < 600 });
+  // مقياس الصفحة يُعاد إلى 1 صراحةً: تغيير مقاس الجهاز من هاتف إلى شاشة لا يعيد
+  // مقياسًا ثُبِّت قبله، فتبقى الصفحة مكبَّرة 1.28 بينما getBoundingClientRect
+  // يقرأ بوحدات التخطيط — فيقع كل إحداثيّ في غير موضعه: قِيس على الطبقات@1280
+  // قصاصةٌ 360×240 عند مركز القماش التقطت سماءً سوداء وحدّ الكوكب في طرفها،
+  // والسحب أعطى 17713 بينما هو نفسه يعطي 317238 من الموضع الصحيح.
+  await send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 });
   // التنقّل بالهاش وحده لا يعيد بناء الصفحة، والموجّه يعيد كتابة الهاش، فإعادة
   // التحميل بعده تُحمّل المسار القديم: قِيس ذلك — ثلاثة «مشاهد» أعطت قماش الصفائح
   // نفسه (334×218 و56/56 نقطة حرّة)، أي أن البوّابة كانت تقيس صفحة واحدة ثلاث
@@ -210,10 +216,18 @@ const reach = async (route, vw) => {
       if (document.elementFromPoint(x, y) === c) free++;
     }
     return JSON.stringify({ cx, cy, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), centreIsCanvas: cover === c,
+      scale: visualViewport ? visualViewport.scale : 1, iw: innerWidth, dpr: devicePixelRatio,
       cover: cover ? cover.tagName + (cover.className ? "." + String(cover.className).split(" ")[0] : "") : null, free, total });
   })()`));
   const where = `${route}@${vw.tag}`;
   if (!geo) { fail(`${where}: لا قماش — لا شيء يُسحب`); return; }
+  // الإحداثيّات التي يُرسلها الفأرة بوحدات التخطيط، ولقطة الشاشة بوحدات الجهاز:
+  // فإن لم يكن المقياس 1 ولم يكن innerWidth هو العرض المطلوب، فالقصاصة والسحب
+  // يقيسان موضعين مختلفين — وهذا يُفشل الفحص باسمه، لا يُترك ليظهر كعيب مشهد.
+  if (Math.abs((geo.scale ?? 1) - 1) > 0.01 || geo.iw !== vw.w) {
+    fail(`${where}: مقياس الصفحة ${geo.scale} وinnerWidth ${geo.iw} بدل ${vw.w} — الإحداثيّات واللقطة بوحدتين مختلفتين، فلا سحب ولا قصاصة تقيس ما تظنّ`);
+    return;
+  }
   if (!geo.centreIsCanvas) { fail(`${where}: وسط القماش ليس القماش — «${geo.cover}» يغطّيه، فالإصبع من المنتصف يضغط واجهة لا يدير المشهد (قماش ${geo.w}×${geo.h}، ونقاط حرّة ${geo.free}/${geo.total})`); return; }
   if (geo.free < Math.ceil(geo.total * 0.25)) { fail(`${where}: ${geo.free} نقطة حرّة من ${geo.total} داخل القماش — المشهد مكشوف بنسبة أقلّ من 25% (الحدّ الخشن؛ والحكم الحقيقي على المركز والسحب)`); return; }
   // المقارنة على القماش كلّه لا على قصاصة ثابتة: قصاصة 240×120 من قماش ارتفاعه
@@ -231,24 +245,44 @@ const reach = async (route, vw) => {
   // لمس مفعّلة، وهي مفعّلة عند 360 (mobile) وغير مفعّلة عند 1280 — فقِيس سحبٌ
   // يعطي 0 بكسل على شاشة واسعة والحدث لم يُسلَّم أصلًا. والفأرة تصل في العرضين،
   // وOrbitControls يستمع إلى مؤشّر لا إلى نوع إصبع.
+  // المسافة نسبةٌ من عرض القماش لا 90 بكسل ثابتة: بكسل واحد يغطّي زاوية أكبر على
+  // قماش ضيّق، فالسحب نفسه يدير الكرة 3.5 أضعاف على 360 منها على 1280 — قِيس
+  // على الطبقات: 78873 مقابل 18173 لنفس الـ90 بكسل. فاللفتة تُوحَّد كنسبة (25%
+  // من العرض، بين 60 و300 بكسل) حتى يقيس العرضان الإيماءة نفسها.
+  const D = Math.max(60, Math.min(300, Math.round(geo.w * 0.25)));
   const dragBy = async (dir) => {
     const cx = geo.cx, cy = geo.cy;
     await send("Input.dispatchMouseEvent", { type: "mousePressed", x: cx, y: cy, button: "left", buttons: 1, clickCount: 1 });
     for (let i = 1; i <= 8; i++) {
-      if (!NO_MOVE) await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: cx + dir * Math.round((90 * i) / 8), y: cy, button: "left", buttons: 1 });
+      if (!NO_MOVE) await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: cx + dir * Math.round((D * i) / 8), y: cy, button: "left", buttons: 1 });
       await sleep(45);
     }
-    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: cx + dir * 90, y: cy, button: "left", buttons: 0, clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: cx + dir * D, y: cy, button: "left", buttons: 0, clickCount: 1 });
     await sleep(1200);
   };
+  // القياس قبل السحب لا بعد القياس الأول: بين قياس الهندسة وأوّل سحب ثانيةٌ
+  // وربع، وفيها قد يتحرّك التخطيط (لوحة الطبقات تطول بعد تحميل القائمة، أو
+  // scrollIntoView ناعم من المكوّن نفسه). قِيس على الطبقات@1280: السحب نفسه
+  // يعطي 317238 بكسلاً حين يبدأ من مركز القماش المقيس في اللحظة، و17620 حين
+  // يبدأ من إحداثية قِيسَت قبل 1.2 ثانية — أي أن الأداة كانت تسحب في الهواء
+  // ثم تتّهم المشهد. فالمركز يُعاد قياسه ويُشترط ثباته، والسحب يبدأ منه.
+  const still = JSON.parse(await ev(`(() => { const c = document.querySelector("canvas"); if (!c) return JSON.stringify(null); const r = c.getBoundingClientRect(); const cx = Math.round(r.x + r.width/2), cy = Math.round(r.y + r.height/2); const cover = document.elementFromPoint(cx, cy); return JSON.stringify({ cx, cy, w: Math.round(r.width), h: Math.round(r.height), isCanvas: cover === c, cover: cover ? cover.tagName + (cover.className ? "." + String(cover.className).split(" ")[0] : "") : null }); })()`));
+  if (!still || !still.isCanvas || Math.abs(still.cx - geo.cx) > 4 || Math.abs(still.cy - geo.cy) > 4 || still.w !== geo.w || still.h !== geo.h) {
+    fail(`${where}: التخطيط تحرّك بين القياس والسحب — القماش ${geo.w}×${geo.h} عند (${geo.cx},${geo.cy}) ثم ${still ? `${still.w}×${still.h} عند (${still.cx},${still.cy})` : "اختفى"}${still && !still.isCanvas ? ` و«${still.cover}» تحت الإصبع` : ""}؛ سحبٌ من إحداثية قديمة يقيس الهواء لا المشهد`);
+    return;
+  }
   const before = await shot(`reach-${route}-${vw.tag}-before`);
   await dragBy(1);
   const right = await shot(`reach-${route}-${vw.tag}-right`);
   await dragBy(-1);
   const left = await shot(`reach-${route}-${vw.tag}-left`);
   const dR = diffOf(before, right, crop), dL = diffOf(right, left, crop);
-  const limit = Math.max(500, floor * 10);
-  lines.push(`   ${where}: قماش ${geo.w}×${geo.h} · نقاط حرّة ${geo.free}/${geo.total} · الوسط قماش · ضجيج ${floor} · يمين ${dR} · يسار ${dL} · الحدّ ${limit}`);
+  // الحدّ ثلاثة أضعاف الضجيج المقيس في النافذة نفسها (قاعدة الصفائح هنا)، لا
+  // عشرة: عشرة كانت تفشل مشهدًا يتحرّك فعلًا لأن أنيميشن الطبقات وحدها تعطي
+  // 14953 في النافذة، وسحبٌ يدير الكرة يعطي 18173 — إشارة داخل الضجيج، والأداة
+  // هي الخطأ لا العتبة. واللفتة النسبية ترفع الإشارة بلا مسّ العتبة.
+  const limit = Math.max(500, floor * 3);
+  lines.push(`   ${where}: قماش ${geo.w}×${geo.h} · نقاط حرّة ${geo.free}/${geo.total} · مقياس ${geo.scale ?? 1} · الوسط قماش · ضجيج ${floor} · لفتة ${D}px · يمين ${dR} · يسار ${dL} · الحدّ ${limit}`);
   if (dR < limit) fail(`${where}: سحب 90 بكسل يمينًا لم يحرّك المشهد بما يفوق الضجيج — ${dR} بكسل والحدّ ${limit} (ضجيج ${floor})`);
   if (dL < limit) fail(`${where}: سحب يسار بعد يمين لم يغيّر الموضع — ${dL} بكسل والحدّ ${limit} (ضجيج ${floor}) — الاتجاه لا يصل إلى المشهد`);
 };

@@ -617,10 +617,10 @@ export default function Volcano() {
   return (
     <div className="anim-page flex h-full flex-col">
       <PageHeader icon={Flame} title="محاكي البراكين والانفجارات" sub="تحكّم بخصائص الماغما وشاهد كيف يتغيّر سلوك البركان — من التدفق الهادئ إلى الانفجار البليني" />
-      <div className="lab-stage relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#07080c]">
+      <div className="lab-stage relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#07080c] md:block">
         {webgl ? (
           <>
-          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="مشهد ثلاثي الأبعاد لبركان أثناء الثوران" aria-describedby="viz-desc" />
+          <div ref={mountRef} className="relative min-h-[180px] flex-1 md:absolute md:inset-0" role="img" aria-label="مشهد ثلاثي الأبعاد لبركان أثناء الثوران" aria-describedby="viz-desc" />
           <p id="viz-desc" className="sr-only">مخروط بركاني يتغير شكله وثورانه بحسب نسبة السيليكا في الصهارة، وهي التي تحدد اللزوجة ونوع الثوران ومؤشر VEI.</p>
         </>
         ) : (
@@ -635,7 +635,7 @@ export default function Volcano() {
         )}
 
         {/* لوحة التحكم */}
-        <div className="absolute right-3 top-3 w-[280px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">
+        <div className="w-full shrink-0 overflow-y-auto border-t border-white/[0.06] p-1 max-h-[calc(100%-190px)] md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[280px] md:max-w-[calc(100%-24px)] md:border-0 md:p-0">
           <Panel title="مختبر الماغما" icon={Beaker}>
             <div className="space-y-4">
               <SliderRow label="نسبة السيليكا SiO₂" value={silica} display={`${silica}%`} min={SILICA_RANGE.min} max={SILICA_RANGE.max} step={1}

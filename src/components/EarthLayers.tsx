@@ -400,10 +400,10 @@ export default function EarthLayers() {
 
       <InteriorLab interior={interior} onInterior={setInterior} onRun={showStage} />
 
-      <div ref={stageRef} className="lab-stage relative min-h-[420px] flex-1 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a]">
+      <div ref={stageRef} className="lab-stage relative flex min-h-[300px] flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a] md:block md:min-h-[420px]">
         {webgl ? (
           <>
-          <div ref={mountRef} className="absolute inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" aria-describedby="viz-desc" />
+          <div ref={mountRef} className="relative min-h-[180px] flex-1 md:absolute md:inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" aria-describedby="viz-desc" />
           <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: العمق ${selected.depthKm}، الحرارة ${selected.temp}، الحالة ${selected.state}` : "لم تُختر طبقة بعد. الاختيار من النموذج أو من غرفة التحكم."}</p>
           <p id="viz-desc" className="sr-only">كرة أرضية نصفها مقطوع: القشرة، الوشاح العلوي والسفلي، النواة الخارجية والداخلية. مقياس التفكيك يفصل الأغلفة، والنقر على طبقة يعرض عمقها وحرارتها وحالتها. النسب الحقيقية تُقرأ في المقطع المسطّح فوق الكرة.</p>
         </>
@@ -415,7 +415,7 @@ export default function EarthLayers() {
         )}
 
         {/* لوحة التحكم */}
-        <div className="absolute right-3 top-3 w-[270px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">
+        <div className="w-full shrink-0 overflow-y-auto border-t border-white/[0.06] p-1 max-h-[calc(100%-190px)] md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[270px] md:max-w-[calc(100%-24px)] md:border-0 md:p-0">
           <Panel title="غرفة التحكم" icon={Gauge} collapsible>
             <div className="space-y-4">
               <SliderRow label="مقياس التفكيك الطبقي" value={explode} display={`${Math.round(explode * 100)}%`}

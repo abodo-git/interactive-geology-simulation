@@ -169,6 +169,92 @@ if (m) {
   fail(`القماش: ثلاث محاولات وكلّها دون الحدّ — اللفتة لا تحرّك النموذج (آخرها: ضجيج ${last ? last.floor : "—"} · قبل↔يمين ${last ? last.dBR : "—"} · يمين↔يسار ${last ? last.dRL : "—"})`);
 }
 
+// ── 2ب) المشاهد الثلاثة: الوسط قماش والسحب يحرّكها — عند العرضين ────────────
+// العيب الذي وُلد منه هذا القسم: لوحة التحكّم في البراكين والزلازل والطبقات كانت
+// `absolute right-3 top-3` بعرض 270–280 داخل مسرح 334، فتغطّي 84% منه على الهاتف.
+// elementFromPoint في مركز القماش كان يعيد INPUT.geo-slider، فكل «اسحب الكرة» في
+// هذه الوحدات غير قابلة للتنفيذ على الهاتف. والعيب كان عند 360 وحده — فلو فُحص
+// عرض واحد لمرّ. ولذلك يُفحص العرضان لكل مشهد.
+const SCENES = ["volcano", "quake", "layers"];
+const WIDTHS = [{ w: 360, h: 780, tag: "360" }, { w: 1280, h: 800, tag: "1280" }];
+const reach = async (route, vw) => {
+  await send("Emulation.setDeviceMetricsOverride", { width: vw.w, height: vw.h, deviceScaleFactor: 2, mobile: vw.w < 600 });
+  // التنقّل بالهاش وحده لا يعيد بناء الصفحة، والموجّه يعيد كتابة الهاش، فإعادة
+  // التحميل بعده تُحمّل المسار القديم: قِيس ذلك — ثلاثة «مشاهد» أعطت قماش الصفائح
+  // نفسه (334×218 و56/56 نقطة حرّة)، أي أن البوّابة كانت تقيس صفحة واحدة ثلاث
+  // مرّات بأسماء مختلفة. فالمعلَم في الاستعلام يجبر تحميلًا كاملًا، والمسار يُتحقّق
+  // منه قبل أي قياس.
+  await send("Page.navigate", { url: `${BASE}?reach=${Date.now()}#/${route}` });
+  await send("Page.reload", { ignoreCache: false });
+  for (let i = 0; i < 60; i++) { if (await ev(`!!document.querySelector('canvas')`)) break; await sleep(250); }
+  await ev(`(() => { const c = document.querySelector('canvas'); if (c) c.scrollIntoView({ block: "center" }); return 1; })()`);
+  await sleep(2500);
+  const opened = JSON.parse(await ev(`JSON.stringify({ hash: location.hash, title: document.title })`));
+  if (opened.hash !== "#/" + route) {
+    fail(`${route}@${vw.tag}: المسار لم يُفتح — الهاش «${opened.hash}» بعد التنقّل إلى #/${route}؛ قياس على صفحة أخرى لا يُقرأ (عنوان الصفحة «${opened.title}»)`);
+    return;
+  }
+  const geo = JSON.parse(await ev(`(() => {
+    const c = document.querySelector("canvas");
+    if (!c) return JSON.stringify(null);
+    const r = c.getBoundingClientRect();
+    const cx = Math.round(r.x + r.width / 2), cy = Math.round(r.y + r.height / 2);
+    const cover = document.elementFromPoint(cx, cy);
+    // شبكة لا نقطة: مركزٌ حرّ قد يكون صدفة، والمطلوب أن يكون المشهد هو ما تحت
+    // الإصبع في معظمه. تُعدّ النقاط الحرّة من 35 نقطة داخل القماش.
+    let free = 0, total = 0;
+    for (let fx = 0.15; fx <= 0.86; fx += 0.1) for (let fy = 0.2; fy <= 0.86; fy += 0.1) {
+      const x = Math.round(r.x + r.width * fx), y = Math.round(r.y + r.height * fy);
+      if (x < 2 || y < 2 || x > innerWidth - 2 || y > innerHeight - 2) continue;
+      total++;
+      if (document.elementFromPoint(x, y) === c) free++;
+    }
+    return JSON.stringify({ cx, cy, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), centreIsCanvas: cover === c,
+      cover: cover ? cover.tagName + (cover.className ? "." + String(cover.className).split(" ")[0] : "") : null, free, total });
+  })()`));
+  const where = `${route}@${vw.tag}`;
+  if (!geo) { fail(`${where}: لا قماش — لا شيء يُسحب`); return; }
+  if (!geo.centreIsCanvas) { fail(`${where}: وسط القماش ليس القماش — «${geo.cover}» يغطّيه، فالإصبع من المنتصف يضغط واجهة لا يدير المشهد (قماش ${geo.w}×${geo.h}، ونقاط حرّة ${geo.free}/${geo.total})`); return; }
+  if (geo.free < Math.ceil(geo.total * 0.25)) { fail(`${where}: ${geo.free} نقطة حرّة من ${geo.total} داخل القماش — المشهد مكشوف بنسبة أقلّ من 25% (الحدّ الخشن؛ والحكم الحقيقي على المركز والسحب)`); return; }
+  // المقارنة على القماش كلّه لا على قصاصة ثابتة: قصاصة 240×120 من قماش ارتفاعه
+  // 190 كانت تصيب سماءً سوداء في البركان، فسحبٌ يحرّك المشهد كله يُقاس 4165
+  // مقابل أرضية 20000 مكتوبة للصفائح. والحدّ نسبةٌ إلى الضجيج المقيس لا رقم
+  // مطلق: الحدّ المطلق أداةٌ لأرضية الصفائح، لا حكمٌ على أي مشهد.
+  // نافذة حول مركز القماش لا شريط من حافّته: قصاصة بعرض 360 من يسار قماش عرضه
+  // 1162 تقع خارج المشهد كلّه، فقِيس سحبٌ صحيح بـ0 و1 بكسل على 1280 والحدث وصل.
+  const crop = [Math.max(0, geo.cx - 180) * 2, Math.max(0, geo.cy - 120) * 2, 360 * 2, 240 * 2];
+  const a = await shot(`reach-${route}-${vw.tag}-a`);
+  await sleep(DRAG_MS);
+  const b = await shot(`reach-${route}-${vw.tag}-b`);
+  const floor = diffOf(a, b, crop);
+  // الفأرة لا اللمس: `Input.dispatchTouchEvent` لا يصل إلى الصفحة إلا مع محاكاة
+  // لمس مفعّلة، وهي مفعّلة عند 360 (mobile) وغير مفعّلة عند 1280 — فقِيس سحبٌ
+  // يعطي 0 بكسل على شاشة واسعة والحدث لم يُسلَّم أصلًا. والفأرة تصل في العرضين،
+  // وOrbitControls يستمع إلى مؤشّر لا إلى نوع إصبع.
+  const dragBy = async (dir) => {
+    const cx = geo.cx, cy = geo.cy;
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: cx, y: cy, button: "left", buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= 8; i++) {
+      if (!NO_MOVE) await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: cx + dir * Math.round((90 * i) / 8), y: cy, button: "left", buttons: 1 });
+      await sleep(45);
+    }
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: cx + dir * 90, y: cy, button: "left", buttons: 0, clickCount: 1 });
+    await sleep(1200);
+  };
+  const before = await shot(`reach-${route}-${vw.tag}-before`);
+  await dragBy(1);
+  const right = await shot(`reach-${route}-${vw.tag}-right`);
+  await dragBy(-1);
+  const left = await shot(`reach-${route}-${vw.tag}-left`);
+  const dR = diffOf(before, right, crop), dL = diffOf(right, left, crop);
+  const limit = Math.max(500, floor * 10);
+  lines.push(`   ${where}: قماش ${geo.w}×${geo.h} · نقاط حرّة ${geo.free}/${geo.total} · الوسط قماش · ضجيج ${floor} · يمين ${dR} · يسار ${dL} · الحدّ ${limit}`);
+  if (dR < limit) fail(`${where}: سحب 90 بكسل يمينًا لم يحرّك المشهد بما يفوق الضجيج — ${dR} بكسل والحدّ ${limit} (ضجيج ${floor})`);
+  if (dL < limit) fail(`${where}: سحب يسار بعد يمين لم يغيّر الموضع — ${dL} بكسل والحدّ ${limit} (ضجيج ${floor}) — الاتجاه لا يصل إلى المشهد`);
+};
+for (const route of SCENES) for (const vw of WIDTHS) await reach(route, vw);
+await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
+
 // ── 3) إصبعان: ماذا يحدث فعلًا — يُطبع ولا يُحكم ────────────────────────────
 await send("Page.navigate", { url: BASE + "#/layers" });
 await sleep(4000);

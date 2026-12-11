@@ -197,6 +197,15 @@ and print the margin. Never lower a floor to get green; change the subject or fi
     (0 -> 1, the control named, exit 1). This one matters most: the clearance rule printed "0" for a whole round while it
     had no subject to measure, because the nav lookup required `position: fixed` and found nothing. A number nothing can
     move is not a measurement.
+- **All seven in one run (2026-12-12).** `TAP_PLANTS=1,bar,nav,never,clearance,nonav,float` runs every plant on
+  its own fresh page in one browser: each must start from a clean page (all five counts zero, nav at the edge), apply its
+  plant, and move its own metric from zero. 22s instead of 7 x 30s = 210s, which was 45% of the cost of re-sealing.
+  Two things this cost to learn, both now in the code: a fresh `#/home` navigation does not reload the app (hash change
+  inside the same document), so the previous plant's `<style>` stayed alive and six plants read `under44=22` from the
+  first one — the baseline check caught it, and each plant now loads a URL with its own query string. And the baseline
+  check is the whole reason the batch is trustworthy: a plant that inherits a dirty page fails loudly instead of passing
+  quietly. Proven twice with the order reversed, 7 of 7 both times.
+
 - Selectors: a gate may select a subject by position, by an explicit role, or by a `data-*` name put there for it. Never
   by a class name (a fact about the source, not about what the person sees) and never by first-of-type in a group that
   can grow. Both shapes have already cost a round: `bottom-0` on the nav, and `querySelector('circle')` in a band group

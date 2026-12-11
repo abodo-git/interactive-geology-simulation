@@ -41,7 +41,13 @@ const TOL = 0.05;
 // البكسل الذي يصادف مرور التخطيط، فيتقلّب العدّ. 8 بكسل أكبر من أي حيود
 // كسري مرصود (0.3) وأصغر من أن يزحزح تصميمًا سليمًا، فما دونه يُسمّى بمسافته.
 const CLEARANCE = 8;
-const PLANT = process.env.TAP_PLANT || "";
+let PLANT = process.env.TAP_PLANT || "";
+// سبعة نباتات في تشغيل واحد: كل نبات كان يشغّل متصفّحًا كاملًا ويمرّ على 12
+// مسارًا، 30 ثانية × 7 = 210 ث = 45% من كلفة إعادة الختم، والنبات يعيش على
+// «home» وحده. هنا يُشغَّل كل نبات على صفحة جديدة، والشرط المسبق قبل كل واحد
+// أن تكون الصفحة نظيفة بكل الأعداد — فنبات سابق لا يستطيع أن يمرّر نباتًا لاحقًا.
+// والترتيب يُعطى من الخارج (TAP_PLANTS) كي يُجرَّب ترتيبان ويثبت أن أثرًا لا يبقى.
+const BATCH = (process.env.TAP_PLANTS || "").split(",").map((x) => x.trim()).filter(Boolean);
 // سجلّ النباتات: كل نبات يسجّل بصمة الشجرة التي أثبت نفسه عليها آخر مرّة.
 // والتشغيل العادي يطبع كل نبات آخر إثبات له على شجرة أخرى — يُطبع ولا يمنع،
 // لسبب أسطر NOT RUN نفسها: نبات لم يُشغَّل منذ تحرّك الكود سكربت باسم جميل،
@@ -437,6 +443,41 @@ const countsOf = (p) => (p ? {
 // بقيت ستّة بعد أن وُلد النبات السابع «never» في إعلانه، فكان سجلّه يُكتب في
 // plant-ledger.json ولا يُقرأ أبدًا: نبات واحد من سبعة لا يمكن أن يُطبع غير مُثبَت.
 const PLANTS = Object.keys(PLANT_EXPECT);
+if (BATCH.length) {
+  await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
+  const clean = (c) => c && !c.under44 && !c.rest && !c.centred && !c.centredSmall && !c.clearance && !c.precondition;
+  const fired = [];
+  const quiet = [];
+  for (const p of BATCH) {
+    PLANT = p;
+    const exp = PLANT_EXPECT[p];
+    if (!exp) { console.error(`✗ نبات بلا إعلان أثر: ${p} — لا يُشغَّل نبات لا يقول ماذا يحرّك`); quiet.push(p); continue; }
+    // عنوان جديد في كل نبات: الانتقال إلى `#/home` وحدها لا يُعيد تحميل الصفحة
+    // (تغيير الهاش داخل التطبيق نفسه)، فيبقى `<style>` النبات السابق حيًّا وتقرأ
+    // البصمة أثرًا لم يُنظَّف. جُرِّب: نبات 1 مرّ، والستة بعده قرأت under44=22.
+    await send("Page.navigate", { url: `${BASE}?plant=${encodeURIComponent(p)}&n=${fired.length + quiet.length}#/home` });
+    await sleep(1500);
+    const before = countsOf(await ev(PROBE));
+    if (!clean(before)) {
+      console.error(`✗ نبات ${p}: الصفحة لم تبدأ نظيفة — ${JSON.stringify(before)} — أثر نبات سابق باقٍ، فالترتيب يغيّر الحكم`);
+      quiet.push(p);
+      continue;
+    }
+    await applyPlant("home");
+    await sleep(300);
+    const after = countsOf(await ev(PROBE));
+    const a = after ? after[exp.metric] : null;
+    const verdict = (p === "nonav" || p === "float") ? 2 : 1;
+    const ok = a !== null && a >= exp.min;
+    console.log(`PLANT ${p}: ${exp.metric} قبل 0 بعد ${a} — ${ok ? `الحكم ${verdict} ✓` : "لم يتحرّك ✗"}`);
+    if (!ok) { quiet.push(p); continue; }
+    recordPlant(p);
+    fired.push(p);
+  }
+  console.log(`النباتات في تشغيل واحد: ${fired.length} من ${BATCH.length} أطلقت — الترتيب ${BATCH.join(",")}${quiet.length ? ` · لم تُطلق: ${quiet.join("، ")}` : ""}`);
+  if (quiet.length) { console.error(`✗ ${quiet.length} نباتًا لم يُطلق في التشغيل المجموع: ${quiet.join("، ")}`); done(1); }
+  done(0);
+}
 if (PLANT) {
   const exp = PLANT_EXPECT[PLANT];
   if (!exp) { console.error(`✗ نبات بلا إعلان أثر: ${PLANT} — لا يُشغَّل نبات لا يقول ماذا يحرّك`); done(2); }

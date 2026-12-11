@@ -615,12 +615,12 @@ export default function Volcano() {
   };
 
   return (
-    <div className="anim-page flex h-full flex-col">
+    <div className="anim-page flex h-full flex-col overflow-y-auto">
       <PageHeader icon={Flame} title="محاكي البراكين والانفجارات" sub="تحكّم بخصائص الماغما وشاهد كيف يتغيّر سلوك البركان — من التدفق الهادئ إلى الانفجار البليني" />
-      <div className="lab-stage relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#07080c] md:block">
+      <div className="lab-stage relative flex flex-none flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#07080c] md:block md:min-h-[420px] md:flex-1">
         {webgl ? (
           <>
-          <div ref={mountRef} className="relative h-[46vh] max-h-[400px] min-h-[240px] shrink-0 md:h-auto md:max-h-none md:min-h-0 md:absolute md:inset-0" role="img" aria-label="مشهد ثلاثي الأبعاد لبركان أثناء الثوران" aria-describedby="viz-desc" />
+          <div ref={mountRef} className="relative h-[52vh] min-h-[240px] max-h-[440px] shrink-0 md:h-auto md:max-h-none md:min-h-0 md:absolute md:inset-0" role="img" aria-label="مشهد ثلاثي الأبعاد لبركان أثناء الثوران" aria-describedby="viz-desc" />
           <p id="viz-desc" className="sr-only">مخروط بركاني يتغير شكله وثورانه بحسب نسبة السيليكا في الصهارة، وهي التي تحدد اللزوجة ونوع الثوران ومؤشر VEI.</p>
         </>
         ) : (
@@ -635,7 +635,7 @@ export default function Volcano() {
         )}
 
         {/* لوحة التحكم */}
-        <div className="w-full shrink-0 overflow-y-auto border-t border-white/[0.06] p-1 max-h-[44vh] md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[280px] md:max-w-[calc(100%-24px)] md:border-0 md:p-0">
+        <div className="print-flow w-full shrink-0 overflow-y-auto border-t border-white/[0.06] p-1 max-h-none md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[280px] md:max-w-[calc(100%-24px)] md:border-0 md:p-0">
           <Panel title="مختبر الماغما" icon={Beaker}>
             <div className="space-y-4">
               <SliderRow label="نسبة السيليكا SiO₂" value={silica} display={`${silica}%`} min={SILICA_RANGE.min} max={SILICA_RANGE.max} step={1}

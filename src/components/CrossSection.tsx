@@ -147,7 +147,7 @@ export default function CrossSection({
   };
 
   return (
-    <section className="anim-page rounded-2xl border border-white/[0.07] bg-[#05060a] p-3 md:p-4" aria-labelledby="xs-title">
+    <section className="anim-page order-2 rounded-2xl border border-white/[0.07] bg-[#05060a] p-3 md:p-4" aria-labelledby="xs-title">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="xs-title" className="font-display text-sm font-black text-white">مقطع الأرض بمقياسه الحقيقي</h2>
         <p className="text-[15px] font-bold text-slate-400">

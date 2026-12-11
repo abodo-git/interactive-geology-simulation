@@ -311,7 +311,11 @@ if (PHASE === "empty") for (const step of ROUNDS) {
     const p2 = point.at();
     const nowFresh = (await anchors()).filter((a) => a.facing && insideCanvas(box.x + a.x, box.y + a.y));
     const nowNear = Math.min(...nowFresh.map((a) => Math.hypot(box.x + a.x - p2.x, box.y + a.y - p2.y)));
-    if (!(nowNear > 40)) { skippedPoints++; continue; }
+    // نقطة داخل تسمية مرسومة ليست فراغًا: التسمية هدف يُنقر من صندوقه، فلا
+    // تُعدّ شاهدًا على الفراغ — وإلا صار الإصلاح نفسه عيبًا في عين البوّابة.
+    const inLabel = JSON.parse(await ev(`JSON.stringify((window.__plateLabels ? window.__plateLabels() : []).filter((l) => l.visible).map((l) => ({ x: l.x, y: l.y, w: l.w, h: l.h })))`))
+      .some((b) => Math.abs(box.x + p2.x - box.x - b.x) <= b.w / 2 + 2 && Math.abs(p2.y - b.y) <= b.h / 2 + 2);
+    if (!(nowNear > 40) || inLabel) { skippedPoints++; continue; }
     const got = await click(p2.x, p2.y);
     emptyTested++;
     if (got !== far.id) {

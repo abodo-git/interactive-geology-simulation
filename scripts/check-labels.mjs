@@ -388,14 +388,50 @@ for (const [w, h] of WIDE) {
   if (maxTog > 2) fail(`${w}×${h}: تسمية ترمش ${maxTog} مرات في دورة وكل شيء عنها ثابت — الهامش صغير`);
 }
 
+// هدف اللمس يُقاس بالنقر لا بثابت. كانت البوّابة تقرأ نصف قطر مصدَّرًا
+// (__plateTapRadius)، ولمّا أُزيل التصدير صار الحساب Number(undefined)*2 فطُبع
+// «هدف اللمس NaNpx تحت 44» — بوّابة تقرأ ثابتًا لا سلوكًا، وتسقط يوم يزول
+// الثابت لا يوم يسوء السلوك. الآن تُنقر نقاط على مسافات متزايدة من مرساة
+// صفيحة في اتجاه أبعد عن جيرانها، والحدّ أبعد مسافة ما زالت تسمّيها بالنصّ
+// المعروض، والهدف ضعفها. نقرة على الصفيحة المختارة نفسها تُوجّل الاختيار،
+// فتُلغى بعد كل خطوة نجحت قبل التي تليها.
+const measureTapTarget = async (d, tag) => {
+  const facing = d.anchors.filter((a) => a.facing && a.x >= 2 && a.x <= d.cw - 2 && a.y >= 2 && a.y <= d.ch - 2);
+  if (facing.length < 2) { fail(`${tag}: ${facing.length} صفيحة ظاهرة داخل القماش — لا يُقاس هدف اللمس`); return 0; }
+  const ranked = facing.map((a) => ({ ...a, clear: Math.min(...facing.filter((b) => b.p.id !== a.p.id).map((b) => Math.hypot(b.x - a.x, b.y - a.y))) })).sort((p, q) => q.clear - p.clear);
+  const id = ranked[0].p.id, name = ranked[0].p.name;
+  const otherId = facing.filter((b) => b.p.id !== id).sort((p, q) => Math.hypot(p.x - ranked[0].x, p.y - ranked[0].y) - Math.hypot(q.x - ranked[0].x, q.y - ranked[0].y))[0].p.id;
+  const at = (dd, pid) => dd.anchors.find((a) => a.p.id === pid);
+  // التخطيط يتغيّر مع الاختيار (القماش ينزل 28 بكسل)، فتُقرأ المراسي من جديد
+  // بعد كل نقرة تُغيّر حالة الاختيار — وإلا نُقر في مكان قديم.
+  const tapAt = async (x, y) => tapAndRead(Math.round(d.cx + x), Math.round(d.cy + y));
+  const first = at(d, otherId);
+  await tapAt(first.x, first.y);                       // اختر جارة: صارت صفحتنا غير مختارة، والتخطيط ثبت
+  let cur = await read();
+  const me = at(cur, id), other = at(cur, otherId);
+  const dx = me.x - other.x, dy = me.y - other.y, len = Math.hypot(dx, dy) || 1;
+  let far = 0;
+  for (const dist of [16, 20, 24, 26, 28, 30, 34]) {
+    if (dist > Math.hypot(other.x - me.x, other.y - me.y) - 6) break;
+    const st = await tapAt(me.x + (dx / len) * dist, me.y + (dy / len) * dist);
+    if (!st.includes(name)) continue;
+    far = dist;
+    const o = at(cur, otherId);                        // أعد الاختيار إلى الجارة قبل الخطوة التالية
+    await tapAt(o.x, o.y);
+    cur = await read();
+  }
+  lines.push(`   ${tag}: هدف اللمس ${far * 2}px قِيس بالنقر على «${name}» (أبعد مسافة سمّتها ${far}px، وأقرب جارة ${Math.round(ranked[0].clear)}px)`);
+  return far * 2;
+};
+
 // ── الشاشات الضيّقة: لا تسميات، واللمس يسمّي الصفيحة ──────────────────────
 for (const [w, h] of (WIDE_ONLY ? [] : NARROW)) {
   await open(w, h);
   const d = await read();
   judgeLabels(d, `${w}×${h}`, 0);
   if (d.error) continue;
-  const target = Math.round(Number(d.radius) * 2);
-  lines.push(`   ${w}×${h}: هدف اللمس ${target}px · صفائح ظاهرة ${d.anchors.filter((a) => a.facing).length}`);
+  const target = await measureTapTarget(d, `${w}×${h}`);
+  lines.push(`   ${w}×${h}: صفائح ظاهرة ${d.anchors.filter((a) => a.facing).length}`);
   if (!(target >= MIN_TAP_TARGET_PX)) fail(`${w}×${h}: هدف اللمس ${target}px تحت ${MIN_TAP_TARGET_PX}px — صفيحة صغيرة على كرة 302px لا تُلمس بإصبع`);
   const facing = d.anchors.filter((a) => a.facing).slice(0, 3);
   if (facing.length < 3) fail(`${w}×${h}: ${facing.length} صفيحة ظاهرة فقط — لا يمكن قياس اللمس`);

@@ -326,6 +326,22 @@ export default function Plates() {
       return { p, x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H, facing };
     };
     const pick = (cx: number, cy: number): Plate | null => {
+      // التسمية المرسومة تُنقر من صندوقها: قِيس على 1280 أن صندوق «صفيحة المحيط
+      // الهادئ» يبعد 44 بكسل عن مرساتها، فنقرة على الاسم نفسه لا تسمّي شيئًا —
+      // والاسم المرسوم يُقرأ هدفًا لا زينة. القرص حول المرساة يبقى لما لا تسمية
+      // له (شاشة ضيّقة تُطفئ التسميات)، والفراغ يبقى فراغًا.
+      let near: Plate | null = null, nearD = Infinity;
+      for (const { name, sprite } of labelSprites) {
+        if (!sprite.visible) continue;
+        const p = plates.find((x) => x.name === name);
+        if (!p) continue;
+        const b = labelBox(sprite);
+        if (Math.abs(cx - b.x) <= b.w / 2 && Math.abs(cy - b.y) <= b.h / 2) {
+          const d = Math.hypot(b.x - cx, b.y - cy);
+          if (d < nearD) { nearD = d; near = p; }
+        }
+      }
+      if (near) return near;
       const pts = plates.map(screenOf).filter((sp) => sp.facing);
       let best: Plate | null = null, bestD = Infinity;
       for (const sp of pts) {

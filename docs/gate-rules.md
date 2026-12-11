@@ -2016,3 +2016,14 @@ So it is written here, with its numbers and the hypothesis to test first:
 The rule this entry records is general: **a measurement that failed is written where the next reader
 looks, in the same commit that removed it** — otherwise the next run rediscovers it, or worse,
 concludes it never happened.
+
+**Closed (2026-12-11).** The hypothesis was wrong and the print said so: the pressed button reads
+«دوران», and `__platePose` returned 3.574 twice with 0.00px of anchor movement. The real cause was
+the shard clicking that button a second time — the toggle turned the spin back on, so the anchors
+never settled. The shard now measures the pose before touching the button and only clicks when the
+globe is moving. The negative control was wrong too: `choose(null)` leaves an existing selection
+alone, so «the selection did not change» proved nothing; it now clears the selection first, then
+clicks outside the box. And the first plant — a listener that emptied the select — did nothing,
+because React rewrote the value from its own state; the plant that works swallows the click with
+`stopImmediatePropagation` and reddens all four label clicks. Shard 4 is now registered
+(`check:tapradius:4`), 56 checks: 21 source, 35 render.

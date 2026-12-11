@@ -31,11 +31,11 @@ const PLATES_TOTAL = 12;
 // التي كُتبت لـcheck:text-layout تنطبق هنا — شريحتان بحدّين، لا قتل صامت.
 const shardAt = process.argv.indexOf("--shard");
 const SHARD = shardAt >= 0 ? Number(process.argv[shardAt + 1]) : 0;
-if (!(SHARD >= 1 && SHARD <= 3)) {
-  console.error(`✗ --shard يأخذ 1 أو 2 أو 3 — جاء «${shardAt >= 0 ? process.argv[shardAt + 1] : "لا شيء"}»`);
+if (!(SHARD >= 1 && SHARD <= 4)) {
+  console.error(`✗ --shard يأخذ 1 أو 2 أو 3 أو 4 — جاء «${shardAt >= 0 ? process.argv[shardAt + 1] : "لا شيء"}»`);
   process.exit(1);
 }
-const PHASE = SHARD === 1 ? "empty" : SHARD === 2 ? "reach" : "settle";
+const PHASE = SHARD === 1 ? "empty" : SHARD === 2 ? "reach" : SHARD === 3 ? "settle" : "label";
 // جولات لا وضعيات مسماة: السحب يحرّك الكرة بزاوية غير دقيقة، فمطاردة زاوية
 // بعينها قياسٌ يفشل لأجل أداة القياس لا لأجل الصفحة. أربع جولات بزحزحة 80 بكسل
 // (≈132 درجة) تغطّي الكرة، والمطلوب أن تُسمّى الصفائح الاثنتا عشرة بينها.
@@ -449,6 +449,80 @@ if (PHASE === "settle") {
   }
 }
 
+// 4) الاسم المرسوم هدف يُنقر. على شاشة واسعة يقع صندوق التسمية بعيدًا عن
+// مرساة صفيحتها (قِيس 44 بكسل على 1280)، فنقرة على الاسم كانت لا تسمّي شيئًا
+// حتى صار `pick` يقرأ صندوق التسمية. هذه البوّابة تحرسه لا `journey`: الرحلة
+// تمسك الصفحة، وهذه تمسك الهدف. والنظير السالب في الشريحة نفسها: نقرة خارج
+// الصندوق يجب ألّا تسمّي — وإلا فالنقر يسمّي بأي مكان، وهو ما وُجدت لمنعه.
+const LABEL_OFFSET_PX = 60;
+if (PHASE === "label") {
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await send("Page.navigate", { url: `${BASE}#/plates` });
+  for (let i = 0; i < 80; i++) {
+    if (await ev(`!!document.querySelector('canvas') && typeof window.__plateLabels === 'function'`)) break;
+    await sleep(250);
+  }
+  await sleep(2500);
+  // الدوران أُطفئ مرة في الإقلاع، والزرّ يُوجّل: نقرة ثانية تُعيده. فتُقاس
+  // الحركة أولًا ولا يُضغط الزرّ إلا إن كانت الكرة تتحرّك — وإلا صار «أطفئ
+  // الدوران» هو الذي يشغّله، وهو ما جعل المراسي لا تستقرّ في المحاولة الأولى.
+  const poseA = await ev(`window.__platePose()`);
+  await sleep(1000);
+  const poseB = await ev(`window.__platePose()`);
+  const moving = Math.abs(poseB - poseA) > 0.01;
+  if (moving) await spinOff();
+  console.log(`· 1280: الوضعية ${poseA.toFixed(2)} ← ${poseB.toFixed(2)} (${moving ? "تدور فأُطفئت" : "ساكنة والزرّ لم يُضغط"})`);
+  await sleep(2500);
+  if (process.env.TAPRAD_PLANT === "label") {
+    // نبات: مستمع يمسح الاختيار عند أي نقرة — أي أن النقر لا يسمّي شيئًا.
+    // يجب أن تُقرأ الشريحة حمراء، وإلا فهي لا ترى العيب الذي وُجدت له.
+    await ev(`(() => {
+      const c = document.querySelector("canvas");
+      window.__lblPlant = (e) => e.stopImmediatePropagation();
+      c.addEventListener("click", window.__lblPlant, true);
+      return 1;
+    })()`);
+    // النبات: مستمع يبتلع النقرة قبل أن تصل إلى معالج القماش — أي أن النقر
+    // لا يسمّي شيئًا. (المحاولة الأولى كانت تمسح قيمة القائمة، وReact أعاد
+    // كتابتها من حالته فلم تُحدث أثرًا — نبات لم يحرّك شيئًا.)
+    console.log("PLANT label: النقرة تُبتلع قبل معالج القماش — يجب أن تسقط نقرات الصناديق");
+    await sleep(150);
+  }
+  await readBox();
+  const labels = JSON.parse(await ev(`JSON.stringify((window.__plateLabels ? window.__plateLabels() : []).filter((l) => l.visible && l.facing && l.inside).map((l) => ({ name: l.name, x: l.x, y: l.y, w: l.w, h: l.h })))`));
+  if (labels.length < 3) fail(`الشريحة الواسعة: ${labels.length} تسمية مرسومة فقط — لا تُقاس نقرة الاسم`);
+  let tested = 0, awayTested = 0, skippedAway = 0;
+  const failsBefore = failures.length;
+  for (const l of labels.slice(0, 4)) {
+    const cur = await sel();
+    if (cur) { const a = (await anchors()).find((x) => x.id === cur); if (a) await click(box.x + a.x, box.y + a.y); }
+    await readBox();
+    const got = await click(box.x + l.x, box.y + l.y);
+    tested++;
+    if (!got) fail(`التسمية «${l.name}» عند (${Math.round(l.x)},${Math.round(l.y)}): النقرة على صندوقها لم تسمّ صفيحة`);
+    else {
+      const want = (await anchors()).find((a) => a.id === got);
+      if (want && want.name !== l.name) fail(`التسمية «${l.name}» عند (${Math.round(l.x)},${Math.round(l.y)}): النقرة سمّت «${want.name}» لا صاحبة التسمية`);
+    }
+    // النظير السالب: خارج الصندوق بـ60 بكسل إلى يمينه، والاختيار ممسوح أولًا —
+    // لأن `choose(null)` لا يمسح اختيارًا قائمًا، فمقارنة «بقي كما هو» تقيس
+    // الصدفة لا القاعدة. تُمسح بالنقر على الصفيحة المختارة نفسها (توجّل)،
+    // ويُشترط أن تكون النقطة بعيدة عن كل مرساة، ثم لا يجوز أن تعود التسمية.
+    if (got) {
+      const a = (await anchors()).find((x) => x.id === got);
+      if (a) await click(box.x + a.x, box.y + a.y);
+    }
+    const ax = box.x + l.x + l.w / 2 + LABEL_OFFSET_PX, ay = box.y + l.y;
+    const nearAnchor = (await anchors()).filter((x) => x.facing).some((x) => Math.hypot(box.x + x.x - ax, box.y + x.y - ay) <= 34);
+    if (nearAnchor) { skippedAway++; continue; }
+    const away = await click(ax, ay);
+    awayTested++;
+    if (got && away === got) fail(`نقرة على ${LABEL_OFFSET_PX} بكسل خارج صندوق «${l.name}» سمّت «${away}» — النقر يسمّي بأي مكان`);
+  }
+  if (awayTested < 2) fail(`النظير السالب: ${awayTested} نقطة فقط خارج الصناديق — أقلّ من 2 لا يُعدّ قياسًا (${skippedAway} نقطة سقطت لقربها من مرساة)`);
+  if (failures.length === failsBefore) console.log(`✓ الاسم المرسوم هدف: ${tested} تسمية نُقر مركز صندوقها فسمّت صفيحتها · ونظيره السالب: ${awayTested} نقرة على ${LABEL_OFFSET_PX} بكسل خارج الصندوق بعد مسح الاختيار لم تُعِد التسمية (${skippedAway} نقطة سقطت لقربها من مرساة)`);
+}
+
 // 3) النبات: مستمع يعيد سلوك ما قبل القرص — أي نقرة تسمّي صفيحة.
 if (PHASE === "empty") {
   const facing = (await anchors()).filter((a) => a.facing && insideCanvas(box.x + a.x, box.y + a.y));
@@ -483,5 +557,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(lines.join("\n"));
-console.log(`✓ قرص النقر — الشريحة ${SHARD} من 3 (${PHASE}): ما قِيس فيها مطبوع أعلاه بسطوره`);
+console.log(`✓ قرص النقر — الشريحة ${SHARD} من 4 (${PHASE}): ما قِيس فيها مطبوع أعلاه بسطوره`);
 process.exit(0);

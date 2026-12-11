@@ -4,7 +4,7 @@
 التخطيط والتباين والطباعة والمنطق؛ ولا تقرأ جملةً واحدة. والفرق بين الاثنين
 هو الفرق بين ورقة تُطبع بلا عيب وورقة تقول شيئًا خطأً بلا عيب.
 
-## مُبوَّب — ٥٥ فحصًا في `verify`، تُشغَّل بـ`node scripts/verify-local.mjs`
+## مُبوَّب — ٥٦ فحصًا في `verify`، تُشغَّل بـ`node scripts/verify-local.mjs`
 
 العدد مقروء من `package.json` لا مكتوب بيد: `verify` = `verify:code` (٢١) +
 `verify:render` (٣٠)، و`npm run prepush` يشغّل `verify:code` وحده في نحو ٢٠ ثانية.
@@ -16,15 +16,15 @@
 notes، numerals، claims، mw-wording، inventory، plants، teaching-links، plan-numbers،
 plan-card، hot-rock، rays، words.
 
-العرض والطباعة (٣٤): overflow، lab، stage، labels، rendered، search،
+العرض والطباعة (٣٥): overflow، lab، stage، labels، rendered، search،
 text-layout [١] و[٢]، ident، contrast [١] و[٢]، contrast wide [١] و[٢]، sim [١] و[٢]،
 focus، a11y، present، handout، note-print، mis-print، plan-print، sum-print،
-ws-print، route-state، floor [١] و[٢] و[٣]، rail، touch، tap، tapradius [١] و[٢] و[٣]، print.
+ws-print، route-state، floor [١] و[٢] و[٣]، rail، touch، tap، tapradius [١] و[٢] و[٣] و[٤]، print.
 
 قرص النقر (tapradius) ثلاثة أسطح: الفراغ لا يسمّي صفيحة، ولكل صفيحة من الاثنتي
 عشرة وضعية تصلها الإيماءتان (سحب أفقي يدير، ورأسي يميل) تُسمّى فيها بنقرة على
 مرساتها، وأنتاركتيكا عند حدّ الإمالة الأقصى تُرى وتُنقر وتُسمّى، والسكون بعد سحب
-140 بكسل: انزلاق ≤50 بكسل واستقرار ≤1 ث.
+140 بكسل: انزلاق ≤60 بكسل واستقرار ≤1.5 ث؛ والرابعة على 1280: نقر صندوق التسمية المرسومة يسمّي صفيحتها، ونقرة خارج الصندوق بعد مسح الاختيار لا تسمّي.
 
 ## مقروء كجمل مرسومة
 

@@ -250,8 +250,22 @@ const reach = async (route, vw) => {
   // على الطبقات: 78873 مقابل 18173 لنفس الـ90 بكسل. فاللفتة تُوحَّد كنسبة (25%
   // من العرض، بين 60 و300 بكسل) حتى يقيس العرضان الإيماءة نفسها.
   const D = Math.max(60, Math.min(300, Math.round(geo.w * 0.25)));
+  // عدّ أحداث المؤشّر على القماش: الحكم على المشهد يحتاج أولًا أن يُعرف أن
+  // الإيماءة وصلته. الفرق بين مشهد يمرّ ومشهد يفشل قد يكون في التسليم لا في
+  // الرسم، وقراءة الفرق وحدها لا تفرّق بينهما.
+  const armCounter = async () => {
+    await ev(`(() => { window.__ev = { down: 0, move: 0, up: 0, cancel: 0, docmove: 0, hit: null };
+      const c = document.querySelector("canvas");
+      if (!c) return 0;
+      const map = { pointerdown: "down", pointermove: "move", pointerup: "up", pointercancel: "cancel" };
+      for (const n of Object.keys(map)) c.addEventListener(n, () => { window.__ev[map[n]]++; }, true);
+      document.addEventListener("pointermove", () => { window.__ev.docmove++; }, true);
+      return 1; })()`);
+  };
+  const readCounter = async (cx, cy) => JSON.parse(await ev(`(() => { const c = document.querySelector("canvas"); const h = document.elementFromPoint(${cx}, ${cy}); window.__ev.hit = h ? h.tagName + (h === c ? "(canvas)" : "") : null; return JSON.stringify(window.__ev); })()`));
   const dragBy = async (dir) => {
     const cx = geo.cx, cy = geo.cy;
+    await armCounter();
     await send("Input.dispatchMouseEvent", { type: "mousePressed", x: cx, y: cy, button: "left", buttons: 1, clickCount: 1 });
     for (let i = 1; i <= 8; i++) {
       if (!NO_MOVE) await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: cx + dir * Math.round((D * i) / 8), y: cy, button: "left", buttons: 1 });
@@ -259,6 +273,7 @@ const reach = async (route, vw) => {
     }
     await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: cx + dir * D, y: cy, button: "left", buttons: 0, clickCount: 1 });
     await sleep(1200);
+    return await readCounter(cx, cy);
   };
   // القياس قبل السحب لا بعد القياس الأول: بين قياس الهندسة وأوّل سحب ثانيةٌ
   // وربع، وفيها قد يتحرّك التخطيط (لوحة الطبقات تطول بعد تحميل القائمة، أو
@@ -272,9 +287,9 @@ const reach = async (route, vw) => {
     return;
   }
   const before = await shot(`reach-${route}-${vw.tag}-before`);
-  await dragBy(1);
+  const evR = await dragBy(1);
   const right = await shot(`reach-${route}-${vw.tag}-right`);
-  await dragBy(-1);
+  const evL = await dragBy(-1);
   const left = await shot(`reach-${route}-${vw.tag}-left`);
   const dR = diffOf(before, right, crop), dL = diffOf(right, left, crop);
   // الحدّ ثلاثة أضعاف الضجيج المقيس في النافذة نفسها (قاعدة الصفائح هنا)، لا
@@ -282,9 +297,14 @@ const reach = async (route, vw) => {
   // 14953 في النافذة، وسحبٌ يدير الكرة يعطي 18173 — إشارة داخل الضجيج، والأداة
   // هي الخطأ لا العتبة. واللفتة النسبية ترفع الإشارة بلا مسّ العتبة.
   const limit = Math.max(500, floor * 3);
-  lines.push(`   ${where}: قماش ${geo.w}×${geo.h} · نقاط حرّة ${geo.free}/${geo.total} · مقياس ${geo.scale ?? 1} · الوسط قماش · ضجيج ${floor} · لفتة ${D}px · يمين ${dR} · يسار ${dL} · الحدّ ${limit}`);
-  if (dR < limit) fail(`${where}: سحب 90 بكسل يمينًا لم يحرّك المشهد بما يفوق الضجيج — ${dR} بكسل والحدّ ${limit} (ضجيج ${floor})`);
-  if (dL < limit) fail(`${where}: سحب يسار بعد يمين لم يغيّر الموضع — ${dL} بكسل والحدّ ${limit} (ضجيج ${floor}) — الاتجاه لا يصل إلى المشهد`);
+  lines.push(`   ${where}: قماش ${geo.w}×${geo.h} · نقاط حرّة ${geo.free}/${geo.total} · مقياس ${geo.scale ?? 1} · الوسط قماش · ضجيج ${floor} · لفتة ${D}px · يمين ${dR} · يسار ${dL} · الحدّ ${limit} · أحداث ${evR.down}/${evR.move}/${evR.up} تحت «${evR.hit}»`);
+  // إيماءة لم تُسلَّم ليست عيب مشهد: تُقال باسمها حتى لا تُقرأ كعيب تصميم.
+  const delivered = evR.down > 0 && evR.move >= 4;
+  if (!delivered && (dR < limit || dL < limit)) {
+    fail(`${where}: الإيماءة لم تصل القماش — ${evR.down} ضغط و${evR.move} تحريك و${evR.up} رفع، و«${evR.hit}» تحت نقطة البداية؛ القياس على مشهد لا يُسحب أصلًا لا يُقرأ عيبًا فيه`);
+  }
+  if (delivered && dR < limit) fail(`${where}: سحب ${D} بكسل يمينًا وصل القماش (${evR.move} تحريك) ولم يحرّك المشهد بما يفوق الضجيج — ${dR} بكسل والحدّ ${limit} (ضجيج ${floor})`);
+  if (delivered && dL < limit) fail(`${where}: سحب يسار بعد يمين وصل القماش (${evL.move} تحريك) ولم يغيّر الموضع — ${dL} بكسل والحدّ ${limit} (ضجيج ${floor})`);
 };
 for (const route of SCENES) for (const vw of WIDTHS) await reach(route, vw);
 await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });

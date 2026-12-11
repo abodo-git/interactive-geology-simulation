@@ -174,7 +174,7 @@ export default function CrossSection({
           <line data-scale-bar-line="" x1={CX - SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 40 : 24)} x2={CX + SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 40 : 24)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
           <line x1={CX - SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 36 : 20)} x2={CX - SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 44 : 28)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
           <line x1={CX + SCALE_BAR_UNITS / 2} y1={CY + R_PX + (compact ? 36 : 20)} x2={CX + SCALE_BAR_UNITS / 2} y2={CY + R_PX + (compact ? 44 : 28)} stroke="#ffffff" strokeOpacity={0.55} strokeWidth={1.4} />
-          <text data-scale-bar-label="" x={CX + SCALE_BAR_UNITS / 2 + 10} y={CY + R_PX + (compact ? 43.6 : 27.6)} textAnchor="start" direction="ltr" className={`fill-slate-300 font-bold ${compact ? "text-[15px]" : "text-[15px]"}`} style={{ fontVariantNumeric: "tabular-nums" }}>{SCALE_BAR_KM} كم</text>
+          <text data-scale-bar-label="" x={CX + SCALE_BAR_UNITS / 2 + 10} y={CY + R_PX + (compact ? 43.6 : 27.6)} textAnchor="start" direction="ltr" className={`font-bold ${compact ? "fill-slate-300 text-[15px]" : "fill-slate-900 text-[15px]"}`} style={{ fontVariantNumeric: "tabular-nums", paintOrder: "stroke", stroke: "#05060a", strokeWidth: 3, strokeLinejoin: "round" }}>{SCALE_BAR_KM} كم</text>
         </g>
 
         {/* القشرة: سماكتها الحقيقية عند شريطها نفسه. التضخيم يخصّها وحدها،
@@ -194,8 +194,8 @@ export default function CrossSection({
         <g aria-hidden="true" className={compact ? "hidden" : ""}>
           {/* الوحدة والاتجاه على المحور نفسه: أربعة أرقام بلا وحدة تُقرأ
               ارتفاعًا، والخطّ يقيس نصف قطر إلى الداخل من السطح. */}
-          <text x={CX + R_PX + 33} y={CY - R_PX - 12} textAnchor="start" direction="ltr" className="fill-slate-400 text-[15px] font-bold">العمق من السطح (كم)</text>
-          <text x={CX + R_PX + 33} y={CY + 26} textAnchor="start" direction="ltr" className="fill-slate-500 text-[15px] font-bold">المركز</text>
+          <text x={CX + R_PX + 33} y={CY - R_PX - 12} textAnchor="start" direction="ltr" className="fill-slate-400 text-[15px] font-bold" style={{ paintOrder: "stroke", stroke: "#05060a", strokeWidth: 3, strokeLinejoin: "round" }}>العمق من السطح (كم)</text>
+          <text x={CX + R_PX + 33} y={CY + 26} textAnchor="start" direction="ltr" className="fill-slate-500 text-[15px] font-bold" style={{ paintOrder: "stroke", stroke: "#05060a", strokeWidth: 3, strokeLinejoin: "round" }}>المركز</text>
           <line x1={CX + R_PX + 26} y1={CY - R_PX} x2={CX + R_PX + 26} y2={CY} stroke="#ffffff" strokeOpacity={0.25} strokeWidth={1} />
           {ticks.map((d) => (
             <g key={d}>

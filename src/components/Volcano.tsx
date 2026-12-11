@@ -227,7 +227,17 @@ export default function Volcano() {
     controls.dampingFactor = VOLCANO_DAMPING;
     controls.minDistance = 9;
     controls.maxDistance = 90;
+    // الإمالة: 5 درجات من القطب و93.6 من الأسفل — لا تنظر من تحت الأفق ولا
+    // تقف على القطب نفسه. عند القطب تنقلب الصورة لأن السموت يصير غير معرّف:
+    // قِيس على 1280 أن سحبًا رأسيًّا بعد الوصول إلى القطب غيّر 260654 بكسل،
+    // وعلى 360 توقّف عند 3 سحبات ثم لم يتحرّك (0) — أي أن الحدّ كان في جهة
+    // واحدة فقط. والوحدة واحدة في المشاهد الثلاثة: درجات من القطب.
+    controls.minPolarAngle = (5 * Math.PI) / 180;
     controls.maxPolarAngle = Math.PI * 0.52;
+    // مسبار قراءة فقط لزاوية الإمالة، كما في الصفائح (window.__plateAnchors):
+    // البوّابة تقرأ الحالة التي أنتجتها الإيماءة لا ثابتًا في الشيفرة، والوحدة
+    // درجات من القطب — وهي الوحدة نفسها في المشاهد الثلاثة.
+    (window as unknown as { __sceneTilt?: () => number }).__sceneTilt = () => Math.round((controls.getPolarAngle() * 180) / Math.PI * 10) / 10;
 
     const world = new THREE.Group();
     scene.add(world);

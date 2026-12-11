@@ -233,7 +233,13 @@ export default function Earthquake() {
     controls.dampingFactor = EARTHQUAKE_DAMPING;
     controls.minDistance = 14;
     controls.maxDistance = 110;
+    // الإمالة: 5 درجات من القطب — والسبب مقيس في check:touch (القطب يقلب الصورة).
+    controls.minPolarAngle = (5 * Math.PI) / 180;
     controls.maxPolarAngle = Math.PI * 0.52;
+    // مسبار قراءة فقط لزاوية الإمالة، كما في الصفائح (window.__plateAnchors):
+    // البوّابة تقرأ الحالة التي أنتجتها الإيماءة لا ثابتًا في الشيفرة، والوحدة
+    // درجات من القطب — وهي الوحدة نفسها في المشاهد الثلاثة.
+    (window as unknown as { __sceneTilt?: () => number }).__sceneTilt = () => Math.round((controls.getPolarAngle() * 180) / Math.PI * 10) / 10;
 
     // إضاءة غروب
     scene.add(new THREE.AmbientLight(0x8fa0c0, 0.75));

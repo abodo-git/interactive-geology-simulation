@@ -297,6 +297,47 @@ const reach = async (route, vw) => {
   // 14953 في النافذة، وسحبٌ يدير الكرة يعطي 18173 — إشارة داخل الضجيج، والأداة
   // هي الخطأ لا العتبة. واللفتة النسبية ترفع الإشارة بلا مسّ العتبة.
   const limit = Math.max(500, floor * 3);
+  // الإمالة: تُقرأ بالدرجات من القطب من مسبار القراءة فقط (window.__sceneTilt)،
+  // لا من فرق بكسلات. الفرق يقيس الصورة لا الزاوية: عند القطب يدور السموت فينقلب
+  // المشهد بـ260654 بكسل بعد أن يكون قد توقّف فعلًا — قِيس ذلك، فأُبطل الحدس.
+  // والسحب الرأسي يُكرَّر حتى تتوقّف القراءة، والتوقّف مرّتين هو الحدّ.
+  const tiltAt = async () => { const v = await ev("window.__sceneTilt ? window.__sceneTilt() : null"); return v === null || v === undefined ? null : Number(v); };
+  const dragV = async (dy) => {
+    const cx = geo.cx, cy = geo.cy;
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: cx, y: cy, button: "left", buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= 6; i++) {
+      await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: cx, y: cy + Math.round((dy * i) / 6), button: "left", buttons: 1 });
+      await sleep(40);
+    }
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: cx, y: cy + dy, button: "left", buttons: 0, clickCount: 1 });
+    await sleep(900);
+  };
+  const t0 = await tiltAt();
+  if (t0 === null) fail(`${where}: لا مسبار إمالة — لا تُقاس الزاوية`);
+  else {
+    let prev = t0, up = 0, upDeg = t0;
+    for (let i = 1; i <= 6; i++) {
+      await dragV(-120);
+      const cur = await tiltAt();
+      up = i; upDeg = cur;
+      if (Math.abs(cur - prev) < 0.2) { upDeg = cur; break; }
+      prev = cur;
+    }
+    let prev2 = upDeg, down = 0, downDeg = upDeg;
+    for (let i = 1; i <= 8; i++) {
+      await dragV(120);
+      const cur = await tiltAt();
+      down = i; downDeg = cur;
+      if (Math.abs(cur - prev2) < 0.2) break;
+      prev2 = cur;
+    }
+    lines.push(`   ${where}: إمالة ${t0}° ← ${upDeg}° بعد ${up} سحبة رفع ← ${downDeg}° بعد ${down} سحبة خفض`);
+    // الحدّ خمس درجات من القطب و93.6 من الأسفل: لا تصعد إلى القطب (حيث ينقلب
+    // السموت) ولا تنزل تحت الأفق.
+    if (upDeg < 4.5) fail(`${where}: الإمالة صعدت إلى ${upDeg}° — دون حدّ 5° من القطب، وعند القطب ينقلب السموت`);
+    if (downDeg > 94.1) fail(`${where}: الإمالة نزلت إلى ${downDeg}° — تحت الأفق، والحدّ 93.6°`);
+    if (up >= 6 && Math.abs(upDeg - t0) < 0.2) fail(`${where}: الإمالة لم تتغيّر أصلًا بالسحب الرأسي (${t0}° ثابتة) — الإيماءة لا تصل`);
+  }
   lines.push(`   ${where}: قماش ${geo.w}×${geo.h} · نقاط حرّة ${geo.free}/${geo.total} · مقياس ${geo.scale ?? 1} · الوسط قماش · ضجيج ${floor} · لفتة ${D}px · يمين ${dR} · يسار ${dL} · الحدّ ${limit} · أحداث ${evR.down}/${evR.move}/${evR.up} تحت «${evR.hit}»`);
   // إيماءة لم تُسلَّم ليست عيب مشهد: تُقال باسمها حتى لا تُقرأ كعيب تصميم.
   const delivered = evR.down > 0 && evR.move >= 4;

@@ -107,6 +107,14 @@ export default function EarthLayers() {
     controls.dampingFactor = EARTHLAYERS_DAMPING;
     controls.minDistance = 12;
     controls.maxDistance = 90;
+    // الإمالة: كانت بلا حدّ (0–180) فتنقلب الكرة رأسًا على عقب. والوحدة واحدة
+    // في المشاهد الثلاثة: درجات من القطب، والحدّ يُقاس بالتشبّع في check:touch.
+    controls.minPolarAngle = (5 * Math.PI) / 180;
+    controls.maxPolarAngle = Math.PI * 0.52;
+    // مسبار قراءة فقط لزاوية الإمالة، كما في الصفائح (window.__plateAnchors):
+    // البوّابة تقرأ الحالة التي أنتجتها الإيماءة لا ثابتًا في الشيفرة، والوحدة
+    // درجات من القطب — وهي الوحدة نفسها في المشاهد الثلاثة.
+    (window as unknown as { __sceneTilt?: () => number }).__sceneTilt = () => Math.round((controls.getPolarAngle() * 180) / Math.PI * 10) / 10;
     controls.autoRotate = spin;
     controls.autoRotateSpeed = 0.7;
     controlsRef.current = controls;

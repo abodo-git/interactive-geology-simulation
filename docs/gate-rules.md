@@ -2077,3 +2077,19 @@ not a plant. The plant now weakens the damping tenfold in the served `time-dampi
 The general rule this adds to the ledger, next to "a series that cannot fail is not a measurement":
 **a true number can describe a quantity the reader does not think it describes.** 0.35 was right,
 "1.4s" was right, and neither was a duration.
+
+### التخميد في صندوق بلا GPU: يُقاس أو يُعلَن، لا يُخترع (2026-12-11)
+
+تخميد المشاهد الثلاثة لا يُقاس في صندوق التشغيل هذا، والسبب مقيس: عدّاد حلقة
+المشهد نفسه (`window.__sceneFrames`) يرسم **0.5 إلى 3.9 إطار/ث** في ستّ تركيبات
+(360 و1280 × بركان/زلزال/طبقات). عند 0.5 إطار/ث يكون `dt` ثانيتين، فيستقرّ
+التخميد في إطار واحد، والانزلاق 0.2° ليس فضيلة بل أثر جهاز لا يرسم.
+
+فالقسم في `scripts/check-touch.mjs` يطبع القراءة ومعدّل الإطارات، ويرفض أن يحكم
+تحت 20 إطار/ث، ولا يُشغَّل افتراضيًّا. يُشغَّل بأمر واحد على جهاز حقيقي أو مُصيّر
+سريع:
+
+    SCENE_SETTLE=1 sh scripts/lib/gate-run.sh scripts/check-touch.mjs
+
+وعندها يحكم بالحدّين المعتمدين: انزلاق ≤40° واستقرار ≤1.5 ث زمنًا مرسومًا. وقاعدة
+البوّابة نفسها: رقمٌ وُصف به كمّية ليست التي يظنّها القارئ لا يُبلَّغ.

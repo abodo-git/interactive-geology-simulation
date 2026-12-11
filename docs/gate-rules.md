@@ -1990,3 +1990,29 @@ poppler-utils`: `E: Unable to locate package`, رمز 100. ولم تكن بوّ�
 - **وحدّ فحص سير العمل نفسه**، مكتوبًا في `scripts/check-workflow.mjs`: إن حُذف
   `workflow-lint.yml` أو انكسر مُشغِّله، لم يبقَ في المستودع من يحرسه — ذلك سقف
   GitHub لا سقفنا. الفرق أن حذف ملف يظهر في الالتزام، واسم خطوة بنقطتين لا يظهر في شيء.
+
+## A red that is not in the ledger is not recorded (2026-12-11)
+
+The tap-radius gate's fourth shard — «a tap inside a drawn label names its plate» — was written,
+run and **failed** on 1280: the anchors never settled («آخر حركة أكبر من 0.05 بكسل» after 4.5s of
+waiting) and two label clicks named nothing («صفيحة أمريكا الجنوبية» and «صفيحة نازكا»). It was
+then reverted so the gate count stays 55, which is right: a shard is not counted before it passes.
+
+But the red itself existed only in a chat message, and a red that lives in a message dies with it.
+So it is written here, with its numbers and the hypothesis to test first:
+
+- **Where:** `scripts/check-tapradius.mjs`, a fourth shard at 1280×800; not registered in
+  `package.json` and not in `scripts/gates-expected.txt` until it passes locally.
+- **What failed:** `anchors()` never reached 0.05px between two readings, so every coordinate used
+  afterwards was a coordinate of a moving scene; and two of four label boxes, clicked at their own
+  centre, selected nothing.
+- **Hypothesis, testable in two prints:** `spinOff()` clicks the first button whose text matches
+  /دوران/. At 1280 that match may land on an element that is not the spin button, so the globe keeps
+  rotating. Print the pressed button's own text, then read `__platePose` twice a second apart — if
+  the pose moves, the spin is still on and the fault is the matcher, not the click.
+- **Not yet known:** whether the two silent label clicks are a consequence of the motion or a second
+  defect in `pick`'s label branch. The stability fix decides that; do not treat the second as proven.
+
+The rule this entry records is general: **a measurement that failed is written where the next reader
+looks, in the same commit that removed it** — otherwise the next run rediscovers it, or worse,
+concludes it never happened.

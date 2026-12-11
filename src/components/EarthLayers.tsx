@@ -417,11 +417,11 @@ export default function EarthLayers() {
           «محاكاة طبقات الأرض» تُفتح على بطاقة تمرين ولا تُظهر المحاكاة إطلاقًا،
           بينما المشاهد الأخرى تضع مشهدها على 125–208 بكسل. الترتيب في CSS لا
           في الشجرة، فقارئ الشاشة والطباعة يقرآن الترتيب نفسه. */}
-      <div className="order-3 md:order-none">
+      <div className="order-3">
         <InteriorLab interior={interior} onInterior={setInterior} onRun={showStage} />
       </div>
 
-      <div ref={stageRef} className="lab-stage order-1 relative flex flex-none flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a] md:order-none md:block md:min-h-[420px] md:flex-1">
+      <div ref={stageRef} className="lab-stage order-1 relative flex flex-none flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a] md:block md:min-h-[420px] md:flex-1">
         {webgl ? (
           <>
           <div ref={mountRef} className="relative h-[52vh] min-h-[240px] max-h-[440px] shrink-0 md:h-auto md:max-h-none md:min-h-0 md:absolute md:inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" aria-describedby="viz-desc" />

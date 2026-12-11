@@ -26,6 +26,7 @@
 import { readFileSync, statSync, writeFileSync, appendFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { isAbsolute, resolve } from "node:path";
+import { gateNames } from "./gate-names.mjs";
 
 const root = new URL("../../", import.meta.url);
 const rootDir = new URL(".", root).pathname;
@@ -55,7 +56,16 @@ const expand = (key) => {
   return out;
 };
 
-const discovered = [...expand("verify:code"), ...expand("verify:render")];
+const { names: allNames, unnamed: unnamedSteps } = gateNames(pkg.scripts);
+if (unnamedSteps.length) {
+  console.error(`✗ خطوة بلا اسم في package.json: ${unnamedSteps.join(" · ")} — السجلّ لا يخمّن ما يشغّله`);
+  process.exit(1);
+}
+expand("verify:code"); expand("verify:render");   // يُبطل على جزء غير معروف
+const discovered = allNames;
+// والخطوة المتداخلة اسم أيضًا: `check:copy` تشغّلها `check:dist` ولا تُنادى
+// بـ`npm run`، فمشتقّ يعرف `npm run` وحده يعطي 54 مقابل 55 في القائمة ويوقف
+// التشغيل كله. الأسماء تُشتقّ من مكان واحد مشترك مع check:inventory.
 
 const expectedPath = opt("--expected", "scripts/gates-expected.txt");
 const absExpected = isAbsolute(expectedPath) ? expectedPath : resolve(rootDir, expectedPath);

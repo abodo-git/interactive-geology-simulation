@@ -7,6 +7,7 @@
 // It measures the counts only. It says nothing about whether any of the named checks in
 // the document is the check that actually runs, and it says nothing about the prose.
 import { readFileSync } from 'node:fs';
+import { gateNames } from './lib/gate-names.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const scripts = JSON.parse(readFileSync(new URL('package.json', ROOT), 'utf8')).scripts;
@@ -79,26 +80,10 @@ const file = readFileSync(new URL('scripts/gates-expected.txt', ROOT), 'utf8')
   .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
 const fileSet = new Set(file);
 const dupes = [...fileSet].filter((n) => file.filter((m) => m === n).length > 1);
-// اسم كل خطوة: إمّا مفتاح سكربت يساوي نصّها، أو مفتاح يحمل ملفّها نفسه.
-const nameOf = (step) => {
-  for (const [k, v] of Object.entries(scripts)) if (v === step) return k;
-  const m = /scripts\/([\w.-]+\.mjs)/.exec(step);
-  if (m) {
-    // أقصر قيمة تحتوي الملف: `check:dist` يحتوي `check-copy.mjs` أيضًا لأنه
-    // يوسّع إلى الخطوتين، فالمطابقة الأولى أعطت check:dist مرّتين وحيّدت
-    // check:copy — وهو الخطأ نفسه الذي كلّف الليلة سطرًا ناقصًا.
-    const cand = Object.entries(scripts).filter(([, v]) => v.includes(m[1])).sort((a, b) => a[1].length - b[1].length);
-    if (cand.length) return cand[0][0];
-  }
-  return null;
-};
-const steps = [...expand('verify:code'), ...expand('verify:render')];
-const names = [];
-const unnamed = [];
-for (const step of steps) {
-  const n = nameOf(step);
-  if (n) names.push(n); else unnamed.push(step);
-}
+// الأسماء تُشتقّ من المكان المشترك نفسه الذي يستعمله gates-ledger، فلا تنحرف
+// إحدى القائمتين عن الأخرى — وهو ما أوقف تشغيلًا كاملًا: 55 في الملف و54 في
+// package.json، و«لم يُشغَّل شيء».
+const { names, unnamed } = gateNames(scripts);
 const nameSet = new Set(names);
 const absent = [...nameSet].filter((n) => !fileSet.has(n));
 const extra = [...fileSet].filter((n) => !nameSet.has(n));

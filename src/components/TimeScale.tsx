@@ -228,7 +228,7 @@ export default function TimeScale() {
               <button onClick={() => setZoom(false)} className={`btn !px-3 !py-1.5 !text-[12px] ${!zoom ? "bg-sky-400/20 text-sky-200 border border-sky-400/40" : "bg-white/5 text-slate-400 border border-white/10"}`}>
                 كامل عمر الأرض
               </button>
-              <button onClick={() => setZoom(true)} className={`btn !px-3 !py-1.5 !text-[12px] ${zoom ? "bg-sky-400/20 text-sky-200 border border-sky-400/40" : "bg-white/5 text-slate-400 border border-white/10"}`}>
+              <button onClick={() => { setZoom(true); setAge((a) => Math.min(a, 541)); }} className={`btn !px-3 !py-1.5 !text-[12px] ${zoom ? "bg-sky-400/20 text-sky-200 border border-sky-400/40" : "bg-white/5 text-slate-400 border border-white/10"}`}>
                 تكبير دهر الحياة الظاهرة
               </button>
               <span className="text-[13px] font-bold muted-ink">
@@ -281,7 +281,7 @@ export default function TimeScale() {
                 </div>
                 <div className="absolute top-0 h-6 w-0.5 bg-sky-300 shadow-[0_0_10px_#38bdf8]" style={{ insetInlineStart: `calc(${scaleAt(age, zoom)}% - 1px)` }} />
               </div>
-              <input type="range" dir="ltr" min={0} max={4600} step={1} value={age}
+              <input type="range" dir="ltr" min={0} max={zoom ? 541 : TOTAL} step={1} value={Math.min(age, zoom ? 541 : TOTAL)}
                 onChange={(e) => setAge(parseInt(e.target.value, 10))}
                 aria-label="عمر بالماليين السنين" aria-valuetext={fmt(age)} className="geo-slider mt-1 w-full" />
               <div dir="ltr" className="flex justify-between text-[13px] font-bold muted-ink">

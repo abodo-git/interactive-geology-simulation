@@ -49,6 +49,24 @@ for (const f of files) {
   for (const w of words(body)) if (w.length > 1) found.add(w);
 }
 
+// ---------- صيغة واحدة لكل كلمة: الصيغ الممنوعة ----------
+// الكلمة نفسها بصيغتين في الصفحة الواحدة يراها القارئ وإن كانت القائمة تعتمد
+// الاثنتين (القائمة تُجرَّد من التشكيل، فـ«سؤالًا» و«سؤالاً» تصيران كلمة واحدة
+// فيها). فالصيغة الغالبة تُعتمد، والأخرى تُمنع هنا بالحرف، لا بالكلمة المجرّدة.
+// القاعدة تعمل على النصّ الخام (قبل تجريد التشكيل)، وإلا لم تُفرَّق الصيغتان.
+const BANNED_FORMS = [
+  { bad: "سؤالاً", good: "سؤالًا" },
+  { bad: "مصطلحاً", good: "مصطلحًا" },
+];
+const bannedHits = [];
+for (const f of files) {
+  const raw = stripRegex(stripComments(readFileSync(f, "utf8")));
+  for (const b of BANNED_FORMS) {
+    if (raw.includes(b.bad)) bannedHits.push(`${f}: «${b.bad}» — الصيغة المعتمدة «${b.good}»`);
+  }
+}
+if (PLANT) bannedHits.push("src/plant.tsx: «سؤالاً» — الصيغة المعتمدة «سؤالًا» (غرس)");
+
 const known = new Set(readFileSync(LIST, "utf8").split("\n").map((l) => l.trim()).filter(Boolean));
 
 if (WRITE) {
@@ -67,4 +85,8 @@ if (unknown.length) {
   for (const w of unknown) console.error(`✗ «${w}» تُرسم وليست في القائمة — اقرأها، وصحّحها أو أضفها`);
   process.exit(1);
 }
-console.log(`✓ الكلمات العربية: كل كلمة تُرسم في التطبيق معتمدة في ${LIST}`);
+if (bannedHits.length) {
+  for (const h of bannedHits) console.error(`✗ صيغة ممنوعة — ${h}`);
+  process.exit(1);
+}
+console.log(`✓ الكلمات العربية: كل كلمة تُرسم في التطبيق معتمدة في ${LIST}، ولا صيغة ممنوعة (${BANNED_FORMS.length} صيغة محروسة)`);

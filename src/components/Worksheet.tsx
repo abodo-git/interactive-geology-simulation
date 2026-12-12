@@ -24,7 +24,7 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
     const q = `#/worksheet/mix${key ? "/key" : ""}?m=${mixed!.mods.join(",")}&n=${mixed!.per}`;
     if (window.location.hash !== q) window.history.replaceState(null, "", q);
   }, [isMix, key, mixed]);
-  // الورقة الطويلة تُقسَّم على صفحات متوازنة بدل أن تترك سؤالاً وحيداً في صفحة
+  // الورقة الطويلة تُقسَّم على صفحات متوازنة بدل أن تترك سؤالًا وحيداً في صفحة
   const chunkCount = Math.ceil(list.length / 8);
   const chunks: typeof list[] = [];
   if (chunkCount > 1) {

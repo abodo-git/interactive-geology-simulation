@@ -13,7 +13,7 @@ const modules: { id: PageId; icon: typeof Layers; title: string; desc: string; a
   { id: "waves", icon: Radio, title: "مختبر الموجات الزلزالية", desc: "ثلاث محطات رصد وفارق زمني بين P وS — حدّد موقع المركز السطحي بنفسك كما تفعل شبكات الرصد", accent: "#22d3ee", tag: "تمرين تفاعلي" },
   { id: "rock", icon: RefreshCw, title: SECTION.rockCycle, desc: "اضغط العمليات بنفسك: صهارة تتبلور، وجبل يتفتت، ورسوبيات تتحول — دورة لا تنتهي", accent: "#a78bfa", tag: "نموذج تفاعلي" },
   { id: "time", icon: Clock, title: "المقياس الزمني", desc: "4.6 مليار سنة في شريط واحد: تنقّل بين الدهور والعصور وشاهد ما كان يحدث", accent: "#38bdf8", tag: "خط زمني" },
-  { id: "quiz", icon: BrainCircuit, title: "اختبار المفاهيم", desc: `${quiz.length} سؤالاً علمياً مع شرح فوري وتقييم ذكي لمستواك`, accent: "#fbbf24", tag: "تقييم" },
+  { id: "quiz", icon: BrainCircuit, title: "اختبار المفاهيم", desc: `${quiz.length} سؤالًا علمياً مع شرح فوري وتقييم ذكي لمستواك`, accent: "#fbbf24", tag: "تقييم" },
   { id: "glossary", icon: BookOpenText, title: "الموسوعة الجيولوجية", desc: `${glossary.length} مصطلحًا علميًا مع أمثلة واقعية وبحث فوري`, accent: "#4ade80", tag: "مرجع" },
   { id: "history", icon: ScrollText, title: "الكوارث التاريخية", desc: "من فيزوف إلى توهوكو — قصص الكوارث الكبرى ودروسها", accent: "#c084fc", tag: "قصص" },
   { id: "safety", icon: ShieldCheck, title: "دليل السلامة", desc: "إجراءات مثبتة تنقذ الأرواح قبل وأثناء وبعد الزلازل والبراكين", accent: "#34d399", tag: "إرشاد" },

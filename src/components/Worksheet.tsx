@@ -209,7 +209,9 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
               مفتاح الإجابة (للمعلم)
               {ci > 0 && <span className="ms-2 rounded border border-neutral-400 px-1.5 align-middle text-[11px] font-black text-neutral-600">تابع</span>}
             </h2>
-            <p className="mt-1 text-[11.5px] font-bold text-neutral-600">{meta?.label} — {arCount(list.length, QUESTION_FORMS)}</p>
+            <p className="mt-1 text-[11.5px] font-bold text-neutral-600">
+              {isMix ? `ورقة مختلطة: ${mixed!.mods.map((m) => NAV.find((n) => n.id === m)?.short ?? m).join(" + ")}` : meta?.label} — {arCount(list.length, QUESTION_FORMS)}
+            </p>
             <ol className="mt-3 space-y-2">
               {chunk.map(({ q, a }, i) => (
                 <li key={q.q} className="flex gap-2 break-inside-avoid text-[12px] leading-relaxed">

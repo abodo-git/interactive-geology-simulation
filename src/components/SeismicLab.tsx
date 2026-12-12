@@ -12,6 +12,29 @@ const KM_PER_DEG = 111.32;
 const px = (lon: number) => (lon - LON0) * PX_PER_DEG;
 const py = (lat: number) => (LAT1 - lat) * PX_PER_DEG;
 const kmToPx = (km: number) => (km / KM_PER_DEG) * PX_PER_DEG;
+// الخريطة مسطّحة بدرجات متساوية (20 بكسل لكل درجة عرضًا وطولًا)، وخطّ طول عند
+// 30° أقصر من خطّ عرض بالكيلومترات بمعامل cos(30)≈0.87. فدائرة أرضية نصف قطرها
+// d كم تُرسم على هذه الخريطة **بيضاويًّا**: نصف قطرها الأفقي d/(111.32·cosφ)
+// درجة، والرأسي d/111.32. رسمها دائرةً يجعلها صحيحة شمالًا-جنوبًا وقصيرة
+// شرقًا-غربًا، فلا تمرّ بالمركز السطحي: قِيس على «وسط البحر الأحمر» أن الدوائر
+// الثلاث تمرّ تحته بـ45 و64 و23 كم وهي تقول «حُدد الموقع».
+const kmToPxLon = (km: number, lat: number) => (km / (KM_PER_DEG * Math.cos((lat * Math.PI) / 180))) * PX_PER_DEG;
+// والبيضاوي بتقريب cos(خط عرض المحطة) يترك خطأً متبقّيًا: خط العرض يتغيّر على
+// طول نصف القطر، فقِيس خطأ 1.1–1.3% (10–14 كم على أنصاف أقطار 1270–2200)
+// والمركز يبقى داخل الدائرة قليلًا. فتُرسم الدائرة مضلّعًا من نقاط أرضية:
+// لكل اتجاه، نقطة على مسافة d كم (الصيغة الجيوديسية المباشرة) ثم تُسقط بالدرجات.
+const circlePoints = (lat: number, lon: number, km: number, n = 72) => {
+  const out: string[] = [];
+  const d = km / 6371;
+  const f1 = (lat * Math.PI) / 180, l1 = (lon * Math.PI) / 180;
+  for (let i = 0; i < n; i++) {
+    const brg = (i / n) * 2 * Math.PI;
+    const f2 = Math.asin(Math.sin(f1) * Math.cos(d) + Math.cos(f1) * Math.sin(d) * Math.cos(brg));
+    const l2 = l1 + Math.atan2(Math.sin(brg) * Math.sin(d) * Math.cos(f1), Math.cos(d) - Math.sin(f1) * Math.sin(f2));
+    out.push(`${px((l2 * 180) / Math.PI).toFixed(2)},${py((f2 * 180) / Math.PI).toFixed(2)}`);
+  }
+  return out.join(" ");
+};
 
 const VP = 6.0; // كم/ث للموجات الأولية
 const VS = 3.5; // كم/ث للموجات الثانوية
@@ -133,7 +156,7 @@ export default function SeismicLab() {
             <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl" role="img" aria-label="خريطة محطات الرصد ودوائر المسافة" aria-describedby="seis-desc">
               <image href={regionMap} x="0" y="0" width={W} height={H} />
               {STATIONS.map((s, i) => (
-                <circle key={"c" + s.id} cx={px(s.lon)} cy={py(s.lat)} r={kmToPx(radii[i])}
+                <polygon key={"c" + s.id} points={circlePoints(s.lat, s.lon, radii[i])}
                   fill="none" stroke={s.color} strokeWidth={2} strokeDasharray="7 5" opacity={0.85} />
               ))}
               {solved && (

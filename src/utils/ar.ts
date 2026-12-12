@@ -28,3 +28,5 @@ export function arCount(n: number, f: CountForms): string {
 export const QUESTION_FORMS: CountForms = { plain: "سؤال", two: "سؤالان", few: "أسئلة", many: "سؤالاً" };
 export const TERM_FORMS: CountForms = { plain: "مصطلح", two: "مصطلحان", few: "مصطلحات", many: "مصطلحاً" };
 export const DISASTER_FORMS: CountForms = { plain: "كارثة", two: "كارثتان", few: "كوارث", many: "كارثة" };
+// الأخطاء الشائعة: 1 خطأ واحد · 2 خطآن · 3-10 أخطاء · 11+ خطأًا · 100 خطأ
+export const MISCONCEPTION_FORMS: CountForms = { plain: "خطأ", two: "خطآن", few: "أخطاء", many: "خطأًا" };

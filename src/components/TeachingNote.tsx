@@ -5,6 +5,7 @@ import { quiz } from "../data/content";
 import { teachingNotes } from "../data/teaching";
 import type { PageId } from "../App";
 import { CAT } from "../data/copy";
+import { arCount, MISCONCEPTION_FORMS } from "../utils/ar";
 
 // ملاحظة المعلم: ما يخطئ فيه الطلاب في هذه الوحدة، وماذا يفعل المعلم حياله.
 // التصحيح المعروض ليس نصًّا جديدًا: هو شرح السؤال نفسه من بيانات الاختبار،
@@ -39,7 +40,7 @@ function NoteList({ onClose }: { onClose: () => void }) {
               <a href={`#/note/${n.page}`} className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 text-[13px] font-bold text-slate-200 hover:bg-white/[0.07]">
                 <GraduationCap className="size-4 text-leaf" />
                 {(CAT as Record<string, string>)[n.page] ?? n.page}
-                <span className="ms-auto text-[11.5px] font-bold text-slate-500">{n.misconceptions.length} أخطاء</span>
+                <span className="ms-auto text-[11.5px] font-bold text-slate-500">{arCount(n.misconceptions.length, MISCONCEPTION_FORMS)}</span>
               </a>
             </li>
           ))}

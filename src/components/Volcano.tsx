@@ -198,7 +198,7 @@ export default function Volcano() {
     : (m / 1e9).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 3 });
   const volRange = volume.lo === null ? volNum(volume.hi) : `${volNum(volume.lo)} – ${volNum(volume.hi)}`;
 
-  useEffect(() => { refsRef.current = { silica, gas, erupting }; simState.volcano = { silica, gas, erupting, style }; }, [silica, gas, erupting, style]);
+  useEffect(() => { refsRef.current = { silica, gas, erupting }; simState.volcano = { silica, gas, erupting, style, vei }; }, [silica, gas, erupting, style, vei]);
 
   useEffect(() => {
     if (!webgl) return;

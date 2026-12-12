@@ -201,6 +201,11 @@ export default function Earthquake() {
 
   const expectedPGA = useMemo(() => estimatePGA(mag, depth), [mag, depth]);
   const mmi = useMemo(() => mmiFromPGA(expectedPGA), [expectedPGA]);
+  // ما يرسمه المنزلق يُقرأ كما هو: التسارع والشدة مع حدّها، لا رقم مكرّر الحساب
+  useEffect(() => {
+    simState.quake.pga = expectedPGA;
+    simState.quake.mmi = `${mmi.label} (${mmi.bound === null ? "أعلى من 1.24" : `أقل من ${mmi.bound}`} g)`;
+  }, [expectedPGA, mmi]);
   const depthLabel = depth <= 70 ? "ضحل" : depth <= 300 ? "متوسط العمق" : "عميق";
 
   useEffect(() => {

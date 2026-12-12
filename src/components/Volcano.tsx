@@ -196,7 +196,9 @@ export default function Volcano() {
   const volNum = (m: number) => volume.hi <= 1e6
     ? m.toLocaleString("ar-EG-u-nu-latn")
     : (m / 1e9).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 3 });
-  const volRange = volume.lo === null ? volNum(volume.hi) : `${volNum(volume.lo)} – ${volNum(volume.hi)}`;
+  // المدى بكلماته لا بشرطة: «1,000 – 100» تُقرأ في سطر عربي من اليمين فيصير الحدّ
+  // الأعلى أولًا، وهو مدى مستحيل. «من … إلى …» تقول أيّ الطرفين أوّلاً في أي اتجاه.
+  const volRange = volume.lo === null ? volNum(volume.hi) : `من ${volNum(volume.lo)} إلى ${volNum(volume.hi)}`;
 
   useEffect(() => { refsRef.current = { silica, gas, erupting }; simState.volcano = { silica, gas, erupting, style, vei }; }, [silica, gas, erupting, style, vei]);
 
@@ -680,7 +682,7 @@ export default function Volcano() {
                 <div className="text-[13px] font-bold muted-ink">حجم المقذوفات وفق VEI</div>
                 <div className="font-display text-[13px] font-black text-ember flex items-center justify-center gap-1">
                   {volume.lo === null && <span>أقل من</span>}
-                  <span dir="ltr" className="inline-block">{volRange}</span>
+                  <span className="inline-block">{volRange}</span>
                   <span>{volUnit}</span>
                 </div>
               </div>

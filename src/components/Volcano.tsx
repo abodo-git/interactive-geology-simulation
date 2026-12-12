@@ -22,9 +22,12 @@ import rockTexUrl from "../assets/rock.jpg";
 const VISC_EXP = 10;
 
 // جدول VEI الرسمي (Newhall & Self 1982) — حدود حجم المقذوفات بالمتر المكعب.
+// الدرجة 0 مفتوحة من الأسفل (كل ما دون 10⁴ م³) ولا حدّ أدنى منشور لها؛ كانت 10³
+// مُختلقة، وكانت تُطبع «0 – 0.00001 كم³» لأن خمس منازل من الكيلومتر المكعّب
+// تُقرّب 1000 م³ إلى صفر.
 // كل درجة = عشرة أضعاف الحجم تقريباً، وهو ما يجعل VEI مقياساً لوغاريتمياً.
-const VEI_VOLUME: Record<number, { lo: number; hi: number }> = {
-  0: { lo: 1e3, hi: 1e4 },
+const VEI_VOLUME: Record<number, { lo: number | null; hi: number }> = {
+  0: { lo: null, hi: 1e4 },
   1: { lo: 1e4, hi: 1e6 },
   2: { lo: 1e6, hi: 1e7 },
   3: { lo: 1e7, hi: 1e8 },
@@ -186,9 +189,14 @@ export default function Volcano() {
   // الحدود بالمتر المكعب، وهي ما يُطبع بجانب VEI حتى يرى الطالب ماذا يعني الرقم.
   const volume = VEI_VOLUME[Math.min(8, vei)];
   const sup = (n: number) => String(n).replace(/[0-9]/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]);
-  // الحجم بالكيلومتر المكعّب بأرقام عادية: الأسس المرتفعة تنكسر في RTL ويفقد الخط رموزها
-  const km3 = (m: number) => (m / 1e9).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 5 });
-  const volKm = `${km3(volume.lo)} – ${km3(volume.hi)} كم³`;
+  // الحجم بأرقام عادية (الأسس المرتفعة تنكسر في RTL ويفقد الخط رموزها) وبوحدة
+  // درجة الحجم نفسها: م³ تحت 10⁶ م³، وكم³ فوقها. الوحدة تُختار للدرجة لا للحدّ،
+  // وإلا خرج مدى بوحدتين («10,000 – 0.001 كم³»).
+  const volUnit = volume.hi <= 1e6 ? "م³" : "كم³";
+  const volNum = (m: number) => volume.hi <= 1e6
+    ? m.toLocaleString("ar-EG-u-nu-latn")
+    : (m / 1e9).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 3 });
+  const volRange = volume.lo === null ? volNum(volume.hi) : `${volNum(volume.lo)} – ${volNum(volume.hi)}`;
 
   useEffect(() => { refsRef.current = { silica, gas, erupting }; simState.volcano = { silica, gas, erupting, style }; }, [silica, gas, erupting, style]);
 
@@ -670,7 +678,11 @@ export default function Volcano() {
               </div>
               <div className="rounded-xl bg-white/[0.04] p-2 text-center border border-white/[0.06]">
                 <div className="text-[13px] font-bold muted-ink">حجم المقذوفات وفق VEI</div>
-                <div className="font-display text-[13px] font-black text-ember"><span dir="ltr" className="inline-block">{volKm}</span></div>
+                <div className="font-display text-[13px] font-black text-ember flex items-center justify-center gap-1">
+                  {volume.lo === null && <span>أقل من</span>}
+                  <span dir="ltr" className="inline-block">{volRange}</span>
+                  <span>{volUnit}</span>
+                </div>
               </div>
               <div role="status" aria-live="polite" className="rounded-xl border p-2.5 text-center" style={{ borderColor: `${styleColor}44`, background: `${styleColor}11` }}>
                 <div className="text-[13px] font-bold text-slate-400 mb-0.5">النمط المتوقع للثوران</div>

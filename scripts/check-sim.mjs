@@ -37,8 +37,10 @@ const SLOPE = process.env.SIM_PGA_SLOPE_PLANT === "1" ? 0.55 : 0.35;
 const VEI_SHIFT = process.env.SIM_VEI_PLANT === "1" ? 1 : 0;
 
 // جدول Newhall & Self: حدود حجم المقذوفات بالمتر المكعّب لكل درجة.
+// الدرجة 0 مفتوحة من الأسفل (كل ما دون 10⁴ م³): الجدول هنا كان يضع لها حدًّا
+// سفليًّا 10³ لم ينشره أحد، فقبل الرسم «0 – 0.00001 كم³» — صفرٌ بدل ألف متر مكعّب.
 const VEI_VOLUME = [
-  [1e3, 1e4], [1e4, 1e6], [1e6, 1e7], [1e7, 1e8], [1e8, 1e9],
+  [null, 1e4], [1e4, 1e6], [1e6, 1e7], [1e7, 1e8], [1e8, 1e9],
   [1e9, 1e10], [1e10, 1e11], [1e11, 1e12], [1e12, 1e13],
 ];
 // حدود الشدة على PGA بالـg، بترتيب الجدول المرسوم.
@@ -127,6 +129,14 @@ const readAfter = (label) => evaluate(`(() => {
   return (leaf.nextElementSibling.textContent || '').trim();
 })()`);
 
+// الحجم المرسوم يُقرأ بوحدته: م³ تحت 10⁶ م³ وكم³ فوقها، والدرجة 0 تُكتب «أقل من X».
+// البوّابة كانت تقرأ كم³ فقط، فلا ترى حدًّا صفريًّا ولا وحدةً مختلطة.
+const volM3 = (text) => {
+  const t = String(text || "").replace(/\u066B/g, ".").replace(/[\u066C,]/g, "");
+  const km = /كم³/.test(t);
+  const vals = (t.match(/\d+(?:\.\d+)?/g) || []).map(Number).map((n) => (km ? n * 1e9 : n));
+  return { vals, open: /أقل من/.test(t), mixed: km && (t.match(/م³/g) || []).length > (t.match(/كم³/g) || []).length };
+};
 const num = (s) => {
   if (s === null || s === undefined) return NaN;
   const t = String(s).replace(/\u066B/g, ".").replace(/[\u066C,\s]/g, "");
@@ -230,10 +240,13 @@ for (const silica of [45, 50, 60, 70, 78]) {
       continue;
     }
     const [lo, hi] = VEI_VOLUME[Math.min(8, want)];
-    const [glo, ghi] = nums(volText);
-    const tol = 2e-5; // النصّ يُقرَّب إلى خمسة أرقام كسرية بالكيلومتر المكعّب
-    if (Math.abs(glo - lo / 1e9) > tol || Math.abs(ghi - hi / 1e9) > tol) {
-      fail(`volcano: VEI ${want} نطاق الحجم المرسوم «${volText}» لا يطابق الجدول (${lo / 1e9}–${hi / 1e9} كم³)`);
+    const v = volM3(volText);
+    const near = (a, b) => Math.abs(a - b) <= Math.max(Math.abs(b) * 2e-5, 1); // بالمتر المكعّب
+    if (v.mixed) fail(`volcano: VEI ${want} نطاق الحجم بوحدتين معًا «${volText}»`);
+    else if (lo === null) {
+      if (!v.open || v.vals.length !== 1 || !near(v.vals[0], hi)) fail(`volcano: VEI 0 مفتوحة من الأسفل (أقل من ${hi} م³) والمرسوم «${volText}»`);
+    } else if (v.vals.length !== 2 || !near(v.vals[0], lo) || !near(v.vals[1], hi)) {
+      fail(`volcano: VEI ${want} نطاق الحجم المرسوم «${volText}» لا يطابق الجدول (${lo}–${hi} م³)`);
     }
   }
 }

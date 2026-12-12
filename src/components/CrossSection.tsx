@@ -81,6 +81,12 @@ export default function CrossSection({
   // وحدّا اللب من المختبر. علامة مكتوبة بيد وحدّ يتحرّك بمنزلق = مقياس يكذب
   // على رسمه. (35 كم أُسقطت: تبعد 18 بكسلًا عن 660، وتخالف رسمها المضخَّم.)
   const ticks = [0, 660, interior.cmbDepth, interior.icbDepth, 6371];
+  // مدى العمق من الشريط المرسوم لا من نصّ الطبقة: نصّ `depthKm` هو المرجع
+  // الثابت، والشريط يتحرّك مع منزلق المختبر. ثلاثة أسطح تقرأ هذا الرقم —
+  // الأسطورة، واسم الشريط لقارئ الشاشة، ولوحة التفاصيل — فتُقرأ من دالّة
+  // واحدة، وإلا قرأ الطالب 2750 في الأسطورة و2891 في اللوحة تحتها.
+  const depthText = (b: Band) => `${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`;
+  const bandOf = (id: string | undefined) => bands.find((b) => b.layer.id === id) ?? null;
 
   // شريط أصغر من 44 بكسل على الشاشة يحتاج قرص لمس شفّافًا، ويحتاج أن يُرسم
   // أخيرًا كي يعلو جيرانه (انظر ترتيب الرسم في الـsvg).
@@ -95,7 +101,7 @@ export default function CrossSection({
         key={b.layer.id}
         role="button"
         tabIndex={0}
-        aria-label={`${b.layer.name}: العمق ${b.layer.depthKm}، الحرارة ${b.layer.temp}، ${b.layer.state}`}
+        aria-label={`${b.layer.name}: العمق ${depthText(b)} كم، الحرارة ${b.layer.temp}، ${b.layer.state}`}
         aria-pressed={selected?.id === b.layer.id}
         data-band-id={b.layer.id}
         data-r-outer-km={b.drawOuter.toFixed(1)}
@@ -227,7 +233,7 @@ export default function CrossSection({
                 <text x={LEGEND_RIGHT - 14} y={y} textAnchor="start" direction="rtl" className="fill-slate-200 text-[15px] font-black">{b.layer.name}</text>
                 {/* المدى سطر مستقلّ باتجاه LTR: خلطه بنص عربي في سطر واحد
                     يعيد ترتيبه فيُقرأ «35–0» بدل «0–35» */}
-                <text data-row-depth={`${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`} x={LEGEND_RIGHT - 14} y={y + 13} textAnchor="start" direction="ltr" className="fill-slate-400 text-[15px] font-bold" style={{ fontVariantNumeric: "tabular-nums", paintOrder: "stroke", stroke: "#05060a", strokeWidth: 4, strokeLinejoin: "round" }}>
+                <text data-row-depth={depthText(b)} x={LEGEND_RIGHT - 14} y={y + 13} textAnchor="start" direction="ltr" className="fill-slate-400 text-[15px] font-bold" style={{ fontVariantNumeric: "tabular-nums", paintOrder: "stroke", stroke: "#05060a", strokeWidth: 4, strokeLinejoin: "round" }}>
                   {Math.round(R_KM - b.rOuter)}–{Math.round(R_KM - b.rInner)} كم
                 </text>
               </g>
@@ -242,7 +248,7 @@ export default function CrossSection({
             <li key={b.layer.id} className="flex flex-wrap items-center gap-2 text-[12px] font-bold">
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: b.layer.color }} />
               <span className="text-slate-200">{b.layer.name}</span>
-              <span data-row-depth={`${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`} className="text-slate-400">
+              <span data-row-depth={depthText(b)} className="text-slate-400">
                 <span dir="ltr">{Math.round(R_KM - b.rOuter)}–{Math.round(R_KM - b.rInner)}</span> كم
               </span>
               {b.layer.id === "crust" && (
@@ -261,7 +267,7 @@ export default function CrossSection({
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="inline-block size-2.5 rounded-full" style={{ background: shown.color }} />
             <b className="font-black text-white">{shown.name}</b>
-            <span className="text-slate-300">العمق {shown.depthKm}</span>
+            <span className="text-slate-300">العمق {bandOf(shown.id) ? `${depthText(bandOf(shown.id)!)} كم` : shown.depthKm}</span>
             <span className="muted-ink">·</span>
             <span className="text-slate-300">حرارة {shown.temp}</span>
             <span className="muted-ink">·</span>

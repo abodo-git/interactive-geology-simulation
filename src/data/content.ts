@@ -69,6 +69,21 @@ export const coreBoundaries = {
   cmbDepth: Math.round(EARTH_R_KM - kmOfRadius(radiusOf("lower-mantle"))),
   icbDepth: Math.round(EARTH_R_KM - kmOfRadius(earthLayers.find((l) => l.id === "inner-core")!.rOuter)),
 };
+// مدى عمق طبقة كما يُرسم الآن: حدّا اللب من نموذج المختبر، وما عداهما من الجدول.
+// دالّة واحدة يقرأها المقطع (أسطورته واسم شريطه ولوحته) وبطاقة الطبقة، فلا يُقرأ
+// الرقم نفسه من نسختين تفترقان حين يتحرّك المنزلق.
+export const drawnDepthRange = (id: string, interior: { cmbDepth: number; icbDepth: number }) => {
+  const l = earthLayers.find((x) => x.id === id)!;
+  const kmOf = (u: number) => (u * EARTH_R_KM) / 10;
+  let rOuter = kmOf(l.rOuter);
+  let rInner = kmOf(l.rInner);
+  // المختبر يعطي عمقًا لا نصف قطر: نصف القطر = نصف قطر الأرض − العمق. خلطهما
+  // يعطي 6371−2891 = 3480 «عمقًا» — وقد حدث في أول كتابة لهذه الدالة.
+  if (id === "lower-mantle") rInner = EARTH_R_KM - interior.cmbDepth;
+  else if (id === "outer-core") { rOuter = EARTH_R_KM - interior.cmbDepth; rInner = EARTH_R_KM - interior.icbDepth; }
+  else if (id === "inner-core") rOuter = EARTH_R_KM - interior.icbDepth;
+  return `${Math.round(EARTH_R_KM - rOuter)}–${Math.round(EARTH_R_KM - rInner)}`;
+};
 
 // ======================== الصفائح التكتونية ========================
 export interface Plate {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { earthLayers, coreBoundaries, type EarthLayer } from "../data/content";
+import { earthLayers, coreBoundaries, drawnDepthRange, type EarthLayer } from "../data/content";
 import type { Interior } from "./InteriorLab";
 
 // مخطط المقطع: قرص مسطّح، أشرطة متحدة المركز عند حدودها الحقيقية في العمق،
@@ -85,7 +85,7 @@ export default function CrossSection({
   // الثابت، والشريط يتحرّك مع منزلق المختبر. ثلاثة أسطح تقرأ هذا الرقم —
   // الأسطورة، واسم الشريط لقارئ الشاشة، ولوحة التفاصيل — فتُقرأ من دالّة
   // واحدة، وإلا قرأ الطالب 2750 في الأسطورة و2891 في اللوحة تحتها.
-  const depthText = (b: Band) => `${Math.round(R_KM - b.rOuter)}–${Math.round(R_KM - b.rInner)}`;
+  const depthText = (b: Band) => drawnDepthRange(b.layer.id, interior);
   const bandOf = (id: string | undefined) => bands.find((b) => b.layer.id === id) ?? null;
 
   // شريط أصغر من 44 بكسل على الشاشة يحتاج قرص لمس شفّافًا، ويحتاج أن يُرسم

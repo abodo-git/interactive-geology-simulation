@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Layers, RotateCw, MousePointerClick, Thermometer, Gauge, Ruler, FlaskConical } from "lucide-react";
-import { earthLayers, type EarthLayer, coreBoundaries } from "../data/content";
+import { earthLayers, type EarthLayer, coreBoundaries, drawnDepthRange } from "../data/content";
 import { simState } from "../store";
 import { hasWebGL } from "../utils/webgl";
 import { frameDamping } from "../lib/time-damping";
@@ -474,6 +474,14 @@ export default function EarthLayers() {
               <div className="mb-2 flex gap-1.5 flex-wrap">
                 <Badge color={selected.color}>{selected.state}</Badge>
                 <Badge color="#38bdf8">عمق: {selected.depthKm}</Badge>
+                {/* البطاقة ورقة حقائق مرجعية: الحرارة والضغط والسماكة والتركيب لا
+                    تتحرّك مع المنزلق، فلو تحرّك العمق وحده لتناقض مع السماكة
+                    («660–2750» سماكتها 2090 و«≈ 2230 كم» في السطر تحته). فتبقى
+                    مرجعية، ويُضاف سطر النموذج حين يختلف عنها — وإلا اختار الطالب
+                    طبقةً على كرة تحرّك حدّها فقرأ رجمًا لا يطابق ما يراه. */}
+                {drawnDepthRange(selected.id, interior) !== selected.depthKm.replace(/\s*كم$/, "").replace(/\s*–\s*/g, "–") && (
+                  <Badge color="#a3e635">في نموذجك: {drawnDepthRange(selected.id, interior)} كم</Badge>
+                )}
               </div>
               <div className="space-y-1.5">
                 <InfoRow icon={Thermometer} k="درجة الحرارة" v={selected.temp} />

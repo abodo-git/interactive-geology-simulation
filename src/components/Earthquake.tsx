@@ -153,16 +153,19 @@ function estimatePGA(mw: number, depthKm: number): number {
 }
 
 // وصف الشدة بالعربية يعتمد على PGA المحسوب
-function mmiFromPGA(pgaG: number): { label: string; color: string } {
-  if (pgaG < 0.002) return { label: "ضعيف جداً — بالكاد يُسجَّل", color: "#22c55e" };
-  if (pgaG < 0.014) return { label: "ضعيف — يُحس داخلياً فقط", color: "#4ade80" };
-  if (pgaG < 0.039) return { label: "خفيف — تهتز الأثاث والنوافذ", color: "#a3e635" };
-  if (pgaG < 0.092) return { label: "متوسط — تتشقق جدران بعض المباني", color: "#fbbf24" };
-  if (pgaG < 0.18) return { label: "قوي — أضرار خفيفة بالمباني الضعيفة", color: "#fb923c" };
-  if (pgaG < 0.34) return { label: "شديد — أضرار متوسطة بمبانٍ غير مقاومة", color: "#f97316" };
-  if (pgaG < 0.65) return { label: "مدمّر — انهيارات جزئية بالمباني", color: "#ef4444" };
-  if (pgaG < 1.24) return { label: "كارثي — دمار واسع واقع", color: "#dc2626" };
-  return { label: "هائل — تدمير شبه شامل", color: "#991b1b" };
+// الحدّ يُعاد مع التسمية: التسارع المطبوع مقرَّب إلى منزلتين، والتسمية تُحسب من
+// غير المقرَّب، فعند الحدّ يظهر «0.04 g» مع «خفيف» وعتبته 0.039. الرقمان
+// صحيحان ويفترقان في العين. فيُطبع الحدّ نفسه مع التسمية، فيُقرأ الرقم بمرجعه.
+function mmiFromPGA(pgaG: number): { label: string; color: string; bound: number | null } {
+  if (pgaG < 0.002) return { label: "ضعيف جداً — بالكاد يُسجَّل", color: "#22c55e", bound: 0.002 };
+  if (pgaG < 0.014) return { label: "ضعيف — يُحس داخلياً فقط", color: "#4ade80", bound: 0.014 };
+  if (pgaG < 0.039) return { label: "خفيف — تهتز الأثاث والنوافذ", color: "#a3e635", bound: 0.039 };
+  if (pgaG < 0.092) return { label: "متوسط — تتشقق جدران بعض المباني", color: "#fbbf24", bound: 0.092 };
+  if (pgaG < 0.18) return { label: "قوي — أضرار خفيفة بالمباني الضعيفة", color: "#fb923c", bound: 0.18 };
+  if (pgaG < 0.34) return { label: "شديد — أضرار متوسطة بمبانٍ غير مقاومة", color: "#f97316", bound: 0.34 };
+  if (pgaG < 0.65) return { label: "مدمّر — انهيارات جزئية بالمباني", color: "#ef4444", bound: 0.65 };
+  if (pgaG < 1.24) return { label: "كارثي — دمار واسع واقع", color: "#dc2626", bound: 1.24 };
+  return { label: "هائل — تدمير شبه شامل", color: "#991b1b", bound: null };
 }
 
 const FAULTS: FaultType[] = ["strike", "normal", "reverse"];
@@ -923,7 +926,7 @@ export default function Earthquake() {
         {webgl ? (
           <>
           <div ref={mountRef} className="order-1 relative h-[38vh] min-h-[200px] sm:order-none sm:absolute sm:inset-0 sm:h-auto sm:min-h-0" role="img" aria-label="مشهد ثلاثي الأبعاد لمدينة أثناء هزة أرضية" aria-describedby="viz-desc" />
-          <p role="status" aria-live="polite" className="sr-only">{`الشدة على مقياس ميركالي: ${mmi.label}، والتسارع الأرضي ${expectedPGA.toFixed(2)} g`}</p>
+          <p role="status" aria-live="polite" className="sr-only">{`الشدة على مقياس ميركالي: ${mmi.label}، ${mmi.bound === null ? "أعلى من 1.24" : `أقل من ${mmi.bound}`} g، والتسارع الأرضي ${expectedPGA.toFixed(2)} g`}</p>
           <p id="viz-desc" className="sr-only">مشهد مدينة على سطح صخري يتغير بحسب نوع الفالق وقوة الزلزال وعمق البؤرة والمسافة. النتائج تُقرأ كقيم تسارع أرضي ومقياس ميركالي في لوحة التحكم.</p>
         </>
         ) : (
@@ -972,6 +975,9 @@ export default function Earthquake() {
               <div className="rounded-xl border p-2.5 text-center" style={{ borderColor: `${mmi.color}44`, background: `${mmi.color}11` }}>
                 <div className="text-[13px] font-bold text-slate-400">الشدة المتوقعة على السطح</div>
                 <div className="font-display text-[13px] font-black" style={{ color: mmi.color }}>{mmi.label}</div>
+                <div data-mmi-bound className="mt-0.5 text-[12px] font-bold text-slate-400" style={{ fontVariantNumeric: "tabular-nums" }}>
+                  {mmi.bound === null ? "أعلى من 1.24 g" : `أقل من ${mmi.bound} g`}
+                </div>
               </div>
               {/* على الجوال يخرج المشهد أولًا ثم زرّ الإطلاق: الإجراء الأساسي
                   لا يُترك أسفل لوحة طويلة يحتاج القارئ إلى تمريرها ليجده. */}

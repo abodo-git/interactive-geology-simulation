@@ -1,4 +1,6 @@
 // مخزن حالة عالمي بسيط لمشاركة حالة المحاكاة بين الوحدات والمستشار الذكي
+import { pgaText } from "./utils/format";
+
 export type FaultType = "strike" | "normal" | "reverse";
 
 export interface SimState {
@@ -26,7 +28,7 @@ export function describeSimState(): string {
   return [
     simState.earthLayer ? `الطبقة المحددة في نموذج الأرض: ${simState.earthLayer} (تفكيك ${(simState.explode * 100) | 0}%)` : "نموذج طبقات الأرض: بدون طبقة محددة",
     `البركان: سيليكا ${v.silica}%، غاز ${v.gas}%${v.vei !== null ? `، مؤشر الانفجار VEI ${v.vei}` : ""}، الحالة: ${v.erupting ? "يثور الآن" : "خامل"}، النمط: ${v.style}`,
-    `الزلزال: قوة ${q.mag} Mw، الفالق ${faultAr}، عمق البؤرة ${q.depth} كم، المدة ${q.duration} ث، ${q.active ? "هزة نشطة" : "ساكن"}${q.pga !== null ? `، التسارع الأرضي ${q.pga.toFixed(2)} g، الشدة على مقياس ميركالي: ${q.mmi}` : ""}${q.lastReport ? `، آخر تقرير: ${q.lastReport}` : ""}`,
+    `الزلزال: قوة ${q.mag} Mw، الفالق ${faultAr}، عمق البؤرة ${q.depth} كم، المدة ${q.duration} ث، ${q.active ? "هزة نشطة" : "ساكن"}${q.pga !== null ? `، التسارع الأرضي ${pgaText(q.pga)} g، الشدة على مقياس ميركالي: ${q.mmi}` : ""}${q.lastReport ? `، آخر تقرير: ${q.lastReport}` : ""}`,
     simState.plate ? `الصفيحة المحددة: ${simState.plate}` : "الصفائح: بدون تحديد",
   ].join("\n");
 }

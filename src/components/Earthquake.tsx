@@ -931,7 +931,8 @@ export default function Earthquake() {
         {webgl ? (
           <>
           <div ref={mountRef} className="order-1 relative h-[38vh] min-h-[200px] sm:order-none sm:absolute sm:inset-0 sm:h-auto sm:min-h-0" role="img" aria-label="مشهد ثلاثي الأبعاد لمدينة أثناء هزة أرضية" aria-describedby="viz-desc" />
-          <p role="status" aria-live="polite" className="sr-only">{`الشدة على مقياس ميركالي: ${mmi.label}، ${mmi.bound === null ? "أعلى من 1.24" : `أقل من ${mmi.bound}`} g، والتسارع الأرضي ${expectedPGA.toFixed(2)} g`}</p>
+          {/* الرقم نفسه بصياغته نفسها: toFixed(2) كان يقول «0.00 g» للقارئ بينما الشاشة تقول «0.005 g» */}
+          <p role="status" aria-live="polite" className="sr-only">{`الشدة على مقياس ميركالي: ${mmi.label}، ${mmi.bound === null ? "أعلى من 1.24" : `أقل من ${mmi.bound}`} g، والتسارع الأرضي ${pgaText(expectedPGA)} g`}</p>
           <p id="viz-desc" className="sr-only">مشهد مدينة على سطح صخري يتغير بحسب نوع الفالق وقوة الزلزال وعمق البؤرة والمسافة. النتائج تُقرأ كقيم تسارع أرضي ومقياس ميركالي في لوحة التحكم.</p>
         </>
         ) : (

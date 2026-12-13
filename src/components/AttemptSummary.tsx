@@ -124,6 +124,11 @@ export default function AttemptSummary({ onClose }: { onClose: () => void }) {
               ورقة عمل للحصة القادمة: تبقى في هذه الصفحة، وتذهب حين تغلقها. لا تُرسل ولا تُحفظ في أي مكان.
             </p>
 
+            {modules.length > 0 && (
+              // المقامات لا تجمع إلى حجم المحاولة، لأن الوحدات التي لم يُخطئ فيها
+              // الطالب لا تُعرض. السطر يقول ذلك بدل أن يترك القارئ يجمع ويشكّ.
+              <p className="mb-2 text-[11px] font-medium leading-relaxed muted-ink">تُعرض الوحدات التي فيها أخطاء فقط؛ والوحدات التي أُجيب عنها كلها صحيحة لا تُعرض.</p>
+            )}
             {modules.length === 0 ? (
               <p className="text-[12.5px] font-bold text-leaf">لا أخطاء في هذه المحاولة. لا شيء لمراجعته.</p>
             ) : (

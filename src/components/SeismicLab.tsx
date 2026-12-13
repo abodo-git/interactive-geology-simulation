@@ -83,6 +83,9 @@ export default function SeismicLab() {
   const [radii, setRadii] = useState<number[]>(sameEpi ? saved!.radii : STATIONS.map(() => 900));
   const [checked, setChecked] = useState(sameEpi ? saved!.checked : false);
   const [solved, setSolved] = useState(sameEpi ? saved!.solved : false);
+  // الخريطة قد تفشل (شبكة/أصل محجوب): يُعلَن ذلك في موضعه، ويُخفى ما يرسمه
+  // المتصفح مكان الصورة الفاشلة، فلا يبقى أثر ضبابي يُقرأ خريطةً معطوبة.
+  const [mapFailed, setMapFailed] = useState(false);
   const [rounds, setRounds] = useState(saved?.rounds ?? 0);
   const [revealed, setRevealed] = useState(sameEpi ? saved!.revealed : false);
   useEffect(() => { saveTab("seismic", { epi: EPICENTERS[epiIdx].id, radii, checked, solved, rounds, revealed }); }, [epiIdx, radii, checked, solved, rounds, revealed]);
@@ -157,7 +160,7 @@ export default function SeismicLab() {
             <p id="seis-desc" className="sr-only">خريطة عليها ثلاث محطات رصد، حول كل محطة دائرة نصف قطرها مسافة وصول الموجة الزلزالية. تقاطع الدوائر الثلاث يحدد موقع المركز السطحي.</p>
             <div className="relative" style={{ aspectRatio: "5 / 4", direction: "ltr" }}>
             <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl" role="img" aria-label="خريطة محطات الرصد ودوائر المسافة" aria-describedby="seis-desc">
-              <image href={regionMap} x="0" y="0" width={W} height={H} />
+              <image href={regionMap} x="0" y="0" width={W} height={H} onError={() => setMapFailed(true)} style={mapFailed ? { display: "none" } : undefined} />
               {STATIONS.map((s, i) => (
                 <polygon key={"c" + s.id} points={circlePoints(s.lat, s.lon, radii[i])}
                   fill="none" stroke={s.color} strokeWidth={2} strokeDasharray="7 5" opacity={0.85} />
@@ -177,6 +180,11 @@ export default function SeismicLab() {
               ))}
             </svg>
             {STATIONS.map((s) => <span key={s.id} data-drawing-label="station" className="absolute whitespace-nowrap rounded bg-slate-950/85 px-1 text-[12px] font-bold text-slate-200" style={{ left: `${px(s.lon) / W * 100}%`, top: `${py(s.lat) / H * 100}%`, transform: "translate(8px, -50%)", direction: "rtl" }}>{s.name}</span>)}
+            {mapFailed && (
+              <p className="absolute inset-x-3 top-2 mx-auto w-fit rounded-lg border border-white/10 bg-[#0a0c11]/90 px-3 py-1.5 text-center text-[12px] font-bold text-slate-200">
+                تعذّر تحميل الخريطة؛ المحطات والدوائر تعمل.
+              </p>
+            )}
             {solved && <span data-drawing-label="epicenter" className="absolute whitespace-nowrap rounded bg-slate-950/85 px-1 text-[12px] font-bold text-orange-300" style={{ left: `${px(epi.lon) / W * 100}%`, top: `${py(epi.lat) / H * 100}%`, transform: epi.lon > W / 2 ? "translate(calc(-100% - 8px), -100%)" : "translate(8px, -100%)", direction: "rtl" }}>المركز السطحي</span>}
             </div>
             <p className="mt-1 px-1 text-center text-[13px] font-bold text-slate-300">{HINT}</p>

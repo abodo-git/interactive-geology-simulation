@@ -33,6 +33,19 @@ const SYSTEM_PROMPT = `أنت «المستشار الجيولوجي» خبير �
 حالة المحاكاة الحالية في التطبيق:
 `;
 
+// التفصيل التقني لا يُعلَن: ما يقرأه الطالب كلام التطبيق وحده («لم يصل رد من
+// Gemini» ثم السبب وحلّه)، ونصّ المتصفح الخام («Failed to fetch») يبقى متاحًا
+// لمن يشخّص، مطويًّا خلف سطر واحد. القاعدة نفسها التي حكمت أزرار الصفوف: ما
+// يُقرأ كلام التطبيق، والتفصيل موجود بلا أن يُنادى عليه.
+function TechDetail({ text }: { text: string }) {
+  return (
+    <details className="rounded-lg bg-black/35 px-2 py-1.5">
+      <summary className="cursor-pointer text-[10px] font-bold text-slate-400">تفاصيل تقنية</summary>
+      <p className="mt-1 break-words font-mono text-[10px] leading-relaxed text-red-200/90" dir="ltr">{text}</p>
+    </details>
+  );
+}
+
 function localAnswer(q: string): string {
   for (const item of aiLocalAnswers) {
     if (item.keys.some((k) => q.includes(k))) {
@@ -240,7 +253,7 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
                   <p className="flex items-center gap-1.5 text-[12px] font-black text-red-300">
                     <AlertTriangle className="size-4" /> لم ينجح الاتصال {status.error.status ? `— HTTP ${status.error.status}` : ""}
                   </p>
-                  <p className="break-words rounded-lg bg-black/30 px-2.5 py-2 font-mono text-[10.5px] leading-relaxed text-red-200/90" dir="ltr">{status.error.message}</p>
+                  <TechDetail text={status.error.message} />
                   <p className="text-[11px] leading-relaxed text-slate-300">{status.error.hint}</p>
                   {status.error.attempted.length > 0 && (
                     <p className="text-[10px] muted-ink" dir="ltr">tried: {status.error.attempted.join(" · ")}</p>
@@ -259,7 +272,7 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
                   {status.data.generationError ? (
                     <div className="rounded-lg border border-amber-400/25 bg-amber-400/[0.08] p-2">
                       <p className="mb-0.5 flex items-center gap-1 text-[10.5px] font-black text-amber-200"><AlertTriangle className="size-3" /> المفتاح سليم، لكن الرد لم يصل</p>
-                      <p className="font-mono text-[10px] leading-relaxed text-amber-100/80" dir="ltr">{describeGeminiError(status.data.generationError).message}</p>
+                      <TechDetail text={describeGeminiError(status.data.generationError).message} />
                       <p className="mt-1 text-[10.5px] text-slate-300">{describeGeminiError(status.data.generationError).hint}</p>
                     </div>
                   ) : (
@@ -301,7 +314,7 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
                       {m.error && (
                         <div className="anim-fade-in space-y-2 rounded-2xl rounded-tr-sm border border-magma2/30 bg-magma2/[0.08] p-3">
                           <p className="flex items-center gap-1.5 text-[11.5px] font-black text-red-300"><AlertTriangle className="size-3.5" /> لم يصل رد من Gemini {m.error.status ? `(HTTP ${m.error.status})` : ""}</p>
-                          <p className="break-words rounded-lg bg-black/35 px-2 py-1.5 font-mono text-[10px] leading-relaxed text-red-200/90" dir="ltr">{m.error.message}</p>
+                          <TechDetail text={m.error.message} />
                           <p className="text-[10.5px] leading-relaxed text-slate-300">{m.error.hint}</p>
                           <div className="flex flex-wrap gap-1.5">
                             <button onClick={() => ask(m.error!.question, false)} className="rounded-lg bg-white/10 px-2.5 py-1.5 text-[10.5px] font-bold text-white hover:bg-white/20 cursor-pointer"><RefreshCw className="ml-1 inline size-3" /> إعادة المحاولة</button>

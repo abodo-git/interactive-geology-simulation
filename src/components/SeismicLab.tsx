@@ -6,6 +6,12 @@ import { PageHeader, Panel, Badge } from "./ui";
 import { blip } from "../audio";
 import regionMap from "../assets/region.svg";
 
+// جملة الإرشاد واحدة على السطحين: ما يُرسم تحت الخريطة وما يُعلنه قارئ الشاشة.
+// كانت الحالة المخفيّة تقول «حرّك المحطات»، والمحطات ثابتة لا تُسحب — الذي يُحرَّك
+// هو نصف قطر كل دائرة بالمنزلق، كما تقول الجملة المرئية. جملتان لشيء واحد تنحرف
+// إحداهما بصمت، فصارتا ثابتًا واحدًا يُقرأ من هنا.
+const HINT = "حرّك نصف قطر كل محطة حتى تتقاطع الدوائر الثلاث";
+
 // ---------- إحداثيات الخريطة: 20 بكسل لكل درجة، من (15°شرقاً، 45°شمالاً) ----------
 const LON0 = 15, LAT1 = 45, PX_PER_DEG = 20;
 const px = (lon: number) => (lon - LON0) * PX_PER_DEG;
@@ -147,7 +153,7 @@ export default function SeismicLab() {
       <div className="mx-auto max-w-6xl pb-10">
         <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
           <div className="glass overflow-hidden rounded-2xl border border-white/[0.08] p-2">
-            <p role="status" aria-live="polite" className="sr-only">{solved ? "حُدد موقع المركز السطحي بتقاطع دوائر المحطات الثلاث" : "لم يُحدد موقع المركز السطحي بعد: حرّك المحطات حتى تتقاطع الدوائر"}</p>
+            <p role="status" aria-live="polite" className="sr-only">{solved ? "حُدد موقع المركز السطحي بتقاطع دوائر المحطات الثلاث" : `لم يُحدد موقع المركز السطحي بعد: ${HINT}`}</p>
             <p id="seis-desc" className="sr-only">خريطة عليها ثلاث محطات رصد، حول كل محطة دائرة نصف قطرها مسافة وصول الموجة الزلزالية. تقاطع الدوائر الثلاث يحدد موقع المركز السطحي.</p>
             <div className="relative" style={{ aspectRatio: "5 / 4", direction: "ltr" }}>
             <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl" role="img" aria-label="خريطة محطات الرصد ودوائر المسافة" aria-describedby="seis-desc">
@@ -173,7 +179,7 @@ export default function SeismicLab() {
             {STATIONS.map((s) => <span key={s.id} data-drawing-label="station" className="absolute whitespace-nowrap rounded bg-slate-950/85 px-1 text-[12px] font-bold text-slate-200" style={{ left: `${px(s.lon) / W * 100}%`, top: `${py(s.lat) / H * 100}%`, transform: "translate(8px, -50%)", direction: "rtl" }}>{s.name}</span>)}
             {solved && <span data-drawing-label="epicenter" className="absolute whitespace-nowrap rounded bg-slate-950/85 px-1 text-[12px] font-bold text-orange-300" style={{ left: `${px(epi.lon) / W * 100}%`, top: `${py(epi.lat) / H * 100}%`, transform: epi.lon > W / 2 ? "translate(calc(-100% - 8px), -100%)" : "translate(8px, -100%)", direction: "rtl" }}>المركز السطحي</span>}
             </div>
-            <p className="mt-1 px-1 text-center text-[13px] font-bold text-slate-300">حرّك نصف قطر كل محطة حتى تتقاطع الدوائر الثلاث</p>
+            <p className="mt-1 px-1 text-center text-[13px] font-bold text-slate-300">{HINT}</p>
           </div>
 
           <div className="space-y-3">

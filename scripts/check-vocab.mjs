@@ -9,6 +9,13 @@
 // يُوسَّع بلا سطر مكتوب هنا.
 //
 // الاستخدام: node scripts/check-vocab.mjs
+//
+// القاعدة الثانية في هذا الملف: الجولة التعريفية لا تسمّي موضعًا على الشاشة.
+// المدخل يتنقّل بالعرض — «المساعد الجيولوجي» في الشريط العلوي على سطح المكتب
+// وفي الشريط السفلي على الهاتف — فجملة «في الأسفل» صحيحة على 360 وخاطئة على
+// 1280. قِيست على 1280×900: الزرّ الظاهر عند y=2 من أعلى الشاشة، والشريط السفلي
+// غير معروض أصلًا. الغرس: TOUR_POS_PLANT=1 يضيف «في الأسفل» إلى نصّ محطة، فيجب
+// أن يُقرأ إخفاقًا.
 import { readFileSync, readdirSync, statSync, writeFileSync, unlinkSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -86,6 +93,25 @@ for (const f of files) {
 }
 
 console.log(`• المفردات: ${vocab.length} كلمة معرَّفة في ${COPY}؛ فُحص ${scanned} ملفًا؛ استثناء معلن: ${EXEMPT.size} (${exemptHits} إصابة)، واستثناء جزئي: ${SCOPED.size}؛ مخالفات: ${errors.length}`);
+
+// --- القاعدة الثانية: الجولة لا تسمّي مواضع ---
+const TOUR = "src/components/Tour.tsx";
+const TOUR_POS_PLANT = process.env.TOUR_POS_PLANT === "1";
+const POSITIONS = ["في الأسفل", "في الأعلى", "أسفل الشاشة", "أعلى الشاشة"];
+let tourSrc = readFileSync(TOUR, "utf8");
+if (TOUR_POS_PLANT) tourSrc = tourSrc.replace("ستّ محطات", "ستّ محطات في الأسفل");
+const stations = literals(tourSrc).map((l) => l.text).filter((t) => /[\u0600-\u06FF]/.test(t) && t.length > 40);
+const tourErrors = [];
+if (stations.length !== 6) tourErrors.push(`${TOUR}: قرأت ${stations.length} نصّ محطة، والمتوقّع ٦ — القراءة نفسها معطوبة`);
+for (const t of stations) for (const p of POSITIONS) {
+  if (t.includes(p)) tourErrors.push(`${TOUR}: محطة تقول «${p}» — الموضع يتغيّر بالعرض، فلا يُسمّى`);
+}
+console.log(`• الجولة: ${stations.length} محطة؛ مواضع مسمّاة: ${tourErrors.length}`);
+if (TOUR_POS_PLANT) {
+  if (!tourErrors.length) { console.error("✗ الغرس لم يُكشف — أُضيف «في الأسفل» إلى نصّ محطة والفحص مرّ أخضر"); process.exit(1); }
+  console.log(`✓ الغرس كُشف: ${tourErrors.length} إصابة بعد إضافة موضع إلى نصّ محطة`);
+  process.exit(0);
+}
 for (const [p, why] of EXEMPT) console.log(`  - مستثنى: ${p} — ${why}`);
 for (const [p, v] of SCOPED) console.log(`  - مستثنى جزئيًا: ${p} — ${v.words.join("، ")} (${v.why})`);
 if (PLANT) {
@@ -96,5 +122,9 @@ if (PLANT) {
 if (errors.length) {
   console.error(`✗ المفردات: ${errors.length} كلمة قسم مكتوبة خارج ${COPY}`);
   for (const e of errors) console.error("  - " + e);
-  process.exit(1);
 }
+if (tourErrors.length) {
+  console.error(`✗ الجولة تسمّي موضعًا على الشاشة: ${tourErrors.length}`);
+  for (const e of tourErrors) console.error("  - " + e);
+}
+if (errors.length || tourErrors.length) process.exit(1);

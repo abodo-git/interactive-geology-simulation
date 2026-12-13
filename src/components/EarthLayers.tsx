@@ -425,7 +425,7 @@ export default function EarthLayers() {
         {webgl ? (
           <>
           <div ref={mountRef} className="relative h-[52vh] min-h-[240px] max-h-[440px] shrink-0 md:h-auto md:max-h-none md:min-h-0 md:absolute md:inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" aria-describedby="viz-desc" />
-          <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: العمق ${selected.depthKm}، الحرارة ${selected.temp}، الحالة ${selected.state}` : "لم تُختر طبقة بعد. الاختيار من النموذج أو من غرفة التحكم."}</p>
+          <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: ${selected.depthLabel ?? "العمق"} ${selected.depthKm}، الحرارة ${selected.temp}، الحالة ${selected.state}` : "لم تُختر طبقة بعد. الاختيار من النموذج أو من غرفة التحكم."}</p>
           <p id="viz-desc" className="sr-only">كرة أرضية نصفها مقطوع: القشرة، الوشاح العلوي والسفلي، النواة الخارجية والداخلية. مقياس التفكيك يفصل الأغلفة، والنقر على طبقة يعرض عمقها وحرارتها وحالتها. النسب الحقيقية تُقرأ في المقطع المسطّح المجاور للكرة.</p>
         </>
         ) : (
@@ -473,7 +473,7 @@ export default function EarthLayers() {
               </div>
               <div className="mb-2 flex gap-1.5 flex-wrap">
                 <Badge color={selected.color}>{selected.state}</Badge>
-                <Badge color="#38bdf8">عمق: {selected.depthKm}</Badge>
+                <Badge color="#38bdf8">{selected.depthLabel ?? "عمق"}: {selected.depthKm}</Badge>
                 {/* البطاقة ورقة حقائق مرجعية: الحرارة والضغط والسماكة والتركيب لا
                     تتحرّك مع المنزلق، فلو تحرّك العمق وحده لتناقض مع السماكة
                     («660–2750» سماكتها 2090 و«≈ 2230 كم» في السطر تحته). فتبقى

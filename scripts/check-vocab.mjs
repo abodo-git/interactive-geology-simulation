@@ -102,7 +102,7 @@ let tourSrc = readFileSync(TOUR, "utf8");
 if (TOUR_POS_PLANT) tourSrc = tourSrc.replace("ستّ محطات", "ستّ محطات في الأسفل");
 const stations = literals(tourSrc).map((l) => l.text).filter((t) => /[\u0600-\u06FF]/.test(t) && t.length > 40);
 const tourErrors = [];
-if (stations.length !== 6) tourErrors.push(`${TOUR}: قرأت ${stations.length} نصّ محطة، والمتوقّع ٦ — القراءة نفسها معطوبة`);
+if (stations.length !== 6) tourErrors.push(`${TOUR}: قرأت ${stations.length} نصّ محطة، والمتوقّع 6 — القراءة نفسها معطوبة`);
 for (const t of stations) for (const p of POSITIONS) {
   if (t.includes(p)) tourErrors.push(`${TOUR}: محطة تقول «${p}» — الموضع يتغيّر بالعرض، فلا يُسمّى`);
 }

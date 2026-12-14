@@ -10,6 +10,12 @@
 //
 // الاستخدام: node scripts/check-vocab.mjs
 //
+// القاعدة الثالثة: كل لوحة تُفتح فوق الصفحة تُغلق بـEscape. المستشار كان الوحيد
+// بلا مستمع، فيُغلق بزرّ × وحده، بينما القاعدة مكتوبة في Tour.tsx: من فتح لوحةً
+// بلوحة المفاتيح يخرج منها بالمفتاح نفسه. الغرس: OVERLAY_PLANT=1 ينزع المستمع من
+// AIExpert في الذاكرة، فيجب أن يُقرأ إخفاقًا.
+
+//
 // القاعدة الثانية في هذا الملف: الجولة التعريفية لا تسمّي موضعًا على الشاشة.
 // المدخل يتنقّل بالعرض — «المساعد الجيولوجي» في الشريط العلوي على سطح المكتب
 // وفي الشريط السفلي على الهاتف — فجملة «في الأسفل» صحيحة على 360 وخاطئة على
@@ -107,6 +113,29 @@ for (const t of stations) for (const p of POSITIONS) {
   if (t.includes(p)) tourErrors.push(`${TOUR}: محطة تقول «${p}» — الموضع يتغيّر بالعرض، فلا يُسمّى`);
 }
 console.log(`• الجولة: ${stations.length} محطة؛ مواضع مسمّاة: ${tourErrors.length}`);
+
+// --- القاعدة الثالثة: اللوحات تُغلق بـEscape ---
+const OVERLAY_PLANT = process.env.OVERLAY_PLANT === "1";
+const overlayFiles = walk(SRC).filter((f) => /\.tsx$/.test(f));
+const overlayErrors = [];
+let overlayCount = 0;
+for (const f of overlayFiles) {
+  const rel = relative(".", f).replace(/\\/g, "/");
+  let src = readFileSync(f, "utf8");
+  if (OVERLAY_PLANT && rel === "src/components/AIExpert.tsx") src = src.replace(/"Escape"/g, '"EscapeX"');
+  // لوحة = تُركَّب في بوابة، أو تُعلن نفسها حوارًا، أو تحمل لوحة باسم
+  const isOverlay = /createPortal\(/.test(src) || /role="dialog"/.test(src) || /data-panel=/.test(src);
+  if (!isOverlay) continue;
+  overlayCount++;
+  if (!/"Escape"/.test(src)) overlayErrors.push(`${rel}: لوحة بلا مستمع Escape — تُغلق بزرّ وحده`);
+}
+console.log(`• اللوحات: ${overlayCount} ملفًا؛ بلا Escape: ${overlayErrors.length}`);
+if (OVERLAY_PLANT) {
+  if (!overlayErrors.length) { console.error("✗ الغرس لم يُكشف — نُزع المستمع من AIExpert والفحص مرّ أخضر"); process.exit(1); }
+  console.log(`✓ الغرس كُشف: ${overlayErrors.length} لوحة بلا Escape بعد نزع المستمع`);
+  process.exit(0);
+}
+
 if (TOUR_POS_PLANT) {
   if (!tourErrors.length) { console.error("✗ الغرس لم يُكشف — أُضيف «في الأسفل» إلى نصّ محطة والفحص مرّ أخضر"); process.exit(1); }
   console.log(`✓ الغرس كُشف: ${tourErrors.length} إصابة بعد إضافة موضع إلى نصّ محطة`);
@@ -127,4 +156,5 @@ if (tourErrors.length) {
   console.error(`✗ الجولة تسمّي موضعًا على الشاشة: ${tourErrors.length}`);
   for (const e of tourErrors) console.error("  - " + e);
 }
-if (errors.length || tourErrors.length) process.exit(1);
+for (const e of overlayErrors) console.error("  - " + e);
+if (errors.length || tourErrors.length || overlayErrors.length) process.exit(1);

@@ -993,6 +993,7 @@ export default function Earthquake() {
                   {mmi.bound === null ? "أعلى من 1.24 g" : `أقل من ${mmi.bound} g`}
                 </div>
               </div>
+              <p data-pga-note className="px-1 text-center text-[12px] font-bold leading-relaxed text-slate-400">التسارع تقدير تقريبي: قريب من القيم المنشورة حتى Mw 7، ويبالغ فوق ذلك.</p>
               {/* على الجوال يخرج المشهد أولًا ثم زرّ الإطلاق: الإجراء الأساسي
                   لا يُترك أسفل لوحة طويلة يحتاج القارئ إلى تمريرها ليجده. */}
               {/* الورق: الفاصل يُوضع حيث يبدأ القارئ القراءة الحيّة (PGA الآن)

@@ -22,6 +22,9 @@ export default function EarthLayers() {
   const groupsRef = useRef<THREE.Group[]>([]);
   const pickablesRef = useRef<THREE.Mesh[]>([]);
   const matByLayer = useRef<Map<string, THREE.Material[]>>(new Map());
+  // وجه القطع: الوجه الداخلي (BackSide) لكل غلاف. القشرة تُبرز هنا لا على سطحها
+  // المصوّر — تلوين سطحها يمحو نسيج الأرض، وهو الشيء الوحيد الذي يجعلها تشبهها.
+  const innerByLayer = useRef<Map<string, THREE.Material[]>>(new Map());
   // موضع منزلق التفكيك إعداد مختبر: sessionStorage لا الرابط
   const [explode, setExplode] = useState(() => loadTab("layers-explode", (s) => (typeof s === "number" && s >= 0 && s <= 1 ? s : null)) ?? 0);
   useEffect(() => { saveTab("layers-explode", explode); }, [explode]);
@@ -69,10 +72,19 @@ export default function EarthLayers() {
     // تحديث التوهج
     matByLayer.current.forEach((mats, id) => {
       const on = layer && id === layer.id;
+      // القشرة: سطحها المصوّر يبقى بنسيجه، وتوهّجها على وجه القطع وحده
+      const onSurface = on && id !== "crust";
       mats.forEach((m) => {
-        // أقراص القطع مسطّحة بلا إضاءة: لا توهّج لها، وتُترك كما هي
         if ("emissiveIntensity" in m) {
-          (m as THREE.MeshStandardMaterial).emissiveIntensity = on ? 0.85 : (id === "inner-core" ? 0.7 : id === "outer-core" ? 0.45 : 0.05);
+          (m as THREE.MeshStandardMaterial).emissiveIntensity = onSurface ? 0.85 : (id === "inner-core" ? 0.7 : id === "outer-core" ? 0.45 : 0.05);
+        }
+      });
+    });
+    innerByLayer.current.forEach((mats, id) => {
+      const on = layer && id === layer.id;
+      mats.forEach((m) => {
+        if ("emissiveIntensity" in m) {
+          (m as THREE.MeshStandardMaterial).emissiveIntensity = on ? 0.85 : (id === "inner-core" ? 0.18 : 0.04);
         }
       });
     });
@@ -228,6 +240,8 @@ export default function EarthLayers() {
       // لا أقراص مقطوعة في المشهد: المقطع رسم مسطّح في SVG. الكرة تُرى
       // قصعة مفتوحة (أغلفة فقط) بلا مخطط مكرّر بلغتين.
       matByLayer.current.set(layer.id, [...(matByLayer.current.get(layer.id) || []), outerMat]);
+      // وجه القطع لكل غلاف: الوجه الداخلي (BackSide) هو ما يُرى في فتحة النصف
+      innerByLayer.current.set(layer.id, [...(innerByLayer.current.get(layer.id) || []), innerMat]);
 
       builtRadii.push({ id: layer.id, rOuter: rO, rInner: rI });
       group.userData.index = i;

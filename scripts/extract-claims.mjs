@@ -52,6 +52,28 @@ for (const p of plates) scan(`صفيحة: ${p.name}`, `${p.speed} ${p.note}`);
 for (const b of boundaries) scan(`حد: ${b.name ?? b.id}`, b.note ?? "");
 for (const s of [...quakeSafety, ...volcanoSafety]) scan(`سلامة: ${s.title}`, (s.items || []).join(" | "));
 
+// ===== نصوص المكوّنات =====
+// البوّابة كانت تقرأ src/data/content.ts وحده، فادّعاء في نصّ مكوّن (RockCycle
+// مثلًا: «حرارته بين 700 و1300°م») كان خارجها: رقم صحيح في مرجعه وكاذب في مكانه،
+// ولا شيء يشتكي. والقائمة تُبنى بالمسح لا بالذاكرة: كل ملف في src/components
+// يحمل نصًّا عربيًّا يقرأه زائر يدخل، وما لا يحمل يُطبع مستثنى بسببه.
+const COMPONENT_DIR = "src/components";
+const ARABIC = /[\u0600-\u06FF]/;
+const componentFiles = fs.readdirSync(COMPONENT_DIR).filter((f) => f.endsWith(".tsx")).sort();
+const scanned = [], skipped = [];
+for (const f of componentFiles) {
+  const src = fs.readFileSync(`${COMPONENT_DIR}/${f}`, "utf8");
+  // النصوص المقتبسة والمحرَّرة (backtick) التي تحمل عربيةً وطولها 12 فأكثر:
+  // ما دون ذلك تسمية زرّ أو عنوان قصير لا يحمل ادّعاءً رقميًّا.
+  const literals = [...src.matchAll(/"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)]
+    .map((m) => (m[1] ?? m[2] ?? "").replace(/\\n/g, " "))
+    .filter((t) => t.length >= 12 && ARABIC.test(t) && !/^[\s\d.,%°-]+$/.test(t));
+  if (!literals.length) { skipped.push(f); continue; }
+  scanned.push(f);
+  for (const t of literals) scan(`مكوّن: ${f}`, t);
+}
+console.error(`• نصوص المكوّنات: ${scanned.length} ملفًا مقروءًا، ${skipped.length} بلا نصّ عربي مقروء (${skipped.join("، ")})`);
+
 // تجميع: كل ادّعاء مرة واحدة، ومعه أول موضع ظهر فيه وعدد مرّاته
 const byClaim = new Map();
 for (const r of rows) {
@@ -97,7 +119,7 @@ for (const r of list) {
 const cell = (v) => String(v ?? "").replace(/\|/g, "،").replace(/\s+/g, " ").trim();
 
 console.log(`# الادّعاءات الرقمية في المحتوى\n`);
-console.log(`مُستخرجة آليًا من src/data/content.ts. العدد: ${list.length} ادّعاءً مختلفًا من ${rows.length} موضعًا.\n`);
+console.log(`مُستخرجة آليًا من src/data/content.ts ومن نصوص المكوّنات في src/components (كل ملف يحمل نصًّا عربيًّا يقرأه زائر؛ المستثنى يُطبع بسببه). العدد: ${list.length} ادّعاءً مختلفًا من ${rows.length} موضعًا.\n`);
 console.log(`رُوجع منها ${reviewed.length}، منها ${wrong.length} خطأ و${opts.length} خيار داخل سؤال. والباقي ${list.length - reviewed.length} بلا مراجعة.\n`);
 // القيمة نفسها في مواضع مختلفة ليست الكمية نفسها: «100 ألف» في «100 ألف ضعف حرارة
 // هيروشيما» ليست «100 ألف رحلة». المراجعة مفتاحها «الادّعاء ‖ الموضع»، لكن الجدول

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLanding } from "../utils/landing";
 import { createPortal } from "react-dom";
 import { X, ChevronRight, ChevronLeft, Eye } from "lucide-react";
 import { quiz } from "../data/content";
@@ -28,6 +29,8 @@ export default function Present({ onClose }: { onClose: () => void }) {
   };
   const [cat, setCat] = useState<string>(catFromHash);
   const list = useMemo(() => (cat === ALL ? quiz : quiz.filter((q) => q.cat === cat)), [cat]);
+  const headRef = useRef<HTMLHeadingElement | null>(null);
+  useLanding(`عرض على الشاشة — ${cat}`, headRef);
   // رابط آخر إلى تصنيف آخر والشرائح مفتوحة: التصنيف يتبع الرابط
   useEffect(() => {
     const onHash = () => setCat(catFromHash());
@@ -71,7 +74,7 @@ export default function Present({ onClose }: { onClose: () => void }) {
   return createPortal(
     <div className="present fixed inset-0 z-[90] flex flex-col bg-[#05070d] text-slate-100" dir="rtl">
       <div className="no-print flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2">
-        <span className="text-[13.5px] font-black text-slate-400">عرض على الشاشة</span>
+        <h1 ref={headRef} className="text-[13.5px] font-black text-slate-400">عرض على الشاشة — {cat}</h1>
         <span className="text-[13.5px] font-bold text-slate-500">{idx + 1} / {list.length}</span>
         <span className="hidden text-[12.5px] font-bold text-slate-500 xl:inline">مسافة: اكشف · ← →: تنقّل</span>
         <div className="ms-auto flex flex-wrap items-center gap-1">

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLanding } from "../utils/landing";
 import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 import { NAV } from "../nav";
@@ -18,6 +19,8 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
   const isMix = page === "mix" && !!mixed;
   const list = buildSheet(isMix ? mixedQuestions(mixed!.mods, mixed!.per) : questionsFor(page as PageId));
   const meta = NAV.find((n) => n.id === page);
+  const headRef = useRef<HTMLHeadingElement | null>(null);
+  useLanding(`ورقة عمل — ${isMix ? "مختلطة" : meta?.label ?? ""}`, headRef);
   // الرابط يعيد الورقة نفسها: كل تغيير في التركيب يُكتب في الهاش فورًا
   useEffect(() => {
     if (!isMix) return;
@@ -142,7 +145,7 @@ export default function Worksheet({ module, withKey, mix, onClose }: { module: P
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-[11px] font-black tracking-wide text-neutral-500">جيولاب — محاكي علوم الأرض</p>
-                    <h1 className={`mt-1 ${S.h1} font-black leading-tight text-black`}>
+                    <h1 ref={ci === 0 ? headRef : undefined} className={`mt-1 ${S.h1} font-black leading-tight text-black`}>
                       ورقة عمل: {isMix ? "مختلطة" : meta?.label ?? ""}
                       {ci > 0 && <span className="ms-2 rounded border border-neutral-400 px-1.5 align-middle text-[11px] font-black text-neutral-600">تابع</span>}
                     </h1>

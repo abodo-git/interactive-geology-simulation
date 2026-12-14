@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLanding } from "../utils/landing";
 import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 import { glossary } from "../data/content";
@@ -13,6 +14,8 @@ import { teachingNotes } from "../data/teaching";
 export default function Handout({ onClose }: { onClose: () => void }) {
   const cats = useMemo(() => [ALL, ...Array.from(new Set(glossary.map((g) => g.cat)))], []);
   const [cat, setCat] = useState<string>(ALL);
+  const headRef = useRef<HTMLHeadingElement | null>(null);
+  useLanding(`ورقة مراجعة — ${cat}`, headRef);
   const list = useMemo(() => (cat === ALL ? glossary : glossary.filter((g) => g.cat === cat)), [cat]);
   const today = new Date().toLocaleDateString("ar-EG-u-nu-latn", { year: "numeric", month: "long", day: "numeric" });
   // سطر المعلم على الورقة نفسها: خطأ واحد منسوب إلى سؤال في بيانات الاختبار، لا
@@ -66,7 +69,7 @@ export default function Handout({ onClose }: { onClose: () => void }) {
       <div className="mx-auto max-w-[820px] px-6 py-6">
         <header className="mb-4 border-b-2 border-neutral-900 pb-3">
           <p className="text-[11px] font-black tracking-wide text-neutral-500">جيولاب — محاكي علوم الأرض</p>
-          <h1 className="mt-1 text-[24px] font-black leading-tight text-black">ورقة مراجعة: {cat}</h1>
+          <h1 ref={headRef} className="mt-1 text-[24px] font-black leading-tight text-black">ورقة مراجعة: {cat}</h1>
           <div className="mt-1 flex items-center justify-between text-[12px] font-bold text-neutral-600">
             <span>{arCount(list.length, TERM_FORMS)} · التعريف والمثال مع كل مصطلح</span>
             <span>{today}</span>

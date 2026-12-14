@@ -5,12 +5,13 @@ import { Radio, Play, RotateCcw, CheckCircle2, Lightbulb, Target, Waves } from "
 import { PageHeader, Panel, Badge } from "./ui";
 import { blip } from "../audio";
 import regionMap from "../assets/region.svg";
+import { arDefCount, arCountWord, type DefCountForms } from "../utils/ar";
 
 // جملة الإرشاد واحدة على السطحين: ما يُرسم تحت الخريطة وما يُعلنه قارئ الشاشة.
 // كانت الحالة المخفيّة تقول «حرّك المحطات»، والمحطات ثابتة لا تُسحب — الذي يُحرَّك
 // هو نصف قطر كل دائرة بالمنزلق، كما تقول الجملة المرئية. جملتان لشيء واحد تنحرف
 // إحداهما بصمت، فصارتا ثابتًا واحدًا يُقرأ من هنا.
-const HINT = "حرّك نصف قطر كل محطة حتى تتقاطع الدوائر الثلاث";
+
 
 // ---------- إحداثيات الخريطة: 20 بكسل لكل درجة، من (15°شرقاً، 45°شمالاً) ----------
 const LON0 = 15, LAT1 = 45, PX_PER_DEG = 20;
@@ -49,10 +50,27 @@ const KM_PER_SEC = 1 / (1 / VS - 1 / VP);
 interface Station { id: string; name: string; lat: number; lon: number; color: string }
 
 const STATIONS: Station[] = [
+
   { id: "cairo", name: "القاهرة", lat: 30.04, lon: 31.24, color: "#38bdf8" },
   { id: "riyadh", name: "الرياض", lat: 24.71, lon: 46.68, color: "#4ade80" },
   { id: "ankara", name: "أنقرة", lat: 39.93, lon: 32.86, color: "#fbbf24" },
 ];
+// صيغ العدد المعرّف للمحطات والدوائر: الرقم في النصّ يُشتقّ من STATIONS.length
+// لا يُكتب كلمةً، ولو صار عدد المحطات أربعًا تغيّرت الجمل الأربع معه.
+const STATION_FORMS: DefCountForms = {
+  plain: "محطة", two: "محطتان", few: "محطات", many: "محطة",
+  gender: "f", defFew: "المحطات", defPlain: "المحطة", defTwo: "المحطتان",
+};
+const CIRCLE_FORMS: DefCountForms = {
+  plain: "دائرة", two: "دائرتان", few: "دوائر", many: "دائرة",
+  gender: "f", defFew: "الدوائر", defPlain: "الدائرة", defTwo: "الدائرتان",
+};
+const CIRCLES = arDefCount(STATIONS.length, CIRCLE_FORMS);
+const STATIONS_TEXT = arDefCount(STATIONS.length, STATION_FORMS);
+const STATIONS_WORD = arCountWord(STATIONS.length, STATION_FORMS);
+
+const HINT = `حرّك نصف قطر كل محطة حتى تتقاطع ${CIRCLES}`;
+
 
 
 function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number): number {
@@ -66,6 +84,7 @@ function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number): num
 }
 
 const TOLERANCE_KM = 40;
+
 
 export default function SeismicLab() {
   // رابط مباشر إلى بؤرة محددة: #/waves?epi=red-sea
@@ -156,12 +175,12 @@ export default function SeismicLab() {
 
   return (
     <div className="anim-page h-full overflow-y-auto">
-      <PageHeader icon={Radio} title="مختبر الموجات الزلزالية" sub="ثلاث محطات رصد، فارق زمني بين الموجتين، وأنت من يحدد موقع المركز السطحي" accent="#22d3ee" />
+      <PageHeader icon={Radio} title="مختبر الموجات الزلزالية" sub={`${STATIONS_WORD} رصد، فارق زمني بين الموجتين، وأنت من يحدد موقع المركز السطحي`} accent="#22d3ee" />
       <div className="mx-auto max-w-6xl pb-10">
         <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
           <div className="glass overflow-hidden rounded-2xl border border-white/[0.08] p-2">
-            <p role="status" aria-live="polite" className="sr-only">{solved ? "حُدد موقع المركز السطحي بتقاطع دوائر المحطات الثلاث" : `لم يُحدد موقع المركز السطحي بعد: ${HINT}`}</p>
-            <p id="seis-desc" className="sr-only">خريطة عليها ثلاث محطات رصد، حول كل محطة دائرة نصف قطرها مسافة وصول الموجة الزلزالية. تقاطع الدوائر الثلاث يحدد موقع المركز السطحي.</p>
+            <p role="status" aria-live="polite" className="sr-only">{solved ? "حُدد موقع المركز السطحي بتقاطع {CIRCLES}" : `لم يُحدد موقع المركز السطحي بعد: ${HINT}`}</p>
+            <p id="seis-desc" className="sr-only">خريطة عليها {STATIONS_WORD} رصد، حول كل محطة دائرة نصف قطرها مسافة وصول الموجة الزلزالية. تقاطع {CIRCLES} يحدد موقع المركز السطحي.</p>
             <div className="relative" style={{ aspectRatio: "5 / 4", direction: "ltr" }}>
             <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full rounded-xl" role="img" aria-label="خريطة محطات الرصد ودوائر المسافة" aria-describedby="seis-desc">
               <image href={regionMap} x="0" y="0" width={W} height={H} onError={() => setMapFailed(true)} style={mapFailed ? { display: "none" } : undefined} />
@@ -241,11 +260,11 @@ export default function SeismicLab() {
               <div className={`anim-fade-up rounded-2xl border p-4 ${solved ? "border-leaf/40 bg-leaf/[0.08]" : "border-magma2/35 bg-magma2/[0.07]"}`} role="status" aria-live="polite">
                 {solved ? (
                   <p className="flex items-center gap-2 text-[15px] font-black text-emerald-200">
-                    <CheckCircle2 className="size-4" /> أحسنت — الدوائر الثلاث تتقاطع عند {epi.name}.{!revealed && ` تمارين محلولة: ${rounds}`}
+                    <CheckCircle2 className="size-4" /> أحسنت — {CIRCLES} تتقاطع عند {epi.name}.{!revealed && ` تمارين محلولة: ${rounds}`}
                   </p>
                 ) : (
                   <p className="text-[15px] leading-relaxed text-red-200">
-                    الدوائر لا تتقاطع بعد. أعد ضبط نصف قطر كل محطة حتى تتقاطع الثلاثة في نقطة واحدة، مستعيناً بالفارق الزمني: المسافة ≈ الفارق × {KM_PER_SEC.toFixed(1)} كم.
+                    الدوائر لا تتقاطع بعد. أعد ضبط نصف قطر كل محطة حتى تتقاطع {CIRCLES} في نقطة واحدة، مستعيناً بالفارق الزمني: المسافة ≈ الفارق × {KM_PER_SEC.toFixed(1)} كم.
                   </p>
                 )}
               </div>
@@ -256,7 +275,7 @@ export default function SeismicLab() {
                 <li>الزلزال يرسل موجات P سريعة ({VP} كم/ث) وموجات S أبطأ ({VS} كم/ث).</li>
                 <li>المحطة تسجل فارق الوصول Δt؛ كلما بعدت المحطة كبر الفارق.</li>
                 <li>المسافة ≈ Δt × {KM_PER_SEC.toFixed(1)} كم. ارسم دائرة بهذا النصف قطر حول المحطة.</li>
-                <li>تقاطع ثلاث دوائر من ثلاث محطات يحدد موقع المركز السطحي — وهذا ما تفعله شبكات الرصد الحقيقية.</li>
+                <li>تقاطع {CIRCLES} من {STATIONS_TEXT} يحدد موقع المركز السطحي — وهذا ما تفعله شبكات الرصد الحقيقية.</li>
               </ol>
             </Panel>
           </div>

@@ -389,6 +389,44 @@ if (process.env.WRITE_COLLISION_BASELINE === "1") {
   console.log(`• ملف الأساس: ${baselineKeys.size} بصمة، منها ${stale.length} زائدة و${malformed.length} غير قانونية (المطلوب صفر)`);
 }
 
+// ===== صيغة العدد (src/utils/ar.ts) =====
+// الصيغة تُشتقّ لا تُكتب: العدد كلمةً في نصّ لوحة يورّث نفسه في كل جملة تحمله،
+// ولو صار عدد المحطات أربعًا لكذبت «الثلاث» في أربعة مواضع بلا أن يسقط اختبار.
+{
+  const { arDefCount, arCountWord } = await import("../src/utils/ar.ts");
+  const F = { plain: "دائرة", two: "دائرتان", few: "دوائر", many: "دائرة", gender: "f", defFew: "الدوائر", defPlain: "الدائرة", defTwo: "الدائرتان" };
+  const M = { plain: "سؤال", two: "سؤالان", few: "أسئلة", many: "سؤالًا", gender: "m", defFew: "الأسئلة", defPlain: "السؤال", defTwo: "السؤالان" };
+  const cases = [
+    [2, F, "الدائرتان"], [2, M, "السؤالان"],
+    [3, F, "الدوائر الثلاث"], [3, M, "الأسئلة الثلاثة"],
+    [10, F, "الدوائر العشر"], [10, M, "الأسئلة العشرة"],
+    [11, F, "الدوائر 11"], [11, M, "الأسئلة 11"],
+    [103, F, "الدوائر الثلاث"],
+  ];
+  let checked = 0;
+  for (const [n, forms, want] of cases) {
+    const got = arDefCount(n, forms);
+    checked++;
+    if (got !== want) errors.push(`arDefCount(${n}) أعطى «${got}» والمتوقّع «${want}»`);
+  }
+  // الصيغة غير المعرّفة بكلمة: 3-10 كلمة، وما عداها رقم
+  const words = [
+    [1, F, "دائرة"], [2, F, "دائرتان"], [3, F, "ثلاث دوائر"], [3, M, "ثلاثة أسئلة"],
+    [10, F, "عشر دوائر"], [10, M, "عشرة أسئلة"], [11, F, "11 دائرة"], [11, M, "11 سؤالًا"],
+  ];
+  for (const [n, forms, want] of words) {
+    const got = arCountWord(n, forms);
+    checked++;
+    if (got !== want) errors.push(`arCountWord(${n}) أعطى «${got}» والمتوقّع «${want}»`);
+  }
+  // والمصدر لا يحمل العدد مكتوبًا: يُشتقّ من STATIONS.length
+  const seis = fs.readFileSync("src/components/SeismicLab.tsx", "utf8");
+  for (const lit of ["الدوائر الثلاث", "المحطات الثلاث", "ثلاث محطات", "الثلاثة في نقطة"]) {
+    if (seis.includes(lit)) errors.push(`«${lit}» ما زالت مكتوبة في SeismicLab.tsx — العدد يُشتقّ من STATIONS.length`);
+  }
+  if (!errors.length) console.log(`• صيغة العدد: ${checked} حالة (2 و3 و10 و11 و103 في الجنسين) — والنصّ يشتقّها`);
+}
+
 if (PLANT) {
   if (!errors.length) { console.error("✗ الغرس لم يُكشف — كُتب مؤشر جواب خارج النطاق والفحص مرّ أخضر"); process.exit(1); }
   console.log(`✓ الغرس كُشف: ${errors.length} إخفاقًا بعد كتابة مؤشر جواب خارج نطاق خياراته في نسخة من content.ts`);

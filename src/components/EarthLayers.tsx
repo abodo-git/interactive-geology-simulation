@@ -29,6 +29,10 @@ export default function EarthLayers() {
   const [selected, setSelected] = useState<EarthLayer | null>(null);
   const selectedRef = useRef<string | null>(null);
   const [spin, setSpin] = useState(true);
+  // عند العرض الضيّق كانت بطاقة الطبقة تغطّي القماش كلّه، فلا يُرى النموذج
+  // ولا يُرى توهّج الطبقة المختارة. فصارت مختصرة تحت القماش، وتفاصيلها تُفتح
+  // داخل البطاقة نفسها لا في نافذة (نافذة عند 360 هي التغطية باسم آخر).
+  const [details, setDetails] = useState(false);
   // رابط آخر إلى طبقة أخرى والصفحة مركّبة: الاختيار يتبع الرابط
   useEffect(() => {
     const onHash = () => {
@@ -452,7 +456,7 @@ export default function EarthLayers() {
         )}
 
         {/* لوحة التحكم */}
-        <div className="print-flow w-full shrink-0 overflow-y-auto border-t border-white/[0.06] p-1 max-h-none md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[270px] md:max-w-[calc(100%-24px)] md:border-0 md:p-0">
+        <div className="print-flow order-3 w-full shrink-0 overflow-y-auto border-t border-white/[0.06] p-1 max-h-none md:absolute md:right-3 md:top-3 md:max-h-[calc(100%-24px)] md:w-[270px] md:max-w-[calc(100%-24px)] md:border-0 md:p-0">
           <Panel title="غرفة التحكم" icon={Gauge} collapsible>
             <div className="space-y-4">
               <SliderRow label="مقياس التفكيك الطبقي" value={explode} display={`${Math.round(explode * 100)}%`}
@@ -481,7 +485,7 @@ export default function EarthLayers() {
 
         {/* بطاقة معلومات الطبقة */}
         {selected && (
-          <div key={selected.id} role="status" aria-live="polite" className="anim-fade-up absolute left-3 top-3 w-[290px] max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] overflow-y-auto">
+          <div key={selected.id} role="status" aria-live="polite" className="anim-fade-up order-2 mx-1 mt-2 w-auto md:absolute md:left-3 md:top-3 md:m-0 md:w-[290px] md:max-w-[calc(100%-24px)] md:max-h-[calc(100%-24px)] md:overflow-y-auto">
             <Panel className="border-white/[0.12]">
               <div className="mb-2 flex items-center gap-2">
                 <span className="size-4 rounded-full shrink-0" style={{ background: selected.color, boxShadow: `0 0 14px ${selected.color}` }} />
@@ -501,12 +505,23 @@ export default function EarthLayers() {
               </div>
               <div className="space-y-1.5">
                 <InfoRow icon={Thermometer} k="درجة الحرارة" v={selected.temp} />
-                <InfoRow icon={Gauge} k="الضغط" v={selected.pressure} />
-                <InfoRow icon={Ruler} k="السماكة" v={selected.thickness} />
-                <InfoRow icon={FlaskConical} k="التركيب" v={selected.composition} />
               </div>
-              <div className="mt-2.5 rounded-xl border border-ember/25 bg-ember/[0.07] p-2.5">
-                <p className="text-[12px] leading-relaxed text-amber-100/90"><span className="font-black text-ember">هل تعلم؟ </span>{selected.fact}</p>
+              <button
+                className="btn btn-ghost mt-2 w-full md:hidden"
+                aria-expanded={details}
+                onClick={() => setDetails((v) => !v)}
+              >
+                {details ? "إخفاء التفاصيل" : "التفاصيل"}
+              </button>
+              <div className={`${details ? "block" : "hidden"} md:block`}>
+                <div className="mt-2 max-h-[36vh] space-y-1.5 overflow-y-auto md:max-h-none md:overflow-visible">
+                  <InfoRow icon={Gauge} k="الضغط" v={selected.pressure} />
+                  <InfoRow icon={Ruler} k="السماكة" v={selected.thickness} />
+                  <InfoRow icon={FlaskConical} k="التركيب" v={selected.composition} />
+                  <div className="mt-2.5 rounded-xl border border-ember/25 bg-ember/[0.07] p-2.5">
+                    <p className="text-[12px] leading-relaxed text-amber-100/90"><span className="font-black text-ember">هل تعلم؟ </span>{selected.fact}</p>
+                  </div>
+                </div>
               </div>
             </Panel>
           </div>

@@ -71,6 +71,16 @@ export default function AIExpert({ open, onOpenChange }: { open: boolean; onOpen
       setModel(localStorage.getItem("geo_gemini_model") || "");
     } catch { /* التخزين قد يكون معطلاً */ }
   }, []);
+  // Escape يُغلق اللوحة كبقية اللوحات في التطبيق: من فتحها بلوحة المفاتيح يخرج
+  // منها بالمفتاح نفسه الذي يخرجه من الجولة والبحث والخطة والورقة. كانت الوحيدة
+  // بلا مستمع، فتُغلق بالزرّ وحده.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); setOpen(false); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, setOpen]);
+
   const [showKey, setShowKey] = useState(false);
   const [status, setStatus] = useState<Status>({ phase: "idle" });
   const [msgs, setMsgs] = useState<Msg[]>([{

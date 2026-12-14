@@ -41,6 +41,10 @@ const circlePoints = (lat: number, lon: number, km: number, n = 72) => {
 
 const VP = 6.0; // كم/ث للموجات الأولية
 const VS = 3.5; // كم/ث للموجات الثانوية
+// معامل تحويل فارق الزمن إلى مسافة: d = Δt / (1/VS − 1/VP). كان «8.4» مكتوبًا
+// بيده في ثلاثة نصوص مرسومة، فإن تغيّر VP أو VS كذبت الجمل الثلاث بصمت.
+// الآن تُشتقّ من المصدر نفسه الذي يحسب به التمرين.
+const KM_PER_SEC = 1 / (1 / VS - 1 / VP);
 
 interface Station { id: string; name: string; lat: number; lon: number; color: string }
 
@@ -208,7 +212,7 @@ export default function SeismicLab() {
                       <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-bold text-slate-400">
                         <span>P: {r.tP.toFixed(1)} ث</span>
                         <span>S: {r.tS.toFixed(1)} ث</span>
-                        <span className="muted-ink">d ≈ Δt × 8.4</span>
+                        <span className="muted-ink">d ≈ Δt × {KM_PER_SEC.toFixed(1)}</span>
                       </div>
                       <input type="range" dir="ltr" className="geo-slider cool w-full" min={100} max={2500} step={10}
                         value={radii[i]} onChange={(e) => setRadius(i, Number(e.target.value))}
@@ -241,7 +245,7 @@ export default function SeismicLab() {
                   </p>
                 ) : (
                   <p className="text-[15px] leading-relaxed text-red-200">
-                    الدوائر لا تتقاطع بعد. أعد ضبط نصف قطر كل محطة حتى تتقاطع الثلاثة في نقطة واحدة، مستعيناً بالفارق الزمني: المسافة ≈ الفارق × 8.4 كم.
+                    الدوائر لا تتقاطع بعد. أعد ضبط نصف قطر كل محطة حتى تتقاطع الثلاثة في نقطة واحدة، مستعيناً بالفارق الزمني: المسافة ≈ الفارق × {KM_PER_SEC.toFixed(1)} كم.
                   </p>
                 )}
               </div>
@@ -249,9 +253,9 @@ export default function SeismicLab() {
 
             <Panel title="كيف تعمل الطريقة؟" icon={Play}>
               <ol className="list-decimal space-y-1.5 pe-4 text-[13px] leading-relaxed text-slate-400">
-                <li>الزلزال يرسل موجات P سريعة (6 كم/ث) وموجات S أبطأ (3.5 كم/ث).</li>
+                <li>الزلزال يرسل موجات P سريعة ({VP} كم/ث) وموجات S أبطأ ({VS} كم/ث).</li>
                 <li>المحطة تسجل فارق الوصول Δt؛ كلما بعدت المحطة كبر الفارق.</li>
-                <li>المسافة ≈ Δt × 8.4 كم. ارسم دائرة بهذا النصف قطر حول المحطة.</li>
+                <li>المسافة ≈ Δt × {KM_PER_SEC.toFixed(1)} كم. ارسم دائرة بهذا النصف قطر حول المحطة.</li>
                 <li>تقاطع ثلاث دوائر من ثلاث محطات يحدد موقع المركز السطحي — وهذا ما تفعله شبكات الرصد الحقيقية.</li>
               </ol>
             </Panel>

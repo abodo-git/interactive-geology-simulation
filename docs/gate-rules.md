@@ -2240,3 +2240,29 @@ The general rule this adds to the ledger, next to "a series that cannot fail is 
 
 **القاعدة:** الأداة تُطابق الكمّية المقيسة. مشهد متحرّك يُقاس بإحصاء (متوسّط، توزيع)
 لا بمقارنة موضعية؛ ونصّ عربي في PDF يُقاس بالصفحة المرسومة لا بالترتيب المستخرج.
+
+## ما يستدعي كل بوّابة — الجدول الذي يُعدَّد لا يُتذكَّر
+
+**كُتب في ١٤ ديسمبر، بعد أن أسقط `check:print` مدفوعةً كاملة** لأن جملة جديدة في
+`.lab-stage` لم تُشغِّل البوّابة التي تقرأ الورقة المطبوعة. القاعدة التي تُتذكَّر لا
+تُعدَّد؛ فما ليس في جدول لا يعمل ولا يشتكي.
+
+الجدول مشتقّ من `gates-ledger.json` (56 بوّابة) ومن المسارات التي يفتحها كل فحص:
+
+| ما تغيّر | البوّابات التي يستدعيها |
+|---|---|
+| أي ملف في `src/` | **الدفتر كله**: `typecheck` · `build` · `check:dist` · التباين 18+18 · `check:tap` · `check:print` · `check:words` · `check:numerals` · `check:vocab` |
+| نصّ عربي جديد أو معاد صياغته | `check:words` (قائمة الكلمات) · `check:numerals` · `check:print` · `check:contrast` · `check:text-layout` · `check:vocab` |
+| نصّ داخل `.lab-stage` أو أي سطح مطبوع | كل ما سبق **و`check:print` قبل الدفع** — الطول يخرج عن الورقة قبل أن يخرج عن الشاشة |
+| مكوّن واجهة (تخطيط، عرض، طبقة) | التباين 18+18 · `check:tap` · `check:print` · `check:overflow` · `check:labels` · `check:rendered` · `check:focus` · `check:a11y` |
+| `dist/` أو `index.html` | `check:dist` · `check:numerals` · `check:rendered` · التباين 18+18 · `check:print` |
+| `docs/` | `check:claims` · `check:inventory` · `check:plants` · `check:tap` (الدفتر) |
+| `scripts/` أو `.github/` | `check:workflow` · `check:isolation` · `verify:ledger` |
+| بصمة الطبع (`BASELINE_*`) | التباين 18+18 وحده يعيد القياس؛ ولا تُحدَّث البصمة بلا بناء جديد |
+
+**والفرق الذي كلّف اليوم:** بوّابات تقرأ `dist/index.html` (وهي `check:dist`،
+`check:numerals`، `check:rendered`، التباين، `check:print`) تُمسك ما يظهر في الصفحة
+المبنية؛ وبوّابات تشغّل الصفحة وتقودها (`check:overflow`، `check:lab`،
+`check:stage`، `check:labels`، `check:text-layout`، `check:sim`، `check:focus`،
+`check:a11y`، `check:route`، `check:rail`، `check:touch`، `check:tap`) تُمسك ما لا
+يُرى في الشيفرة. الأولى تُقرأ، والثانية تُقاد — ولهذا لا تُغني إحداهما عن الأخرى.

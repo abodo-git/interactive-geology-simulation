@@ -157,7 +157,7 @@ export default function CrossSection({
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="xs-title" className="font-display text-sm font-black text-white">مقطع الأرض بمقياسه الحقيقي</h2>
         <p className="text-[15px] font-bold text-slate-400">
-          مقطع كامل من السطح إلى المركز، والخمس طبقات بحدودها الحقيقية في العمق. القشرة وحدها مرسومة أعرض من الحقيقة كي تُرى، ورقمها عند شريطها.
+          مقطع كامل من السطح إلى المركز، والطبقات الخمس بحدودها الحقيقية في العمق. القشرة وحدها مرسومة أعرض من الحقيقة كي تُرى، ورقمها عند شريطها.
           {Math.abs(interior.cmbDepth - coreBoundaries.cmbDepth) > 10 || Math.abs(interior.icbDepth - coreBoundaries.icbDepth) > 10
             ? ` · وحدّا اللب كما ضبطتهما في المختبر: ${interior.cmbDepth} و${interior.icbDepth} كم`
             : ""}

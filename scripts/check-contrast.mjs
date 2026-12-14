@@ -160,9 +160,9 @@ console.log(`BUILD-PRINT ${BUILD_PRINT || "no-dist"} INPUTS ${INPUTS_PRINT} BUIL
 // 49a7e9fe971a23b5 ← e93a57f37f808f84 ← 67ea5614d9c580e3، والبناء dfbb5219fc07460f ← 51a96ee588a6cbdb ← ad6f3a33d7cf9b35.
 // الأرضيات (4.5) والحدّ الأدنى (11px) والمسارات الثمانية عشر لم تُمَسّ: إعادة قياس
 // لا تخفيف — والنصّ الجديد أقصر من القديم في أطول حالة.
-const BASELINE_PRINT = "44df9bb0e6b15aee";
-const BASELINE_INPUTS = "03c2eb4de81ad974";
-const BASELINE_BUILT = "2026-12-14T16:14:43.088Z";
+const BASELINE_PRINT = "1a6413a88e6bfef2";
+const BASELINE_INPUTS = "dc1b04fd27817818";
+const BASELINE_BUILT = "2026-12-14T16:24:01.060Z";
 // الحارس الميكانيكي: هل تغيّر المصدر منذ أن قيس الخطّ؟ المقارنة ببصمة المصدر لا
 // بزمن الإيداع، لأنّ البناء يسبق الإيداع دائمًا في المسار السليم، فمقارنة زمن البناء
 // بزمن الإيداع كانت سترفض كلّ تسجيل صحيح. بصمة المصدر ترفض الحالة التي وقعت فعلًا:

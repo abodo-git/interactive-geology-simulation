@@ -18,6 +18,14 @@ interface Unit {
   facts: string[];
 }
 
+// مصادر الأرقام في حقائق هذه الوحدات (كل رقم في نصّ يقرأه زائر يُتبَّع إلى مصدره):
+// 541 مليون ← بداية دهر الحياة الظاهرة · https://en.wikipedia.org/wiki/Phanerozoic
+// 470 مليون ← أولى النباتات البرية في الأوردوفيشي الأوسط · https://en.wikipedia.org/wiki/Evolutionary_history_of_plants
+// 165 مليون ← مدى حكم الديناصورات · https://en.wikipedia.org/wiki/Dinosaur
+// 20 مليون  ← مدّة الانفجار الكامبري · https://en.wikipedia.org/wiki/Cambrian_explosion
+// 35% و70 سم ← ذروة أكسجين الكربوني وجناح الميغانيورا · https://en.wikipedia.org/wiki/Carboniferous · https://en.wikipedia.org/wiki/Meganeura
+// 300 ألف و12 ألف ← الإنسان العاقل والزراعة · https://en.wikipedia.org/wiki/Homo_sapiens · https://en.wikipedia.org/wiki/History_of_agriculture
+// 96% ← انقراض البرمي-الترياسي · https://en.wikipedia.org/wiki/Permian%E2%80%93Triassic_extinction_event
 const UNITS: Unit[] = [
   {
     id: "hadean", name: "الجهنمي", en: "Hadean", start: 4600, end: 4000, color: "#7f1d1d", level: "eon",

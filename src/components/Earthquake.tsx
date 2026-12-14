@@ -143,8 +143,13 @@ function estimatePGA(mw: number, depthKm: number): number {
   // المسافة الهيبوسنترية = √(depth² + epicDist²)
   const epicDist = 5;
   const Rhypo = Math.sqrt(depthKm * depthKm + epicDist * epicDist);
-  // معادلة توهين مبسّطة معايَرة على Boore-Atkinson عند عمق 15 كم:
-  // Mw5 ≈ 0.07g، Mw6 ≈ 0.16g، Mw7 ≈ 0.35g، Mw8 ≈ 0.78g، Mw9 ≈ 1.7g
+  // معادلة توهين مبسّطة، لم تُعايَر على نموذج منشور. قورنت بـ Boore & Atkinson 2008
+  // (Earthquake Spectra 24(1):99-138، PGA على صخر Vs30=760 م/ث، انزلاقي، Rjb=5 كم
+  // وهو ما يقابل عمق 15 كم مع مسافة أفقية 5 كم) بمعاملات OpenQuake:
+  //   Mw5: هنا 0.069g مقابل 0.095g · Mw6: 0.155 مقابل 0.199 · Mw7: 0.346 مقابل 0.318
+  //   Mw8: 0.776 مقابل 0.387، أي ضعف المنشور لأن المنشور يتشبّع والمعادلة هنا لا تتشبّع.
+  // وNGA لا تتغيّر بالعمق في الزلازل القشرية (عند Rjb=5 كم)، بينما هنا تتغيّر؛
+  // وصلاحيتها Mw 5-8 فقط، فما فوق 8 خارج نطاقها. القيمة اتجاهٌ تعليمي لا تنبؤ.
   // log₁₀(PGA) ≈ -1.38 + 0.35·Mw - 1.25·log₁₀(Rhypo) - 0.002·Rhypo
   // (المعامل 0.55 سابقاً كان يرفع Mw6 إلى 0.86g ويشبّع كل ما فوق Mw7 عند السقف، فيموت المنزلق)
   const logPGA = -1.38 + 0.35 * mw - 1.25 * Math.log10(Math.max(1, Rhypo)) - 0.002 * Rhypo;
@@ -1000,7 +1005,7 @@ export default function Earthquake() {
               {/* شريط تعليمي مختصر */}
               <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-[13px] leading-relaxed text-slate-400">
                 <ArrowDown className="inline size-3 text-wave ml-1" /> <b className="text-slate-300">عمق البؤرة</b> يخفف الموجات السطحية: 5 كم ← دمار مركّز، 300+ كم ← يُحس لكن دون أضرار تُذكر.
-                <br /><Clock className="inline size-3 text-ember ml-1 mt-0.5" /> <b className="text-slate-300">المدة</b> تضاعف الضرر التراكمي: 10 ث قد تسقط بعض المباني، 90 ث تسقط الباقي.
+                <br /><Clock className="inline size-3 text-ember ml-1 mt-0.5" /> <b className="text-slate-300">المدة</b> تزيد الضرر التراكمي: كلما طالت الهزة زاد ما يتراكم على المبنى نفسه.
               </div>
             </div>
           </Panel>

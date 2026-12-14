@@ -272,7 +272,7 @@ export default function SeismicLab() {
 
             <Panel title="كيف تعمل الطريقة؟" icon={Play}>
               <ol className="list-decimal space-y-1.5 pe-4 text-[13px] leading-relaxed text-slate-400">
-                <li>الزلزال يرسل موجات P سريعة ({VP} كم/ث) وموجات S أبطأ ({VS} كم/ث).</li>
+                <li>الزلزال يرسل موجات P سريعة ({VP} كم/ث) وموجات S أبطأ ({VS} كم/ث). هذان رقمان تقريبيان لقشرة الأرض، فالمسافة المحسوبة تقدير لا قياس.</li>
                 <li>المحطة تسجل فارق الوصول Δt؛ كلما بعدت المحطة كبر الفارق.</li>
                 <li>المسافة ≈ Δt × {KM_PER_SEC.toFixed(1)} كم. ارسم دائرة بهذا النصف قطر حول المحطة.</li>
                 <li>تقاطع {CIRCLES} من {STATIONS_TEXT} يحدد موقع المركز السطحي — وهذا ما تفعله شبكات الرصد الحقيقية.</li>

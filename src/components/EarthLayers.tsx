@@ -552,7 +552,7 @@ export default function EarthLayers() {
         {!selected && (
           <div className="stage-hint absolute bottom-3 left-1/2 hidden -translate-x-1/2 md:block">
             <div className="scene-tag !px-3.5 !py-2 text-[12px]">
-              <MousePointerClick className="size-4 text-magma" /> اختر طبقة من القائمة أو انقر على سطح النموذج
+              <MousePointerClick className="size-4 text-magma" /> اختر طبقة لتُبرز على النموذج، أو انقر على سطحه
             </div>
           </div>
         )}

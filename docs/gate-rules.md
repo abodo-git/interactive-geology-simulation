@@ -2247,7 +2247,16 @@ The general rule this adds to the ledger, next to "a series that cannot fail is 
 `.lab-stage` لم تُشغِّل البوّابة التي تقرأ الورقة المطبوعة. القاعدة التي تُتذكَّر لا
 تُعدَّد؛ فما ليس في جدول لا يعمل ولا يشتكي.
 
-الجدول مشتقّ من `gates-ledger.json` (56 بوّابة) ومن المسارات التي يفتحها كل فحص:
+**واقرأ هذا أولًا، فهو شرط قراءة الجدول لا خاتمته:** البوّابات في هذا المشروع صنفان
+لا صنف واحد. صنفٌ **يقرأ** `dist/index.html` — `check:dist` · `check:numerals` ·
+`check:rendered` · التباين · `check:print` — فيُمسك ما يظهر في الصفحة المبنية. وصنفٌ
+**يقود** الصفحة فعلًا — `check:overflow` · `check:lab` · `check:stage` ·
+`check:labels` · `check:text-layout` · `check:sim` · `check:focus` · `check:a11y` ·
+`check:route` · `check:rail` · `check:touch` · `check:tap` — فيُمسك ما لا يُرى في
+الشيفرة. الأولى تُقرأ، والثانية تُقاد، ولا تُغني إحداهما عن الأخرى: قائمة واحدة تُقرأ
+كأنها تكفي، وهي لا تكفي.
+
+والجدول تحته مشتقّ من `gates-ledger.json` (56 بوّابة) ومن المسارات التي يفتحها كل فحص:
 
 | ما تغيّر | البوّابات التي يستدعيها |
 |---|---|
@@ -2259,10 +2268,3 @@ The general rule this adds to the ledger, next to "a series that cannot fail is 
 | `docs/` | `check:claims` · `check:inventory` · `check:plants` · `check:tap` (الدفتر) |
 | `scripts/` أو `.github/` | `check:workflow` · `check:isolation` · `verify:ledger` |
 | بصمة الطبع (`BASELINE_*`) | التباين 18+18 وحده يعيد القياس؛ ولا تُحدَّث البصمة بلا بناء جديد |
-
-**والفرق الذي كلّف اليوم:** بوّابات تقرأ `dist/index.html` (وهي `check:dist`،
-`check:numerals`، `check:rendered`، التباين، `check:print`) تُمسك ما يظهر في الصفحة
-المبنية؛ وبوّابات تشغّل الصفحة وتقودها (`check:overflow`، `check:lab`،
-`check:stage`، `check:labels`، `check:text-layout`، `check:sim`، `check:focus`،
-`check:a11y`، `check:route`، `check:rail`، `check:touch`، `check:tap`) تُمسك ما لا
-يُرى في الشيفرة. الأولى تُقرأ، والثانية تُقاد — ولهذا لا تُغني إحداهما عن الأخرى.

@@ -101,6 +101,21 @@ export default function EarthLayers() {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     mount.appendChild(renderer.domElement);
 
+    // تركيب الصورة: النموذج نصف كرة، فمركز الكرة ليس مركز ما يُرى — والكاميرا
+    // تصوّب مركز الكرة، فيقع النصف المرئي يمين الإطار ويبقى نصف القماش فارغًا
+    // على الهاتف. قِيس في 14 ديسمبر: مركز الكتلة المرسومة يبعد عن مركز القماش
+    // 69 بكسل عند 360 و77 بكسل عند 1440. الإزاحة تُطبَّق على الإطار لا على
+    // الكاميرا، فتبقى الدورة حول مركز الكرة ولا تنجرف الصورة أثناء الدوران.
+    const FRAME_SHIFT_PX = 79;
+    const applyFrame = () => {
+      camera.setViewOffset(
+        mount.clientWidth, mount.clientHeight,
+        FRAME_SHIFT_PX, 0,
+        mount.clientWidth, mount.clientHeight,
+      );
+    };
+    applyFrame();
+
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     // 0.06 مرجعية على 60 إطار/ث، لا معامل لكل إطار (src/lib/time-damping.ts).
@@ -382,6 +397,7 @@ export default function EarthLayers() {
       camera.aspect = mount.clientWidth / mount.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(mount.clientWidth, mount.clientHeight);
+      applyFrame();
     };
     const ro = new ResizeObserver(onResize);
     ro.observe(mount);

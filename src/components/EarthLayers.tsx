@@ -441,10 +441,18 @@ export default function EarthLayers() {
         <InteriorLab interior={interior} onInterior={setInterior} onRun={showStage} />
       </div>
 
-      <div ref={stageRef} className="lab-stage order-1 relative flex flex-none flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a] md:block md:min-h-[420px] md:flex-1">
+      {/* الإطار يقول لك ما اخترت، ولا يُريك الطبقة: الأربع الداخلية غير مرسومة
+          في منظر الراحة، فلا هندسة يضيئها التوهّج. لونُ الإطار واسمُ الطبقة
+          يُقرآن ولو لم تُرسم الطبقة؛ أما رؤيتها فتأتي من التفكيك أو من المقطع. */}
+      <div ref={stageRef} style={selected ? { borderColor: selected.color, boxShadow: `0 0 0 1px ${selected.color} inset` } : undefined} className="lab-stage order-1 relative flex flex-none flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#05060a] md:block md:min-h-[420px] md:flex-1">
         {webgl ? (
           <>
           <div ref={mountRef} className="relative h-[52vh] min-h-[240px] max-h-[440px] shrink-0 md:h-auto md:max-h-none md:min-h-0 md:absolute md:inset-0" role="img" aria-label="نموذج ثلاثي الأبعاد لطبقات الأرض — اسحب للتدوير" aria-describedby="viz-desc" />
+          {selected && (
+            <p data-stage-layer className="pointer-events-none absolute left-1/2 top-1 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold text-white" style={{ borderColor: selected.color, background: "rgba(5,6,10,0.78)" }}>
+              {selected.name}
+            </p>
+          )}
           <p role="status" aria-live="polite" className="sr-only">{selected ? `${selected.name}: ${selected.depthLabel ?? "العمق"} ${selected.depthKm}، الحرارة ${selected.temp}، الحالة ${selected.state}` : "لم تُختر طبقة بعد. الاختيار من النموذج أو من غرفة التحكم."}</p>
           <p id="viz-desc" className="sr-only">كرة أرضية نصفها مقطوع: القشرة، الوشاح العلوي والسفلي، النواة الخارجية والداخلية. مقياس التفكيك يفصل الأغلفة، والنقر على طبقة يعرض عمقها وحرارتها وحالتها. النسب الحقيقية تُقرأ في المقطع المسطّح المجاور للكرة.</p>
         </>

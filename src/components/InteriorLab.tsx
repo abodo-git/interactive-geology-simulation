@@ -1,6 +1,6 @@
 // مختبر "ابنِ الداخل": الطالب يبني باطناً، يتوقّع ما تسجّله محطة، ثم يرى باطنه والسجل الحقيقي على حلقتين.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { buildProfile, curve, rayPath } from "../utils/rays.mjs";
+import { buildProfile, curve, rayPath, R_SURFACE, PREM_CMB, PREM_ICB } from "../utils/rays.mjs";
 import { coreBoundaries } from "../data/content";
 import { Panel, SliderRow } from "./ui";
 
@@ -38,7 +38,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
   const rIcb = R_EARTH - icbDepth;
   const prof = useMemo(() => buildProfile(rCmb, rIcb, solid), [rCmb, rIcb, solid]);
   const bins = useMemo<Bin[]>(() => curve(prof) as Bin[], [prof]);
-  const record = useMemo<Bin[]>(() => curve(buildProfile(3480, 1221.5, false)) as Bin[], []);
+  const record = useMemo<Bin[]>(() => curve(buildProfile(PREM_CMB, PREM_ICB, false)) as Bin[], []);
 
   const stations = STATIONS.map((d) => ({ d, model: keyOf(arrivesAt(bins, d)), record: keyOf(arrivesAt(record, d)) }));
   const modelKey = keyOf(arrivesAt(bins, ASK));
@@ -48,7 +48,7 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
   const SZ = 320, C = SZ / 2, R = 126;
   const pt = (deg: number, rKm: number, side = 1) => {
     const a = (deg * Math.PI) / 180;
-    const r = (rKm / 6368) * R;
+    const r = (rKm / R_SURFACE) * R;
     return [C + side * r * Math.sin(a), C - r * Math.cos(a)];
   };
   const rays = useMemo(() => {
@@ -150,8 +150,8 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
             data-stations={JSON.stringify(stations)}
             aria-label={`مقطع باطنك: حد اللب على عمق ${cmbDepth} كم، حد اللب الداخلي ${icbDepth} كم، اللب الخارجي ${solid ? "صلب" : "سائل"}. الحلقة الداخلية ما يسجّله باطنك، والخارجية ما يسجّله السجل.`}>
             <circle cx={C} cy={C} r={R} fill="#0b1220" stroke="#334155" strokeWidth={1} />
-            <circle cx={C} cy={C} r={(rCmb / 6368) * R} fill="#7c2d12" fillOpacity={0.55} stroke="#f97316" strokeWidth={1} />
-            <circle cx={C} cy={C} r={(rIcb / 6368) * R} fill={solid ? "#fde68a" : "#fbbf24"} fillOpacity={solid ? 0.55 : 0.25} stroke="#fbbf24" strokeWidth={1} />
+            <circle cx={C} cy={C} r={(rCmb / R_SURFACE) * R} fill="#7c2d12" fillOpacity={0.55} stroke="#f97316" strokeWidth={1} />
+            <circle cx={C} cy={C} r={(rIcb / R_SURFACE) * R} fill={solid ? "#fde68a" : "#fbbf24"} fillOpacity={solid ? 0.55 : 0.25} stroke="#fbbf24" strokeWidth={1} />
             {rays.map((r, i) => (
               <g key={i}>
                 <polyline points={r.d} fill="none" stroke={r.phase === "P" ? "#60a5fa" : "#f87171"}
@@ -176,8 +176,8 @@ export default function InteriorLab(props: { interior?: Interior; onInterior?: (
             })()}
             {stations.map(({ d, model: k, record: kt }) => {
               return [1, -1].map((side) => {
-                const [sx, sy] = pt(d, 6368, side * 1.06);
-                const [tx, ty] = pt(d, 6368, side * 1.13);
+                const [sx, sy] = pt(d, R_SURFACE, side * 1.06);
+                const [tx, ty] = pt(d, R_SURFACE, side * 1.13);
                 return (
                   <g key={`${d}-${side}`}>
                     <circle cx={sx} cy={sy} r={4.5} fill={colorOf(k)} stroke="#0b1220" strokeWidth={1} />

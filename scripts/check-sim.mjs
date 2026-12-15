@@ -51,10 +51,7 @@ const MMI = MMI_TABLE.map((r) => [r.max === null ? Infinity : r.max, r.word]);
 // الكلمة في الجدول مجرَّدة من التشكيل (صيغة مرجعية)، والمرسوم فيه تشكيل: «مدمر» مقابل
 // «مدمّر». تُنزع من المرسوم قبل المقارنة، وإلا صار التشكيل عيبًا في الصفحة.
 const norm = (s) => s.replace(/[\u064B-\u0652\u0670\u0640]/g, "");
-const bandLabel = (pga) => {
-  const hit = MMI.find(([lo]) => Number.isFinite(pga) && pga < lo);
-  return hit ? hit[1] : "(PGA غير مقروء)";
-};
+const bandAt = (pga) => MMI.find(([max]) => Number.isFinite(pga) && pga < max);
 
 // التوقّع، مكتوبًا هنا لا مستوردًا.
 const explosivity = (silica, gas) =>
@@ -302,54 +299,55 @@ for (const mw of [5.2, 7.2, 9.5]) {
 // لا يُتخطّى: يُقاس ما يراه القارئ فعلًا. رقمان متطابقان على الشاشة يجب أن
 // يحملا وسَمين مختلفين، وإلا فلا شيء يميّز الحالتين. هذا أقوى من قراءة القيمة
 // غير المقرَّبة: يُثبت أنّ الوسم هو ما يفرّق بينهما.
-let bandRuns = 0;
-let pairRuns = 0;
-const grid = [];
-for (let i = 10; i <= 95; i++) grid.push(Number((i / 10).toFixed(1)));
+let bandRuns = 0, pairRuns = 0, boundPlantInjected = false;
+const bandNames = new Set();
+const boundPlant = process.env.SIM_MMI_BOUND_PLANT === "1";
+const grid = Array.from({ length: 86 }, (_, i) => (i + 10) / 10);
 
-for (const [threshold] of MMI.slice(0, 8)) {
-  const below = grid.filter((m) => expectPGA(m, depth) < threshold).pop();
-  const above = grid.find((m) => expectPGA(m, depth) > threshold);
-  if (below === undefined) {
-    // الحدّ الذي لا تُصيبه درجة داخل مدى المقياس عند العمق المقيس. والجملة تقول ما
-    // قِيس ولا تدّعي أكثر: «لا يُبلَغ بتغيير المقياس وحده عند هذا العمق»، لا «غير
-    // قابل للوصول من الواجهة». الفرق ليس لفظيًّا: Mw 1 مع عمق 25 كم يعطي 0.00145 g،
-    // أي أن الشريط الأول يُبلَغ بالعمق. الجملة الأولى كانت تقول «لا يُبلَغ أصلًا» وكانت
-    // خطأً في مداها، ورُفعت إلى main على أنها عيب في المنزلق (2026-12-15).
-    lines.push(`   الحدّ ${threshold} g لا يُبلَغ بتغيير المقياس وحده عند عمق ${depth} كم: أدنى درجة (Mw 1) تعطي ${expectPGA(1, depth).toFixed(4)} g — وMw 1 مع عمق 700 كم يعطي ${expectPGA(1, 700).toExponential(2)} g، فالشريط الأدنى يُبلَغ من منزلق العمق`);
-    continue;
-  }
-  if (above === undefined) { lines.push(`   الحدّ ${threshold} g: لا درجة فوقه داخل مدى المنزلق`); continue; }
-  const read = async (mw) => {
-    await setRange("مقياس العزم (Mw)", mw);
+for (const [threshold] of MMI.slice(0, -1)) {
+  // أول حدّ لا يُبلَغ بتغيير المقدار وحده عند 15 كم؛ نحرّك العمق كما يفعل القارئ.
+  const pairDepth = threshold === MMI[0][0] ? 25 : depth;
+  const below = grid.filter((m) => expectPGA(m, pairDepth) < threshold).pop();
+  const above = grid.find((m) => expectPGA(m, pairDepth) >= threshold);
+  if (below === undefined || above === undefined) { fail(`quake: لا زوج حول ${threshold} g عند عمق ${pairDepth} كم`); continue; }
+  if (await setRange("عمق البؤرة (كم)", pairDepth) !== "ok") { fail(`quake: شريط العمق مفقود عند حدّ ${threshold} g`); continue; }
+  const pgaTexts = [];
+  for (const mw of [below, above]) {
+    if (await setRange("مقياس العزم (Mw)", mw) !== "ok") { fail(`quake: شريط المقدار مفقود عند Mw ${mw}`); continue; }
     await sleep(140);
-    return { mw, pgaText: await readAfter("PGA المتوقع"), label: await readAfter("الشدة المتوقعة على السطح") };
-  };
-  const lo = await read(below);
-  const hi = await read(above);
-  const wantLo = bandLabel(expectPGA(below, depth));
-  const wantHi = bandLabel(expectPGA(above, depth));
-  const sameText = String(lo.pgaText).trim() === String(hi.pgaText).trim();
-  if (sameText) {
-    pairRuns++;
-    if (!lo.label || !hi.label || lo.label === hi.label) {
-      fail(`quake: عند الحدّ ${threshold} g يعرض الموضعان ${lo.pgaText} الوسم نفسه «${lo.label}» — رقم واحد لحالتين ولا شيء يفرّقهما`);
-    } else if (!lo.label.includes(wantLo) || !hi.label.includes(wantHi)) {
-      fail(`quake: عند الحدّ ${threshold} g الوسمان «${lo.label}» و«${hi.label}» لا يطابقان ${wantLo} و${wantHi}`);
-    }
-    continue;
-  }
-  for (const r of [lo, hi]) {
+    const [max, wantLabel] = bandAt(expectPGA(mw, pairDepth));
+    const wantBound = Number.isFinite(max) ? `أقل من ${max} g` : `أعلى من ${MMI.at(-2)[0]} g`;
+    const pgaText = await readAfter("PGA المتوقع");
+    const label = await readAfter("الشدة المتوقعة على السطح");
+    // الضابط يغيّر رقم الحدّ في العقدة المرسومة فقط؛ تُعاد قبل قراءة الموضع التالي.
+    const plantHere = boundPlant && !boundPlantInjected && max === 0.092;
+    const observed = await evaluate(`(() => {
+      const el = document.querySelector('[data-mmi-bound]');
+      if (!el || !el.getClientRects().length) return { bound: null, planted: false };
+      const node = el.firstChild;
+      const original = node?.nodeType === 3 ? node.nodeValue : '';
+      const altered = ${plantHere} ? original.replace('0.092', '0.093') : original;
+      if (altered !== original) node.nodeValue = altered;
+      const bound = el.innerText.trim().replace(/\\s+/g, ' ');
+      if (altered !== original) node.nodeValue = original;
+      return { bound, planted: altered !== original };
+    })()`);
+    if (observed?.planted) boundPlantInjected = true;
     bandRuns++;
-    // النطاق المتوقّع من القيمة الحقيقية لا من الرقم المقرَّب: قرب الحدّ يعرض
-    // النصّ 0.014 عن قيمة 0.0138، فحكمُ الوسم على النصّ المقرَّب يقلبه نطاقًا.
-    const wantLabel = bandLabel(expectPGA(r.mw, depth));
-    if (!r.label || !norm(r.label).includes(wantLabel)) {
-      fail(`quake: عند Mw ${r.mw} والـPGA المرسوم ${r.pgaText} الوسم «${r.label}» والنطاق المتوقّع «${wantLabel}» — الحدّ ${threshold} g`);
-    }
+    pgaTexts.push({ pgaText, label });
+    const word = norm(label || "").split("—")[0].trim();
+    if (word !== wantLabel) fail(`quake: عند Mw ${mw} وعمق ${pairDepth} كم، الوسم «${label}» والمتوقّع «${wantLabel}»`);
+    if (observed?.bound !== wantBound) fail(`quake: عند Mw ${mw} وعمق ${pairDepth} كم، حدّ الشدة المرسوم «${observed?.bound ?? "غير مقروء"}»، والمتوقّع «${wantBound}»`);
+    if (word === wantLabel && observed?.bound === wantBound) bandNames.add(wantLabel);
+  }
+  if (pgaTexts.length === 2 && pgaTexts[0].pgaText && pgaTexts[0].pgaText === pgaTexts[1].pgaText) {
+    pairRuns++;
+    if (pgaTexts[0].label === pgaTexts[1].label) fail(`quake: حول ${threshold} g، الرقمان المقرّبان والوسمان متطابقان`);
   }
 }
-if (!failures.some((f) => f.startsWith("quake"))) pass(`الزلزال: PGA عند 5.2/7.2/9.5 يطابق النموذج، و${bandRuns} موضعًا في نطاقه، و${pairRuns} حدًّا يُقاس بوسمين مختلفين لرقم واحد`);
+if (!boundPlant && bandNames.size !== MMI.length) fail(`quake: حقّق الوسم والحدّ في ${bandNames.size} نطاقات من ${MMI.length}`);
+if (boundPlant && !boundPlantInjected) fail("quake: ضابط حدّ الشدّة لم يجد الرقم الذي يغيّره");
+if (!failures.some((f) => f.startsWith("quake"))) pass(`الزلزال: PGA عند 5.2/7.2/9.5 يطابق النموذج؛ في ${bandRuns} موضعًا طابق الوسم وحدّه المرسوم (${bandNames.size} نطاقات)؛ ${pairRuns} زوجًا له نفس PGA المقرّب`);
 }
 
 process.on("uncaughtException", (err) => {

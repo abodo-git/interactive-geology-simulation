@@ -167,7 +167,30 @@ const PLANT_CI = process.env.PRINT_PLANT_CI === "1";
 const PLANT_HTML = {
   "1": "<style>@media print{main{display:none!important}}</style>",
   uniform: "<script>(function(){var o=HTMLCanvasElement.prototype.toDataURL;HTMLCanvasElement.prototype.toDataURL=function(){var c=document.createElement('canvas');c.width=this.width||8;c.height=this.height||8;var g=c.getContext('2d');g.fillStyle='#0a0a0a';g.fillRect(0,0,c.width,c.height);return o.call(c);};})();</script>",
-  overlap: "<style>@media print{.lab-stage > .print-flow{position:absolute!important;bottom:0!important;left:0!important;width:292px!important}}</style>",
+  // غرس التصادم: صندوق نصّ يُحقن فوق أوّل صندوق نصّ في الورقة، في أي مسار. كان
+  // CSS على `.lab-stage > .print-flow`، وهو موجود في ثلاثة مسارات فقط، فلم تُشهَد
+  // البوّابة تحمرّ على تصادم في الأربعة الباقية. الحقن هنا لا يعرف أيّ مختبر:
+  // يأخذ أوّل عنصر له نصّ ويضع فوقه صندوقًا آخر، فيتساوى الموضعان في كل مسار.
+  overlap: `<script>(function(){
+    function plant(){
+      if (document.querySelector('[data-print-plant]')) return;
+      var cands = [].slice.call(document.querySelectorAll('main *')).filter(function(el){
+        var r = el.getBoundingClientRect();
+        return r.width > 40 && r.height > 8 && el.children.length === 0 && (el.textContent || '').trim().length > 3;
+      });
+      if (!cands.length) return;
+      var r = cands[0].getBoundingClientRect();
+      var d = document.createElement('div');
+      d.setAttribute('data-print-plant', 'overlap');
+      d.textContent = 'غرس التصادم على الورق';
+      d.style.cssText = 'position:absolute;left:' + Math.round(r.left + 6) + 'px;top:' + Math.round(r.top + window.scrollY + 2) + 'px;width:210px;font-size:14px;line-height:18px;color:#000;background:#fff;z-index:9';
+      document.body.appendChild(d);
+    }
+    if (document.readyState !== 'loading') plant();
+    document.addEventListener('DOMContentLoaded', plant);
+    window.addEventListener('beforeprint', plant);
+    setTimeout(plant, 900); setTimeout(plant, 1800);
+  })();</script>`,
   frozen: "<script>(function(){var o=HTMLCanvasElement.prototype.toDataURL,first=null;HTMLCanvasElement.prototype.toDataURL=function(){if(!first)first=o.call(this);return first;};})();</script>",
 };
 const INDEX = join(DIST, "index.html");
@@ -453,12 +476,16 @@ try {
     const named = capFails.filter((f) => f.includes("يتراكب مع «"));
     // الغرس 1 يزعم أنه يُسقط كل مسار مطبوع، فيُشترط ذلك لا «مسارًا واحدًا». وكان
     // الشرط plantHits.length > 0، فمرّ الغرس على أربعة مسارات لم يحمرّ فيها شيء.
-    const missed = PLANT === "1" ? MINE.map((r) => r.route).filter((r) => !plantHits.includes(r)) : [];
-    const proven = PLANT === "1" ? plantHits.length > 0 && missed.length === 0 : PLANT === "uniform" ? capBland : PLANT === "overlap" ? named.length > 0 : capFrozen;
+    // التصادم أيضًا يُشترط في كل مسار مطبوع: الغرس الذي يعمل في مسار واحد لا
+    // يُثبت أن البوّابة ترى تصادمًا في البقية.
+    const namedRoutes = [...new Set(named.map((f) => f.split(":")[0].trim()))];
+    const missed = PLANT === "1" ? MINE.map((r) => r.route).filter((r) => !plantHits.includes(r))
+      : PLANT === "overlap" ? MINE.map((r) => r.route).filter((r) => !namedRoutes.includes(r)) : [];
+    const proven = PLANT === "1" ? plantHits.length > 0 && missed.length === 0 : PLANT === "uniform" ? capBland : PLANT === "overlap" ? named.length > 0 && missed.length === 0 : capFrozen;
     if (!proven) { console.error(`✗ الغرس «${PLANT}» لم يُكشف${missed.length ? `: ${missed.length} من ${MINE.length} لم تسقط (${missed.join("، ")}) — البوّابة لا ترى اختفاء نصّها` : ""}`); process.exitCode = 1; }
     else if (PLANT === "1") console.log(`✓ الغرس كُشف: ${plantHits.length} من ${MINE.length} سقطت بنصّ قصير بعد إخفاء main (${plantHits.join("، ")})`);
     else if (PLANT === "uniform") console.log("✓ الغرس كُشف: لقطة بلون واحد أسقطت قياس التباين — وجود <img> أو سلسلة base64 لا يكفي، والباقي مرّ");
-    else if (PLANT === "overlap") console.log(`✓ الغرس كُشف: ${named.length} تصادمًا سُمّي فيه الصندوقان — مثال: ${named[0]}`);
+    else if (PLANT === "overlap") console.log(`✓ الغرس كُشف: ${named.length} تصادمًا سُمّي فيه الصندوقان في ${namedRoutes.length} من ${MINE.length} مسارًا (${namedRoutes.join("، ")}) — مثال: ${named[0]}`);
     else console.log("✓ الغرس كُشف: تجميد أول لقطة أسقط فرق تغيير الحالة — اللقطة لا تتبع الحالة المعروضة، والباقي مرّ");
     restore();
     process.exit(process.exitCode || 0);
@@ -475,7 +502,7 @@ try {
   }
   const totalS = Math.round((Date.now() - gateT0) / 1000);
   console.log(`⏱ الطباعة: ${totalS} ث للمسارات ${MINE.length} · السقف ${PRINT_TOTAL_BUDGET_S} ث · الهامش ${PRINT_TOTAL_BUDGET_S - totalS} ث${unmeasured.length ? ` · ${unmeasured.length} بلا قياس` : ""}`);
-  if (!failed && !unmeasured.length && !capUnmeasured.length) console.log(`${successHead({ mine: MINE, total: ROUTES_TOTAL, notRun: NOT_RUN })} · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يعيد صندوقًا إلى absolute — عائلة عيب الزلازل؛ تصادم من سبب آخر لم يُشهَد أحمر · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة يُخفي main فيُسقط كل مسار مطبوع، ويشترط الفحص أن تسقط السبعة لا واحدًا`);
+  if (!failed && !unmeasured.length && !capUnmeasured.length) console.log(`${successHead({ mine: MINE, total: ROUTES_TOTAL, notRun: NOT_RUN })} · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يحقن صندوق نصّ فوق أوّل صندوق في الورقة، ويشترط الفحص أن يُسمّى تصادم في كل مسار مطبوع · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة يُخفي main فيُسقط كل مسار مطبوع، ويشترط الفحص أن تسقط السبعة لا واحدًا`);
 } finally {
   preview.kill("SIGTERM");
 }

@@ -161,16 +161,9 @@ function estimatePGA(mw: number, depthKm: number): number {
 // الحدّ يُعاد مع التسمية: التسارع المطبوع مقرَّب إلى منزلتين، والتسمية تُحسب من
 // غير المقرَّب، فعند الحدّ يظهر «0.04 g» مع «خفيف» وعتبته 0.039. الرقمان
 // صحيحان ويفترقان في العين. فيُطبع الحدّ نفسه مع التسمية، فيُقرأ الرقم بمرجعه.
-// عتبات الشدة ليست أرقامًا مختارة: هي جدول PGA↔MMI المنشور، والحدّ الأعلى ثابت واحد.
-// المصدر: USGS ShakeMap Instrumental Intensity (Worden et al. 2012, BSSA 102(1):204-221،
-// doi:10.1785/0120110156)، والجدول كما يُعاد نشره في:
-// https://dnrc.mt.gov/_docs/water/Dam_Safety/PROGRAM_TECHNICAL_NOTES/Technical_Notes/Technical_Note_3/Earthquake_Response/USGS-PGA-correlation.pdf
-//   < 0.0017g not felt · 0.0017–0.014 weak · 0.014–0.039 light · 0.039–0.092 moderate
-//   0.092–0.18 strong · 0.18–0.34 very strong · 0.34–0.65 severe · 0.65–1.24 violent
-//   > 1.24 extreme
-// والكلمات العربية ترجمة وصف الجدول (perceived shaking / potential damage) لا وصفًا من
-// عندنا: الشريط 0.039–0.092 ضرره «خفيف جدًا»، فيه تتكسر أطباق ونوافذ؛ وتشقّق الجصّ
-// للشريط الذي فوقه. وcheck:mmi-scale يقارن كل حدّ بهذا الجدول.
+// نطاقات تعليمية من جدول التسارع المنشور لدى إدارة الموارد الطبيعية في مونتانا.
+// المرجع وحدود المقارنة في scripts/lib/mmi-table.mjs؛ يقارن به check:model.
+// الجدول يصف ضررًا محتملًا، وليس معايرة لمعادلة PGA أو تنبؤًا بضرر مبنى بعينه.
 const MMI_TOP = 1.24;
 
 function mmiFromPGA(pgaG: number): { label: string; color: string; bound: number | null } {

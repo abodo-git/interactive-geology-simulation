@@ -5,9 +5,9 @@
 // الذي تسمّيه الثالثة «عنيف». ثلاث نسخ تتفق اليوم تفترق بعد شهر، والفرق يُقرأ عيبًا في
 // الصفحة لا في الجدول. فهنا موضع واحد، وكل حكم يستورد منه.
 //
-// المصدر: USGS ShakeMap Instrumental Intensity (Worden et al. 2012، BSSA 102(1):204-221،
-// doi:10.1785/0120110156)، كما يُعاد نشره في جدول USGS:
+// المصدر المباشر لهذه العتبات هو جدول التسارع المنشور لدى إدارة الموارد الطبيعية في مونتانا:
 // https://dnrc.mt.gov/_docs/water/Dam_Safety/PROGRAM_TECHNICAL_NOTES/Technical_Notes/Technical_Note_3/Earthquake_Response/USGS-PGA-correlation.pdf
+// ليست هذه العتبات ناتج تطبيق معادلة Worden et al. 2012. انظر البند 27 في سجل القراءة.
 //
 // max: الحدّ الأعلى للشريط بالـg (null = مفتوح من الأعلى).
 // shaking: وصف الجدول بالإنجليزية كما نُشر.

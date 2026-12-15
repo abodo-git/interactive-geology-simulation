@@ -1,9 +1,10 @@
 // حراسة النموذج العددي في مختبر الزلازل:
 // 1) معاملات معادلة التوهين تُقرأ من المصدر وتُقيَّم عند نقاط مرجعية منشورة.
-// 2) حدود نطاقات الشدة (PGA → MMI) تطابق عتبات USGS المعتمدة.
+// 2) حدود نطاقات الشدة (PGA → MMI) تطابق جدول مونتانا الذي يتبعه المختبر.
 // أي انحراف يفشل البناء — لأن الرقم الصامت يعود إلى قيمته القديمة دون أن يشتكي أحد.
 import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { MMI_TABLE, MMI_TOP } from "./lib/mmi-table.mjs";
+import { frameDamping } from "../src/lib/time-damping.ts";
 
 // الغرس: MODEL_PLANT=1 ينسخ المصدر إلى ملف مؤقّت ويزحزح معامل التوهين b بمقدار
 // +0.4، ويجب أن يخرج الفحص أحمر. البوّابة تقرأ مسارًا قابلًا للاستبدال لهذا
@@ -132,12 +133,35 @@ console.log(`✓ نموذج البركان سليم: اللزوجة 10²–10¹�
 
 console.log(`✓ نموذج الزلزال سليم: معاملات ${a}/${b}/${c}/${d}، ${windows.length} نقطة مرجعية، ${th.length} عتبة شدة على جدول PGA↔MMI المنشور`);
 
+// بقاء جزء الحركة بعد 0.3 ث: المرجع المستقل هو 18 خطوة على 60 إطار/ث.
+// نقارن نفس المدة بأربع سلاسل منتظمة وسلسلة متغيرة، لا نختبر زمن رسم المشهد.
+const schedules = [20, 30, 60, 120].map((fps) => ({ name: `${fps} fps`, deltas: Array.from({ length: fps * 0.3 }, () => 1 / fps) }));
+schedules.push({ name: "uneven", deltas: [0.012, 0.038, 0.05, 0.009, 0.091, 0.1] });
+const bases = [0.06, 0.35];
+const tolerance = 1e-12;
+let worst = 0, controlMisses = 0;
+const remaining = (deltas, coefficient) => deltas.reduce((r, dt) => r * (1 - coefficient(dt)), 1);
+for (const base of bases) {
+  const expected = (1 - base) ** 18;
+  for (const { name, deltas } of schedules) {
+    const got = remaining(deltas, (dt) => frameDamping(base, dt));
+    const error = Math.abs(got - expected);
+    if (!Number.isFinite(error) || error > tolerance) fail(`التخميد العددي عند ${name} بمعامل ${base}: الباقي ${got} بدل ${expected}`);
+    worst = Math.max(worst, error);
+    // ضابط سلبي: المعامل ثابت لكل إطار كما كان قبل الإصلاح.
+    const wrong = Math.abs(remaining(deltas, () => base) - expected) > tolerance;
+    if (wrong) controlMisses++;
+    if (wrong !== (name !== "60 fps")) fail(`ضابط التخميد الثابت لم يميّز ${name} بمعامل ${base}`);
+  }
+}
+console.log(`· التخميد العددي عند 0.3 ث: ${bases.length * schedules.length} حالة · أكبر فرق ${worst.toExponential(2)} · فرق الضابط الثابت في ${controlMisses} حالات؛ لا قياس للمتصفّح`);
+
 // كل الفحوص نُفِّذت حتى آخر سطر: الإخفاقات تُجمع وتُطبع معًا. توقّف الملف
 // عند أول إخفاق كان يخفي بقية الفحوص، فيبقى نصف البوابة كودًا لم يُشاهد.
 // سطر الحصيلة: كم تأكيدًا جرى وكم تُخطّي ولماذا. التخطّي بسبب قراءة فاشلة
 // إخفاق لا تخطٍّ — وإلا صار «أفشل ثم أكمل» يعني «أفشل، وتخطَّ تسعة، واطبع
 // نجاحًا». التخطّي المُعلَّل بسبب غير القراءة يبقى تخطيًا ويُطبع باسمه.
-const ran = (pga ? windows.length : 0) + th.length + (flat.length ? 1 : 0) + (e === null ? 0 : 2);
+const ran = (pga ? windows.length : 0) + th.length + (flat.length ? 1 : 0) + (e === null ? 0 : 2) + 2 * bases.length * schedules.length;
 console.log(`• الحصيلة: ${ran} تأكيدًا جرى، ${skipped.length} مجموعة تُخطّيت${skipped.length ? ` — ${skipped.join(" · ")}` : ""}`);
 if (PLANT) {
   const what = { "1": "زحزحة معامل التوهين b بمقدار 0.4", b: "زحزحة معامل التوهين b بمقدار 0.4", bound: "حدّ شدة مُزحزَح 0.0017 ← 0.002", label: "كلمة شريط مبدَّلة عنيف ← كارثي", top: "ثابت MMI_TOP محرَّك إلى 1.3", literal: "«1.24» مكتوب بيد في نصّ" }[PLANT];

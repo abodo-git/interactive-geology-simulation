@@ -161,15 +161,27 @@ function estimatePGA(mw: number, depthKm: number): number {
 // الحدّ يُعاد مع التسمية: التسارع المطبوع مقرَّب إلى منزلتين، والتسمية تُحسب من
 // غير المقرَّب، فعند الحدّ يظهر «0.04 g» مع «خفيف» وعتبته 0.039. الرقمان
 // صحيحان ويفترقان في العين. فيُطبع الحدّ نفسه مع التسمية، فيُقرأ الرقم بمرجعه.
+// عتبات الشدة ليست أرقامًا مختارة: هي جدول PGA↔MMI المنشور، والحدّ الأعلى ثابت واحد.
+// المصدر: USGS ShakeMap Instrumental Intensity (Worden et al. 2012, BSSA 102(1):204-221،
+// doi:10.1785/0120110156)، والجدول كما يُعاد نشره في:
+// https://dnrc.mt.gov/_docs/water/Dam_Safety/PROGRAM_TECHNICAL_NOTES/Technical_Notes/Technical_Note_3/Earthquake_Response/USGS-PGA-correlation.pdf
+//   < 0.0017g not felt · 0.0017–0.014 weak · 0.014–0.039 light · 0.039–0.092 moderate
+//   0.092–0.18 strong · 0.18–0.34 very strong · 0.34–0.65 severe · 0.65–1.24 violent
+//   > 1.24 extreme
+// والكلمات العربية ترجمة وصف الجدول (perceived shaking / potential damage) لا وصفًا من
+// عندنا: الشريط 0.039–0.092 ضرره «خفيف جدًا»، فيه تتكسر أطباق ونوافذ؛ وتشقّق الجصّ
+// للشريط الذي فوقه. وcheck:mmi-scale يقارن كل حدّ بهذا الجدول.
+const MMI_TOP = 1.24;
+
 function mmiFromPGA(pgaG: number): { label: string; color: string; bound: number | null } {
-  if (pgaG < 0.002) return { label: "ضعيف جداً — بالكاد يُسجَّل", color: "#22c55e", bound: 0.002 };
+  if (pgaG < 0.0017) return { label: "لا يُحس — بالكاد يُسجَّل", color: "#22c55e", bound: 0.0017 };
   if (pgaG < 0.014) return { label: "ضعيف — يُحس داخلياً فقط", color: "#4ade80", bound: 0.014 };
   if (pgaG < 0.039) return { label: "خفيف — تهتز الأثاث والنوافذ", color: "#a3e635", bound: 0.039 };
-  if (pgaG < 0.092) return { label: "متوسط — تتشقق جدران بعض المباني", color: "#fbbf24", bound: 0.092 };
+  if (pgaG < 0.092) return { label: "متوسط — تتكسر الأطباق والنوافذ", color: "#fbbf24", bound: 0.092 };
   if (pgaG < 0.18) return { label: "قوي — أضرار خفيفة بالمباني الضعيفة", color: "#fb923c", bound: 0.18 };
   if (pgaG < 0.34) return { label: "شديد — أضرار متوسطة بمبانٍ غير مقاومة", color: "#f97316", bound: 0.34 };
   if (pgaG < 0.65) return { label: "مدمّر — انهيارات جزئية بالمباني", color: "#ef4444", bound: 0.65 };
-  if (pgaG < 1.24) return { label: "كارثي — دمار واسع واقع", color: "#dc2626", bound: 1.24 };
+  if (pgaG < MMI_TOP) return { label: "عنيف — أضرار جسيمة في المباني", color: "#dc2626", bound: MMI_TOP };
   return { label: "هائل — تدمير شبه شامل", color: "#991b1b", bound: null };
 }
 
@@ -209,7 +221,7 @@ export default function Earthquake() {
   // ما يرسمه المنزلق يُقرأ كما هو: التسارع والشدة مع حدّها، لا رقم مكرّر الحساب
   useEffect(() => {
     simState.quake.pga = expectedPGA;
-    simState.quake.mmi = `${mmi.label} (${mmi.bound === null ? "أعلى من 1.24" : `أقل من ${mmi.bound}`} g)`;
+    simState.quake.mmi = `${mmi.label} (${mmi.bound === null ? `أعلى من ${MMI_TOP}` : `أقل من ${mmi.bound}`} g)`;
   }, [expectedPGA, mmi]);
   const depthLabel = depth <= 70 ? "ضحل" : depth <= 300 ? "متوسط العمق" : "عميق";
 
@@ -937,7 +949,7 @@ export default function Earthquake() {
           <>
           <div ref={mountRef} className="order-1 relative h-[38vh] min-h-[200px] sm:order-none sm:absolute sm:inset-0 sm:h-auto sm:min-h-0" role="img" aria-label="مشهد ثلاثي الأبعاد لمدينة أثناء هزة أرضية" aria-describedby="viz-desc" />
           {/* الرقم نفسه بصياغته نفسها: toFixed(2) كان يقول «0.00 g» للقارئ بينما الشاشة تقول «0.005 g» */}
-          <p role="status" aria-live="polite" className="sr-only">{`الشدة على مقياس ميركالي: ${mmi.label}، ${mmi.bound === null ? "أعلى من 1.24" : `أقل من ${mmi.bound}`} g، والتسارع الأرضي ${pgaText(expectedPGA)} g`}</p>
+          <p role="status" aria-live="polite" className="sr-only">{`الشدة على مقياس ميركالي: ${mmi.label}، ${mmi.bound === null ? `أعلى من ${MMI_TOP}` : `أقل من ${mmi.bound}`} g، والتسارع الأرضي ${pgaText(expectedPGA)} g`}</p>
           <p id="viz-desc" className="sr-only">مشهد مدينة على سطح صخري يتغير بحسب نوع الفالق وقوة الزلزال وعمق البؤرة والمسافة. النتائج تُقرأ كقيم تسارع أرضي ومقياس ميركالي في لوحة التحكم.</p>
         </>
         ) : (
@@ -990,7 +1002,7 @@ export default function Earthquake() {
                 <div className="text-[13px] font-bold text-slate-400">الشدة المتوقعة على السطح</div>
                 <div className="font-display text-[13px] font-black" style={{ color: mmi.color }}>{mmi.label}</div>
                 <div data-mmi-bound className="mt-0.5 text-[12px] font-bold text-slate-400" style={{ fontVariantNumeric: "tabular-nums" }}>
-                  {mmi.bound === null ? "أعلى من 1.24 g" : `أقل من ${mmi.bound} g`}
+                  {mmi.bound === null ? `أعلى من ${MMI_TOP} g` : `أقل من ${mmi.bound} g`}
                 </div>
               </div>
               <p data-pga-note className="px-1 text-center text-[15px] font-bold leading-relaxed text-slate-400">التسارع تقدير تقريبي: قريب من القيم المنشورة حتى Mw 7، ويبالغ فوق ذلك.</p>

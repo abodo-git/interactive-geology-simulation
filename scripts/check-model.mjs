@@ -7,17 +7,28 @@ import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 // الغرس: MODEL_PLANT=1 ينسخ المصدر إلى ملف مؤقّت ويزحزح معامل التوهين b بمقدار
 // +0.4، ويجب أن يخرج الفحص أحمر. البوّابة تقرأ مسارًا قابلًا للاستبدال لهذا
 // الغرض وحده؛ المسار الافتراضي هو المصدر الحقيقي.
-const PLANT = process.env.MODEL_PLANT === "1";
+const PLANT = process.env.MODEL_PLANT || "";
 const EQ_PATH = "src/components/Earthquake.tsx";
 const VOL_PATH = "src/components/Volcano.tsx";
 let eqPath = EQ_PATH, volPath = VOL_PATH;
 const temp = [];
 if (PLANT) {
-  const eqSrc = readFileSync(EQ_PATH, "utf8");
-  const shifted = eqSrc.replace(/(const logPGA = -?[\d.]+ \+ )([\d.]+)( \* mw)/, (m, a, b, c) => a + (Number(b) + 0.4).toFixed(2) + c);
-  if (shifted === eqSrc) { console.error("✗ الغرس لم يُطبَّق: لم أجد معامل b في المعادلة"); process.exit(1); }
+  let eqSrc = readFileSync(EQ_PATH, "utf8");
+  const apply = (name, fn) => {
+    const out = fn(eqSrc);
+    if (out === eqSrc) { console.error(`✗ الغرس ${name} لم يُطبَّق: لم أجد موضعه في المصدر`); process.exit(1); }
+    eqSrc = out;
+  };
+  // 1 = زحزحة معامل التوهين (الغرس الأصلي). والباقي يغرس عيبًا في جدول الشدة وحده،
+  // فكل تأكيد جديد في هذا الملف له نبات يثبت أنه يُرى أحمر.
+  if (PLANT === "1" || PLANT === "b") apply("b", (t) => t.replace(/(const logPGA = -?[\d.]+ \+ )([\d.]+)( \* mw)/, (m, a, b, c) => a + (Number(b) + 0.4).toFixed(2) + c));
+  if (PLANT === "bound") apply("bound", (t) => t.replace("if (pgaG < 0.0017)", "if (pgaG < 0.002)"));
+  if (PLANT === "label") apply("label", (t) => t.replace('"عنيف — أضرار جسيمة في المباني"', '"كارثي — أضرار جسيمة في المباني"'));
+  if (PLANT === "top") apply("top", (t) => t.replace("const MMI_TOP = 1.24;", "const MMI_TOP = 1.3;"));
+  if (PLANT === "literal") apply("literal", (t) => t.replace('role="status"', 'data-plant="أعلى من 1.24 g" role="status"'));
+  if (!["1", "b", "bound", "label", "top", "literal"].includes(PLANT)) { console.error(`✗ غرس غير معروف: ${PLANT}`); process.exit(2); }
   eqPath = "/tmp/__plant-earthquake.tsx";
-  writeFileSync(eqPath, shifted); temp.push(eqPath);
+  writeFileSync(eqPath, eqSrc); temp.push(eqPath);
 }
 process.on("exit", () => { for (const f of temp) { try { unlinkSync(f); } catch { /* رُفع */ } } });
 const src = readFileSync(eqPath, "utf8");
@@ -59,13 +70,60 @@ for (let mw = 4; mw <= 8; mw++) {
 // العمق يجب أن يخفّض الشدة (زلزال عميق 300 كم أضعف من ضحل 10 كم بالدرجة نفسها)
 if (!(pga(7, 300) < pga(7, 10) / 4)) fail("العمق لا يخفّض PGA بما يكفي — منزلق العمق ميت");
 
-// ===== 2) حدود نطاقات الشدة =====
+// ===== 2) حدود نطاقات الشدة: الجدول المنشور، لا أرقام تبدو معقولة =====
+// الجدول المنشور (USGS ShakeMap Instrumental Intensity، Worden et al. 2012، BSSA 102(1):204-221،
+// doi:10.1785/0120110156، كما يُعاد نشره في جدول USGS):
+// https://dnrc.mt.gov/_docs/water/Dam_Safety/PROGRAM_TECHNICAL_NOTES/Technical_Notes/Technical_Note_3/Earthquake_Response/USGS-PGA-correlation.pdf
+//   <0.0017 not felt · 0.0017–0.014 weak · 0.014–0.039 light · 0.039–0.092 moderate
+//   0.092–0.18 strong · 0.18–0.34 very strong · 0.34–0.65 severe · 0.65–1.24 violent · >1.24 extreme
+// والكلمة العربية المعتمدة لكل شريط هي ترجمة وصف الجدول؛ تغييرها يتطلّب تعديل هذا
+// الجدول عن قصد. البند 22 راجع الشريطين الرابع والثامن بالعين (docs/reading-state.md).
+// القيمة المنشورة للأدنى 0.0017، وكانت هنا 0.002 (18% أعلى) بلا مصدر.
+const PUBLISHED = [
+  { max: 0.0017, word: "لا يحس" },
+  { max: 0.014, word: "ضعيف" },
+  { max: 0.039, word: "خفيف" },
+  { max: 0.092, word: "متوسط" },
+  { max: 0.18, word: "قوي" },
+  { max: 0.34, word: "شديد" },
+  { max: 0.65, word: "مدمر" },
+  { max: 1.24, word: "عنيف" },
+  { max: null, word: "هائل" },
+];
+const norm = (t) => t.replace(/[\u064B-\u0652\u0670\u0640]/g, "");
 const body = src.slice(src.indexOf("function mmiFromPGA"), src.indexOf("export default function Earthquake"));
-const th = [...body.matchAll(/pgaG < ([\d.]+)/g)].map((m) => Number(m[1]));
-// عتبات USGS/ShakeMap: IV=0.014، V=0.039، VI=0.092، VII=0.18، VIII=0.34، IX=0.65، X=1.24 (بوحدة g)
-const expect = [0.002, 0.014, 0.039, 0.092, 0.18, 0.34, 0.65, 1.24];
-if (th.length !== expect.length) fail(`عدد نطاقات الشدة ${th.length} بدل ${expect.length}`);
-th.forEach((v, i) => { if (Math.abs(v - expect[i]) > 1e-9) fail(`عتبة الشدة ${i}: ${v} بدل ${expect[i]} g`); });
+const th = [...body.matchAll(/pgaG < ([A-Za-z0-9_.]+)\) return \{ label: "([^"]+)"/g)].map((m) => ({ bound: m[1], label: m[2] }));
+const openBand = /return \{ label: "([^"]+)", color: "[^"]+", bound: null \}/.exec(body);
+if (openBand) th.push({ bound: null, label: openBand[1] });
+const topDecl = /const MMI_TOP = ([\d.]+);/.exec(src);
+if (!topDecl) fail("لا ثابت MMI_TOP — الحدّ الأعلى مكتوب بيد في كل موضع");
+else if (Number(topDecl[1]) !== 1.24) fail(`MMI_TOP = ${topDecl[1]} والمنشور 1.24`);
+if (th.length !== PUBLISHED.length) fail(`عدد نطاقات الشدة ${th.length} بدل ${PUBLISHED.length}`);
+let prevMax = -Infinity;
+th.forEach((band, i) => {
+  const pub = PUBLISHED[i];
+  if (!pub) return;
+  if (pub.max === null) {
+    if (band.bound !== null) fail(`الشريط ${i + 1} (${pub.word}): يجب أن يكون مفتوحًا من الأعلى، وحدّه ${band.bound}`);
+  } else if (i === PUBLISHED.length - 2) {
+    if (band.bound !== "MMI_TOP") fail(`الشريط ${i + 1} (${pub.word}): الحدّ ${band.bound} مكتوب بيد، والمطلوب MMI_TOP`);
+    if (topDecl && Number(topDecl[1]) !== pub.max) fail(`الشريط ${i + 1} (${pub.word}): ${topDecl[1]} والمنشور ${pub.max} g`);
+    prevMax = pub.max;
+  } else {
+    const v = Number(band.bound);
+    if (!Number.isFinite(v)) fail(`الشريط ${i + 1} (${pub.word}): الحدّ «${band.bound}» ليس رقمًا`);
+    else {
+      if (Math.abs(v - pub.max) > 1e-9) fail(`عتبة الشدة ${i + 1} (${pub.word}): ${v} بدل ${pub.max} g`);
+      if (!(v > prevMax)) fail(`عتبة الشدة ${i + 1} (${pub.word}): ${v} لا تزيد على ${prevMax} g`);
+      prevMax = v;
+    }
+  }
+  if (!norm(band.label).startsWith(pub.word)) fail(`الشريط ${i + 1}: الكلمة «${band.label}» لا تبدأ بالمعتمدة «${pub.word}»`);
+});
+// 1.24 لا يُكتب بيد في نصّ: بعد نزع التعليقات يبقى ذكر واحد، هو تعريف الثابت.
+const bare = src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:])\/\/[^\n]*/g, "$1 ");
+const literals = (bare.match(/1\.24/g) || []).length;
+if (literals !== 1) fail(`«1.24» مذكور ${literals} مرّة خارج التعليقات، والمطلوب مرّة واحدة (تعريف MMI_TOP)`);
 
 // ===== 3) البركان: أس اللزوجة وجدول حجم VEI =====
 const vol = readFileSync(volPath, "utf8");
@@ -86,7 +144,7 @@ if (flat.length !== ladder.length) fail(`جدول VEI فيه ${flat.length} حد
 flat.forEach((v, i) => { if (v !== ladder[i]) fail(`حد VEI ${i}: ${v} بدل ${ladder[i]} م³`); });
 console.log(`✓ نموذج البركان سليم: اللزوجة 10²–10¹²، وجدول VEI ${flat.length / 2} درجة على مقياس Newhall & Self، والدرجة 0 بلا حدّ أدنى منشور`);
 
-console.log(`✓ نموذج الزلزال سليم: معاملات ${a}/${b}/${c}/${d}، ${windows.length} نقطة مرجعية، ${th.length} عتبة شدة`);
+console.log(`✓ نموذج الزلزال سليم: معاملات ${a}/${b}/${c}/${d}، ${windows.length} نقطة مرجعية، ${th.length} عتبة شدة على جدول PGA↔MMI المنشور`);
 
 // كل الفحوص نُفِّذت حتى آخر سطر: الإخفاقات تُجمع وتُطبع معًا. توقّف الملف
 // عند أول إخفاق كان يخفي بقية الفحوص، فيبقى نصف البوابة كودًا لم يُشاهد.
@@ -96,8 +154,9 @@ console.log(`✓ نموذج الزلزال سليم: معاملات ${a}/${b}/${
 const ran = (pga ? windows.length : 0) + th.length + (flat.length ? 1 : 0) + (e === null ? 0 : 2);
 console.log(`• الحصيلة: ${ran} تأكيدًا جرى، ${skipped.length} مجموعة تُخطّيت${skipped.length ? ` — ${skipped.join(" · ")}` : ""}`);
 if (PLANT) {
-  if (!failures.length) { console.error("✗ الغرس لم يُكشف — زُحزح معامل التوهين 0.4 والفحص مرّ أخضر"); process.exit(1); }
-  console.log(`✓ الغرس كُشف: ${failures.length} إخفاقًا بعد زحزحة معامل التوهين b بمقدار 0.4`);
+  const what = { "1": "زحزحة معامل التوهين b بمقدار 0.4", b: "زحزحة معامل التوهين b بمقدار 0.4", bound: "حدّ شدة مُزحزَح 0.0017 ← 0.002", label: "كلمة شريط مبدَّلة عنيف ← كارثي", top: "ثابت MMI_TOP محرَّك إلى 1.3", literal: "«1.24» مكتوب بيد في نصّ" }[PLANT];
+  if (!failures.length) { console.error(`✗ الغرس لم يُكشف: ${what} — والفحص مرّ أخضر`); process.exit(1); }
+  console.log(`✓ الغرس كُشف: ${what} — ${failures.length} إخفاقًا: ${failures.slice(0, 2).join(" · ")}`);
   process.exit(0);
 }
 if (failures.length) {

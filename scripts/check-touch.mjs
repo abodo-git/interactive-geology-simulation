@@ -9,6 +9,14 @@ import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { selectTouchCases } from "./lib/touch-cases.mjs";
+
+const SCENES = ["volcano", "quake", "layers"];
+const WIDTHS = [{ w: 360, h: 780, tag: "360" }, { w: 1280, h: 800, tag: "1280" }];
+const only = (process.env.TOUCH_ONLY || "").trim();
+let cases;
+try { cases = selectTouchCases(only, SCENES, WIDTHS); }
+catch (e) { console.error(`✗ ${e.message}`); process.exit(2); }
 
 const PORT_WEB = 5900 + Math.floor(Math.random() * 90);
 const BASE = `http://127.0.0.1:${PORT_WEB}/`;
@@ -194,18 +202,6 @@ if (m) {
 // elementFromPoint في مركز القماش كان يعيد INPUT.geo-slider، فكل «اسحب الكرة» في
 // هذه الوحدات غير قابلة للتنفيذ على الهاتف. والعيب كان عند 360 وحده — فلو فُحص
 // عرض واحد لمرّ. ولذلك يُفحص العرضان لكل مشهد.
-const SCENES_ALL = ["volcano", "quake", "layers"];
-const WIDTHS_ALL = [{ w: 360, h: 780, tag: "360" }, { w: 1280, h: 800, tag: "1280" }];
-// مرشّح تطوير: TOUCH_ONLY=volcano يفحص مشهدًا واحدًا، وTOUCH_ONLY=volcano@360 عرضًا
-// واحدًا. السبب أن الفحص الكامل يمرّ على ستة تركيبات ويطبع في النهاية، فقياس واحد
-// طويل لا يقع في نافذة أمر واحدة (قُتل مرّة عند 105 ث بلا مخرج). والمُرشَّح يُقال
-// في المخرج، فلا يُقرأ تشغيل مُرشَّح كتشغيل كامل — كما في check-print.
-const ONLY = (process.env.TOUCH_ONLY || "").split(",").map((x) => x.trim()).filter(Boolean);
-const SCENES = ONLY.length ? SCENES_ALL.filter((r) => ONLY.some((o) => o.split("@")[0] === r)) : SCENES_ALL;
-const WIDTHS = ONLY.some((o) => o.includes("@"))
-  ? WIDTHS_ALL.filter((v) => ONLY.some((o) => o.split("@")[1] === v.tag))
-  : WIDTHS_ALL;
-if (!SCENES.length || !WIDTHS.length) { console.error(`✗ مرشّح لا يطابق شيئًا: TOUCH_ONLY=${process.env.TOUCH_ONLY} — المشاهد ${SCENES_ALL.join("، ")}، العروض ${WIDTHS_ALL.map((v) => v.tag).join("، ")}`); process.exit(2); }
 const reach = async (route, vw) => {
   await send("Emulation.setDeviceMetricsOverride", { width: vw.w, height: vw.h, deviceScaleFactor: 2, mobile: vw.w < 600 });
   // مقياس الصفحة يُعاد إلى 1 صراحةً: تغيير مقاس الجهاز من هاتف إلى شاشة لا يعيد
@@ -411,8 +407,8 @@ const reach = async (route, vw) => {
     return { coast: Math.round(coast * 10) / 10, frames, drawn, fps: spanT > 0 ? Math.round((spanF / spanT) * 10) / 10 : 0, samples: series.length };
   };
   // قسم التخميد لا يُشغَّل افتراضيًّا بعد: قياسه الأول كان يقيس المتصفّح لا المشهد
-  // (0–4 إطار/ث)، وصار يقرأ الزمن من حلقة المشهد نفسه (window.__sceneFrames) لكنه
-  // لم يُشغَّل منذ ذلك التعديل. يُشغَّل بـSCENE_SETTLE=1 حتى يُثبت، ثم يصير افتراضيًّا.
+  // (0–4 إطار/ث). قِيس بعد الانتقال إلى حلقة المشهد: volcano@360 أعطى 2.2 إطار/ث
+  // محليًّا (البند 25)، فلم يُحكم. ما زال اختياريًّا بـSCENE_SETTLE=1.
   // الصمت عن قسمٍ لم يُشغَّل هو نفسه عيب: السطر يقول ذلك في كل تشغيل.
   const RUN_SETTLE = process.env.SCENE_SETTLE === "1";
   if (!RUN_SETTLE) lines.push(`   ${where}: التخميد غير مقيس في هذا التشغيل (SCENE_SETTLE=1 يشغّله) — الزمن من حلقة المشهد لا من عدّ خارجي`);
@@ -420,7 +416,7 @@ const reach = async (route, vw) => {
   const measurable = st ? st.fps >= 20 : false;
   // يُطبع فورًا لا في آخر الملف: الفحص يمرّ على ستة تركيبات، وتشغيل يُقتل في منتصفه
   // كان يترك قياس التخميد في الذاكرة وحدها — قِيس ذلك مرّتين (105 ث و100 ث، بلا سطر).
-  if (st) { const line = `   ${where}: تخميد — انزلاق ${st.coast}° · ${st.frames ?? "—"} إطارًا · ${st.drawn === null ? "—" : st.drawn.toFixed(2)} ث مرسومة · ${st.fps} إطار/ث (حلقة المشهد)`; lines.push(line); console.log(line); }
+  if (st) { const line = `   ${where}: تخميد — انزلاق ${st.coast}° · ${st.frames ?? "—"} إطارًا · ${st.drawn === null ? "—" : st.drawn.toFixed(2)} ث مرسومة · ${st.fps} إطار/ث (حلقة المشهد)`; console.log(line); }
   if (st && !measurable) {
     lines.push(`   ${where}: التخميد لم يُحكم — ${st.fps} إطار/ث أقلّ من 20، فزمن الإطار يقيس الجهاز لا السلوك`);
   } else if (st) {
@@ -439,8 +435,8 @@ const reach = async (route, vw) => {
 if (TILT_PLANT) {
   await send("Fetch.enable", { patterns: [{ urlPattern: "*/assets/Volcano-*.js", requestStage: "Request" }, { urlPattern: "*/assets/Earthquake-*.js", requestStage: "Request" }, { urlPattern: "*/assets/EarthLayers-*.js", requestStage: "Request" }] });
 }
-if (ONLY.length) lines.push(`· مُرشَّح: ${SCENES.length} مشهدًا (${SCENES.join("، ")}) × ${WIDTHS.length} عرضًا (${WIDTHS.map((v) => v.tag).join("، ")}) — هذا ليس الفحص الكامل`);
-for (const route of SCENES) for (const vw of WIDTHS) await reach(route, vw);
+if (only) console.log(`· مُرشَّح: ${cases.length} من ${SCENES.length * WIDTHS.length} حالات مشهد (${cases.map(({ route, width }) => `${route}@${width.tag}`).join("، ")})؛ هذا ليس الفحص الكامل`);
+for (const { route, width } of cases) await reach(route, width);
 if (TILT_PLANT) {
   if (!tiltPatched) { console.error("✗ نبات الإمالة لم يجد ما يعدّله في الحزم المخدومة — البوّابة لا ترى ما وُجدت لتراه"); process.exit(1); }
   const reds = failures.filter((f) => f.includes("صعدت إلى"));

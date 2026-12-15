@@ -28,7 +28,8 @@ if (PLANT) {
   if (PLANT === "label") apply("label", (t) => t.replace('"عنيف — أضرار جسيمة في المباني"', '"كارثي — أضرار جسيمة في المباني"'));
   if (PLANT === "top") apply("top", (t) => t.replace("const MMI_TOP = 1.24;", "const MMI_TOP = 1.3;"));
   if (PLANT === "literal") apply("literal", (t) => t.replace('role="status"', 'data-plant="أعلى من 1.24 g" role="status"'));
-  if (!["1", "b", "bound", "label", "top", "literal"].includes(PLANT)) { console.error(`✗ غرس غير معروف: ${PLANT}`); process.exit(2); }
+  if (PLANT === "shape") apply("shape", (t) => t.replace(/(const logPGA = )([^;\n]+);/, "$1($2);"));
+  if (!["1", "b", "bound", "label", "top", "literal", "shape"].includes(PLANT)) { console.error(`✗ غرس غير معروف: ${PLANT}`); process.exit(2); }
   eqPath = "/tmp/__plant-earthquake.tsx";
   writeFileSync(eqPath, eqSrc); temp.push(eqPath);
 }
@@ -48,7 +49,6 @@ const pga = eq ? (mw, depthKm) => {
   const R = Math.sqrt(depthKm * depthKm + 25);
   return Math.min(2.5, Math.pow(10, a + b * mw - c * Math.log10(Math.max(1, R)) - d * R));
 } : null;
-if (!pga) { fail("لم أجد معادلة التوهين في Earthquake.tsx — تغيّر شكلها، راجع هذه الحراسة."); skipped.push(`${windows.length} نقطة مرجعية للتوهين`); }
 
 // نوافذ مرجعية: PGA بالـ g لزلزال بعمق 15 كم (منحنيات Boore–Atkinson وبيانات ShakeMap)
 const windows = [
@@ -59,18 +59,21 @@ const windows = [
   { mw: 8, lo: 0.50, hi: 1.30, note: "Mw8 ضحل" },
   { mw: 9, lo: 1.00, hi: 2.50, note: "Mw9 ضحل" },
 ];
-for (const w of windows) {
-  if (!pga) break;
+// غياب القراءة ليس حكمًا على التوهين. بقية الفحوص لا تعتمد عليه.
+if (!pga) skipped.push(`معادلة التوهين في Earthquake.tsx: ${windows.length} نوافذ و6 أحكام تغيّر؛ تغيّر شكل المعادلة ولم تُقرأ`);
+for (const w of pga ? windows : []) {
   const v = pga(w.mw, 15);
   if (v < w.lo || v > w.hi) fail(`${w.note}: PGA = ${v.toFixed(3)} g خارج النافذة ${w.lo}–${w.hi} g`);
 }
 
 // لا تشبّع في النصف الأوسط من المنزلق: كل درجة يجب أن ترفع الشدة فعلاً
-for (let mw = 4; mw <= 8; mw++) {
-  if (!(pga(mw + 1, 15) > pga(mw, 15) * 1.5)) fail(`المنزلق ميت عند Mw${mw}: زيادة الدرجة لا ترفع PGA بما يكفي`);
+if (pga) {
+  for (let mw = 4; mw <= 8; mw++) {
+    if (!(pga(mw + 1, 15) > pga(mw, 15) * 1.5)) fail(`المنزلق ميت عند Mw${mw}: زيادة الدرجة لا ترفع PGA بما يكفي`);
+  }
+  // العمق يجب أن يخفّض الشدة عند ثبات المقدار.
+  if (!(pga(7, 300) < pga(7, 10) / 4)) fail("العمق لا يخفّض PGA بما يكفي — منزلق العمق ميت");
 }
-// العمق يجب أن يخفّض الشدة (زلزال عميق 300 كم أضعف من ضحل 10 كم بالدرجة نفسها)
-if (!(pga(7, 300) < pga(7, 10) / 4)) fail("العمق لا يخفّض PGA بما يكفي — منزلق العمق ميت");
 
 // ===== 2) حدود نطاقات الشدة: الجدول المنشور، لا أرقام تبدو معقولة =====
 // الجدول في scripts/lib/mmi-table.mjs: نسخة واحدة يقرأها هذا الحكم وحكم المحاكي،
@@ -131,7 +134,8 @@ if (flat.length !== ladder.length) fail(`جدول VEI فيه ${flat.length} حد
 flat.forEach((v, i) => { if (v !== ladder[i]) fail(`حد VEI ${i}: ${v} بدل ${ladder[i]} م³`); });
 console.log(`✓ نموذج البركان سليم: اللزوجة 10²–10¹²، وجدول VEI ${flat.length / 2} درجة على مقياس Newhall & Self، والدرجة 0 بلا حدّ أدنى منشور`);
 
-console.log(`✓ نموذج الزلزال سليم: معاملات ${a}/${b}/${c}/${d}، ${windows.length} نقطة مرجعية، ${th.length} عتبة شدة على جدول PGA↔MMI المنشور`);
+if (pga) console.log(`· قُرئت معادلة التوهين: معاملات ${a}/${b}/${c}/${d}، وقورنت عند ${windows.length} نقاط مرجعية`);
+console.log(`· قُرئت ${th.length} نطاقات شدة وقورنت بجدول PGA↔MMI المنشور`);
 
 // بقاء جزء الحركة بعد 0.3 ث: المرجع المستقل هو 18 خطوة على 60 إطار/ث.
 // نقارن نفس المدة بأربع سلاسل منتظمة وسلسلة متغيرة، لا نختبر زمن رسم المشهد.
@@ -161,8 +165,17 @@ console.log(`· التخميد العددي عند 0.3 ث: ${bases.length * sche
 // سطر الحصيلة: كم تأكيدًا جرى وكم تُخطّي ولماذا. التخطّي بسبب قراءة فاشلة
 // إخفاق لا تخطٍّ — وإلا صار «أفشل ثم أكمل» يعني «أفشل، وتخطَّ تسعة، واطبع
 // نجاحًا». التخطّي المُعلَّل بسبب غير القراءة يبقى تخطيًا ويُطبع باسمه.
-const ran = (pga ? windows.length : 0) + th.length + (flat.length ? 1 : 0) + (e === null ? 0 : 2) + 2 * bases.length * schedules.length;
+const ran = (pga ? windows.length + 6 : 0) + th.length + (flat.length ? 1 : 0) + (e === null ? 0 : 2) + 2 * bases.length * schedules.length;
 console.log(`• الحصيلة: ${ran} تأكيدًا جرى، ${skipped.length} مجموعة تُخطّيت${skipped.length ? ` — ${skipped.join(" · ")}` : ""}`);
+if (skipped.length) {
+  console.error(`✗ تعذّر القياس: ${skipped.join(" · ")}`);
+  for (const f of failures) console.error("  ✗ في الأقسام المقيسة: " + f);
+  process.exit(2);
+}
+if (PLANT === "shape") {
+  console.error("✗ غرس شكل معادلة التوهين لم يُكشف");
+  process.exit(1);
+}
 if (PLANT) {
   const what = { "1": "زحزحة معامل التوهين b بمقدار 0.4", b: "زحزحة معامل التوهين b بمقدار 0.4", bound: "حدّ شدة مُزحزَح 0.0017 ← 0.002", label: "كلمة شريط مبدَّلة عنيف ← كارثي", top: "ثابت MMI_TOP محرَّك إلى 1.3", literal: "«1.24» مكتوب بيد في نصّ" }[PLANT];
   if (!failures.length) { console.error(`✗ الغرس لم يُكشف: ${what} — والفحص مرّ أخضر`); process.exit(1); }
@@ -170,7 +183,7 @@ if (PLANT) {
   process.exit(0);
 }
 if (failures.length) {
-  console.error(`\n✗ ${failures.length} إخفاق${skipped.length ? ` (منها ${skipped.length} بسبب قراءة فاشلة — التخطّي هنا إخفاق لا تخطٍّ)` : ""}:`);
+  console.error(`\n✗ ${failures.length} إخفاق:`);
   for (const f of failures) console.error("  ✗ " + f);
   process.exit(1);
 }

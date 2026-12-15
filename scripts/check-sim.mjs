@@ -368,6 +368,77 @@ if (!boundPlant && bandNames.size !== MMI.length) fail(`quake: حقّق الوس
 if (boundPlant && !boundPlantInjected) fail("quake: ضابط حدّ الشدّة لم يجد الرقم الذي يغيّره");
 if (livePlant && !livePlantInjected) fail("quake: ضابط منطقة الحالة لم يجد الرقم الذي يغيّره");
 if (!failures.some((f) => f.startsWith("quake"))) pass(`الزلزال: PGA عند 5.2/7.2/9.5 يطابق النموذج؛ في ${bandRuns} موضعًا طابق الوسم وحدّه المرسوم (${bandNames.size} نطاقات)؛ ${pairRuns} زوجًا له نفس PGA المقرّب؛ منطقة الحالة ${liveRuns}/${bandRuns}`);
+
+// مسار المستشار المحلي: نطلب القراءة من اللوحة نفسها بلا مفتاح، ولا نرسل إلى خدمة خارجية.
+if (rq.ok) {
+  await send("Network.enable");
+  await send("Network.setBlockedURLs", { urls: ["*://generativelanguage.googleapis.com/*"] });
+  const askLocal = `(() => {
+    const panel = document.querySelector('[data-panel="advisor"]');
+    if (!panel || localStorage.getItem('geo_gemini_key')) return false;
+    const input = panel.querySelector('input');
+    if (!input) return false;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'حلّل حالة المحاكاة الحالية');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`;
+  const readLocalReplies = `(() => [...document.querySelectorAll('[data-panel="advisor"] p')]
+    .filter((p) => p.textContent.trim() === 'المكتبة المحلية — بدون إنترنت')
+    .map((p) => p.previousElementSibling?.textContent || ''))()`;
+  let localRuns = 0;
+  const advisorPlant = process.env.SIM_ADVISOR_MMI_PLANT === "1";
+  for (const [mw, d] of [[9.5, 15], [1.1, 25]]) {
+    if (await setRange("عمق البؤرة (كم)", d) !== "ok" || await setRange("مقياس العزم (Mw)", mw) !== "ok") {
+      fail(`quake: المستشار المحلي، تعذّر ضبط Mw ${mw} وعمق ${d} كم`); continue;
+    }
+    const pgaText = await readAfter("PGA المتوقع");
+    const label = await readAfter("الشدة المتوقعة على السطح");
+    const opened = await evaluate(`(() => {
+      if (document.querySelector('[data-panel="advisor"]')) return true;
+      const trigger = [...document.querySelectorAll('button[aria-label="المستشار الجيولوجي"]')].find((b) => b.getClientRects().length);
+      if (!trigger) return false;
+      trigger.click(); return true;
+    })()`);
+    if (!opened || !(await waitFor("لوحة المستشار", `!!document.querySelector('[data-panel="advisor"] input')`, 2500)).ok) {
+      fail("quake: تعذّر فتح المستشار المحلي"); continue;
+    }
+    const previous = (await evaluate(readLocalReplies))?.length ?? 0;
+    if (!await evaluate(askLocal)) { fail("quake: لم يُرسل السؤال إلى المكتبة المحلية (المدخل مفقود أو المفتاح موجود)"); continue; }
+    await sleep(180);
+    await evaluate(`(() => { const input = document.querySelector('[data-panel="advisor"] input');
+      input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`);
+    const received = await waitFor("الرد المحلي الجديد", `(${readLocalReplies}).length > ${previous}`, 2500);
+    const [max, wantLabel] = bandAt(expectPGA(mw, d));
+    const wantBound = Number.isFinite(max) ? `أقل من ${max} g` : `أعلى من ${MMI.at(-2)[0]} g`;
+    let reply = received.ok ? (await evaluate(readLocalReplies))?.at(-1) ?? "" : "";
+    // غرس رقم خاطئ في الرد نفسه، لا في التوقّع ولا في لوحة المحاكي.
+    if (advisorPlant && mw === 9.5 && received.ok) {
+      const planted = await evaluate(`(() => {
+        const marker = [...document.querySelectorAll('[data-panel="advisor"] p')]
+          .filter((p) => p.textContent.trim() === 'المكتبة المحلية — بدون إنترنت').at(-1);
+        const bubble = marker?.previousElementSibling;
+        const node = bubble?.firstElementChild?.firstChild;
+        if (node?.nodeType !== 3 || !node.nodeValue.includes('أعلى من 1.24 g')) return null;
+        const original = node.nodeValue;
+        node.nodeValue = original.replace('أعلى من 1.24 g', 'أعلى من 1.25 g');
+        const result = bubble.textContent;
+        node.nodeValue = original;
+        return result;
+      })()`);
+      if (!planted) fail("quake: ضابط المستشار المحلي لم يجد حدّ الشدّة في الردّ");
+      else reply = planted;
+    }
+    const expected = `الشدة على مقياس ميركالي: ${label} (${wantBound})`;
+    if (norm(label || "").split("—")[0].trim() !== wantLabel
+      || !reply.includes(expected) || !reply.includes(`التسارع الأرضي ${pgaText}`)
+      || !reply.includes(`قوة ${mw} Mw`) || !reply.includes(`عمق البؤرة ${d} كم`)) {
+      const seen = reply.match(/(?:أقل|أعلى) من [0-9.]+ g/)?.[0] ?? "غير مقروء";
+      fail(`quake: المستشار المحلي عند Mw ${mw} وعمق ${d} كم: الحدّ المقروء «${seen}»؛ المتوقّع «${expected}» مع «${pgaText}» والحالة الحالية`);
+    } else localRuns++;
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+  }
+  if (localRuns === 2) pass("الزلزال: المستشار المحلي نقل الحدّ وPGA والمقدار والعمق من الوضع الحالي في موضعين (دون مفتاح)");
+}
 }
 
 process.on("uncaughtException", (err) => {

@@ -60,10 +60,6 @@ if (!has("pdftotext") || !has("pdfinfo")) {
 }
 
 // المسارات الستة. الحد الأدنى مشتق من قياس فعلي بخصم هامش (المعامل السليمة 40–60 سطراً، والفارغة 4).
-// ما يُسقطه الغرس فعلًا، مقيسًا لا مُدَّعى: المسارات التي تطبع جسمها داخل
-// .lab-stage. البقية تطبع خارجها، فالبوّابة عليها لم تُشاهَد حمراء. volcano
-// تسقط بالنصّ القصير لكنها فشلت مرّة بانهزام Chrome (40 ث) — تقلّب منفصل عن الغرس.
-const PRINT_PLANT_REACH = ["quake", "volcano", "plates"];
 const ROUTES = [
   { route: "layers", minLines: 10 },
   { route: "waves", minLines: 20, minPages: 2 },
@@ -152,11 +148,16 @@ const up = async () => {
   return false;
 };
 
-// الغرس: PRINT_PLANT=1 يُضيف إلى dist/index.html قاعدة طباعة تُخفي جسم المختبر،
-// ويجب أن تخرج المعامل كلها حمراء ثم يُعاد الملف. غرسٌ على المخرجات نفسها، لأن
-// ما يُطبع هو dist لا المصدر.
+// الغرس: PRINT_PLANT=1 يُضيف إلى dist/index.html قاعدة طباعة تُخفي main، فيجب أن
+// تسقط المعامل كلها ثم يُعاد الملف. غرسٌ على المخرجات نفسها، لأن ما يُطبع هو dist لا المصدر.
+//
+// وكان يُخفي .lab-stage وحده، فأسقط ثلاثة مسارات (quake وvolcano وplates) لأن جسمها
+// المطبوع داخله، ومرّ على layers وwaves وrock وtime لأنها تطبع جسمها خارجه. أي أن
+// البوّابة لم تكن قد رأت نفسها تحمرّ على أربعة من سبعة، وسطر النجاح كان يقول ذلك
+// ويعتبره مقبولًا. إخفاء main يشمل الجميع: المسارات السبعة تُثبت الآن أنها ترى نصًّا
+// يختفي. والقياس في التشغيل: PRINT_PLANT=1 PRINT_ONLY=a,b.
 // ثلاث حالات غرس، كلٌّ يستهدف ادّعاءً مختلفًا في هذه البوّابة:
-//   1        يخفي .lab-stage            → يجب أن يسقط عدّ أسطر النصّ
+//   1        يخفي main                  → يجب أن يسقط عدّ أسطر النصّ في كل مسار مطبوع
 //   uniform  يجعل اللقطة لونًا واحدًا   → يجب أن يسقط قياس التباين
 //   frozen   يجمّد أول لقطة             → يجب أن يسقط فرق تغيير الحالة
 const PLANT = process.env.PRINT_PLANT || "";
@@ -164,16 +165,29 @@ const PLANT = process.env.PRINT_PLANT || "";
 // والأخضر يعني أن الغرس لم يشتعل — ويُقال ذلك صراحةً لا بصمت.
 const PLANT_CI = process.env.PRINT_PLANT_CI === "1";
 const PLANT_HTML = {
-  "1": "<style>@media print{.lab-stage{display:none!important}}</style>",
+  "1": "<style>@media print{main{display:none!important}}</style>",
   uniform: "<script>(function(){var o=HTMLCanvasElement.prototype.toDataURL;HTMLCanvasElement.prototype.toDataURL=function(){var c=document.createElement('canvas');c.width=this.width||8;c.height=this.height||8;var g=c.getContext('2d');g.fillStyle='#0a0a0a';g.fillRect(0,0,c.width,c.height);return o.call(c);};})();</script>",
   overlap: "<style>@media print{.lab-stage > .print-flow{position:absolute!important;bottom:0!important;left:0!important;width:292px!important}}</style>",
   frozen: "<script>(function(){var o=HTMLCanvasElement.prototype.toDataURL,first=null;HTMLCanvasElement.prototype.toDataURL=function(){if(!first)first=o.call(this);return first;};})();</script>",
 };
 const INDEX = join(DIST, "index.html");
+// أثر الغرس في dist: الغرس يُكتب في dist/index.html ويُعاد عند الخروج، لكن قتلًا
+// بـSIGKILL (سقف زمني، إيقاف قسرًا) لا يُشغّل معالج الخروج، فيبقى dist محقونًا.
+// حدث فعلًا في 2026-12-15: تشغيل غرس قُتل عند سقف الأداة، فطبع التشغيل التالي
+// layers وrock بصفر سطر وقرأهما عيبًا في الورقة. فالعلامة تُقرأ قبل أي قياس:
+// dist محقون بغرس سابق ليس صفحة، ولا يُحكم عليه. رمز 2: لم يُقَس شيء.
+const PLANT_MARK = "<!-- PRINT_PLANT:";
 const originalHtml = PLANT ? readFileSync(INDEX, "utf8") : null;
+if (!PLANT) {
+  const now = readFileSync(INDEX, "utf8");
+  if (now.includes(PLANT_MARK)) {
+    console.error("✗ تعذّر القياس: dist/index.html يحمل أثر غرس سابق (تشغيل قُتل قبل أن يُعيد الملف). أعد البناء (npm run build) ثم أعد التشغيل — لا حكم على ورقة محقونة.");
+    process.exit(2);
+  }
+}
 if (PLANT) {
   if (!PLANT_HTML[PLANT]) { console.error(`✗ غرس مجهول: ${PLANT}`); process.exit(1); }
-  writeFileSync(INDEX, originalHtml.replace("</head>", PLANT_HTML[PLANT] + "</head>"));
+  writeFileSync(INDEX, originalHtml.replace("</head>", `${PLANT_MARK}${PLANT} -->` + PLANT_HTML[PLANT] + "</head>"));
 }
 const restore = () => { if (PLANT) { try { writeFileSync(INDEX, originalHtml); } catch { /* */ } } };
 process.on("exit", restore);
@@ -437,9 +451,12 @@ try {
     const capBland = capFails.some((f) => f.includes("باهتة") || f.includes("مستوى سطوع"));
     const capFrozen = capFails.some((f) => f.includes("لا تتبع الحالة"));
     const named = capFails.filter((f) => f.includes("يتراكب مع «"));
-    const proven = PLANT === "1" ? plantHits.length > 0 : PLANT === "uniform" ? capBland : PLANT === "overlap" ? named.length > 0 : capFrozen;
-    if (!proven) { console.error(`✗ الغرس «${PLANT}» لم يُكشف`); process.exitCode = 1; }
-    else if (PLANT === "1") console.log(`✓ الغرس كُشف: ${plantHits.length} من ${MINE.length} (${plantHits.join("، ")}) سقطت بنصّ قصير بعد إخفاء .lab-stage؛ وما عداها لم يُسقطه هذا الغرس`);
+    // الغرس 1 يزعم أنه يُسقط كل مسار مطبوع، فيُشترط ذلك لا «مسارًا واحدًا». وكان
+    // الشرط plantHits.length > 0، فمرّ الغرس على أربعة مسارات لم يحمرّ فيها شيء.
+    const missed = PLANT === "1" ? MINE.map((r) => r.route).filter((r) => !plantHits.includes(r)) : [];
+    const proven = PLANT === "1" ? plantHits.length > 0 && missed.length === 0 : PLANT === "uniform" ? capBland : PLANT === "overlap" ? named.length > 0 : capFrozen;
+    if (!proven) { console.error(`✗ الغرس «${PLANT}» لم يُكشف${missed.length ? `: ${missed.length} من ${MINE.length} لم تسقط (${missed.join("، ")}) — البوّابة لا ترى اختفاء نصّها` : ""}`); process.exitCode = 1; }
+    else if (PLANT === "1") console.log(`✓ الغرس كُشف: ${plantHits.length} من ${MINE.length} سقطت بنصّ قصير بعد إخفاء main (${plantHits.join("، ")})`);
     else if (PLANT === "uniform") console.log("✓ الغرس كُشف: لقطة بلون واحد أسقطت قياس التباين — وجود <img> أو سلسلة base64 لا يكفي، والباقي مرّ");
     else if (PLANT === "overlap") console.log(`✓ الغرس كُشف: ${named.length} تصادمًا سُمّي فيه الصندوقان — مثال: ${named[0]}`);
     else console.log("✓ الغرس كُشف: تجميد أول لقطة أسقط فرق تغيير الحالة — اللقطة لا تتبع الحالة المعروضة، والباقي مرّ");
@@ -458,7 +475,7 @@ try {
   }
   const totalS = Math.round((Date.now() - gateT0) / 1000);
   console.log(`⏱ الطباعة: ${totalS} ث للمسارات ${MINE.length} · السقف ${PRINT_TOTAL_BUDGET_S} ث · الهامش ${PRINT_TOTAL_BUDGET_S - totalS} ث${unmeasured.length ? ` · ${unmeasured.length} بلا قياس` : ""}`);
-  if (!failed && !unmeasured.length && !capUnmeasured.length) console.log(`${successHead({ mine: MINE, total: ROUTES_TOTAL, notRun: NOT_RUN })} · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يعيد صندوقًا إلى absolute — عائلة عيب الزلازل؛ تصادم من سبب آخر لم يُشهَد أحمر · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة لا يُسقط إلا ${PRINT_PLANT_REACH.join("، ")} — البقية تطبع جسمها خارج .lab-stage، فلم يُشهَد أن هذه البوّابة تُسقطها على عيب حقيقي`);
+  if (!failed && !unmeasured.length && !capUnmeasured.length) console.log(`${successHead({ mine: MINE, total: ROUTES_TOTAL, notRun: NOT_RUN })} · ${capNotes.join("")} · التخطيط: ${Object.keys(layout).length} مسارًا عند 794px، ${layoutBoxes} صندوق نصّ، لا تراكب ولا تجاوز (استثناءات مسمّاة: ${OVERLAP_ALLOW.length}) · غرس التصادم يعيد صندوقًا إلى absolute — عائلة عيب الزلازل؛ تصادم من سبب آخر لم يُشهَد أحمر · لقطة الصفائح وحدها مقيسة بكسلًا؛ المعامل الستة الأخرى تُقاس بالنصّ لا بالصورة · وغرس الطباعة يُخفي main فيُسقط كل مسار مطبوع، ويشترط الفحص أن تسقط السبعة لا واحدًا`);
 } finally {
   preview.kill("SIGTERM");
 }

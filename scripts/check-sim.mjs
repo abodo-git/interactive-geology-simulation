@@ -311,7 +311,12 @@ for (const [threshold] of MMI.slice(0, 8)) {
   const below = grid.filter((m) => expectPGA(m, depth) < threshold).pop();
   const above = grid.find((m) => expectPGA(m, depth) > threshold);
   if (below === undefined) {
-    lines.push(`   الحدّ ${threshold} g غير قابل للقياس من الواجهة: أدنى درجة في المنزلق تعطي ${expectPGA(1, depth).toFixed(4)} g، فالنطاق الأدنى لا يُبلَغ أصلًا`);
+    // الحدّ الذي لا تُصيبه درجة داخل مدى المقياس عند العمق المقيس. والجملة تقول ما
+    // قِيس ولا تدّعي أكثر: «لا يُبلَغ بتغيير المقياس وحده عند هذا العمق»، لا «غير
+    // قابل للوصول من الواجهة». الفرق ليس لفظيًّا: Mw 1 مع عمق 25 كم يعطي 0.00145 g،
+    // أي أن الشريط الأول يُبلَغ بالعمق. الجملة الأولى كانت تقول «لا يُبلَغ أصلًا» وكانت
+    // خطأً في مداها، ورُفعت إلى main على أنها عيب في المنزلق (2026-12-15).
+    lines.push(`   الحدّ ${threshold} g لا يُبلَغ بتغيير المقياس وحده عند عمق ${depth} كم: أدنى درجة (Mw 1) تعطي ${expectPGA(1, depth).toFixed(4)} g — وMw 1 مع عمق 700 كم يعطي ${expectPGA(1, 700).toExponential(2)} g، فالشريط الأدنى يُبلَغ من منزلق العمق`);
     continue;
   }
   if (above === undefined) { lines.push(`   الحدّ ${threshold} g: لا درجة فوقه داخل مدى المنزلق`); continue; }

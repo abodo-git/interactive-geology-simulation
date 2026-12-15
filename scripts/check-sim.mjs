@@ -213,6 +213,60 @@ if (shardAt >= 0 && !(SHARD >= 1 && SHARD <= SHARDS.length)) { console.error(`--
 const ONLY = SHARD ? SHARDS[SHARD - 1] : "";
 if (SHARD) console.log(`SHARD ${SHARD}/${SHARDS.length} — ${ONLY}`);
 
+const askLocal = `(() => {
+  const panel = document.querySelector('[data-panel="advisor"]');
+  if (!panel || localStorage.getItem('geo_gemini_key')) return false;
+  const input = panel.querySelector('input');
+  if (!input) return false;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'حلّل حالة المحاكاة الحالية');
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  return true;
+})()`;
+const readLocalReplies = `(() => [...document.querySelectorAll('[data-panel="advisor"] p')]
+  .filter((p) => p.textContent.trim() === 'المكتبة المحلية — بدون إنترنت')
+  .map((p) => p.previousElementSibling?.textContent || ''))()`;
+const askLocalAdvisor = async () => {
+  const opened = await evaluate(`(() => {
+    if (document.querySelector('[data-panel="advisor"]')) return true;
+    const trigger = [...document.querySelectorAll('button[aria-label="المستشار الجيولوجي"]')].find((b) => b.getClientRects().length);
+    if (!trigger) return false;
+    trigger.click(); return true;
+  })()`);
+  if (!opened || !(await waitFor("لوحة المستشار", `!!document.querySelector('[data-panel="advisor"] input')`, 2500)).ok) {
+    throw new Error("تعذّر فتح المستشار المحلي");
+  }
+  const previous = (await evaluate(readLocalReplies))?.length ?? 0;
+  if (!await evaluate(askLocal)) throw new Error("المدخل مفقود أو المفتاح موجود");
+  await sleep(180);
+  await evaluate(`(() => { const input = document.querySelector('[data-panel="advisor"] input');
+    input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`);
+  const received = await waitFor("الرد المحلي الجديد", `(${readLocalReplies}).length > ${previous}`, 2500);
+  if (!received.ok) throw new Error("لم يصل رد محلي جديد");
+  return (await evaluate(readLocalReplies))?.at(-1) ?? "";
+};
+// غرس داخل عقدة الرد دون تغيير اللوحة أو التوقّع، ثم إعادة النصّ قبل الانتقال.
+const plantLocalReply = (before, after) => evaluate(`(() => {
+  const marker = [...document.querySelectorAll('[data-panel="advisor"] p')]
+    .filter((p) => p.textContent.trim() === 'المكتبة المحلية — بدون إنترنت').at(-1);
+  const bubble = marker?.previousElementSibling;
+  const node = bubble?.firstElementChild?.firstChild;
+  const before = ${JSON.stringify(before)}, after = ${JSON.stringify(after)};
+  if (node?.nodeType !== 3 || !node.nodeValue.includes(before)) return null;
+  const original = node.nodeValue;
+  node.nodeValue = original.replace(before, after);
+  const result = bubble.textContent;
+  node.nodeValue = original;
+  return result;
+})()`);
+const closeLocalAdvisor = () => evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+let outsideBlocked = false;
+const preventExternalAdvisor = async () => {
+  if (outsideBlocked) return;
+  await send("Network.enable");
+  await send("Network.setBlockedURLs", { urls: ["*://generativelanguage.googleapis.com/*"] });
+  outsideBlocked = true;
+};
+
 // ── 1) البركان ────────────────────────────────────────────────────────────
 if (ONLY !== "quake") {
 pageErrors.length = 0;
@@ -251,6 +305,35 @@ for (const silica of [45, 50, 60, 70, 78]) {
   }
 }
 if (!failures.length) pass(`البركان: ${veiRuns} موضعًا (سيليكا × غاز) — المؤشر ونطاق الحجم يطابقان التوقّع والجدول`);
+
+if (rv.ok) {
+  await preventExternalAdvisor();
+  let advisorRuns = 0;
+  const plant = process.env.SIM_ADVISOR_VEI_PLANT === "1";
+  for (const [silica, gas] of [[78, 100], [45, 0]]) {
+    if (await setRange("نسبة السيليكا SiO₂", silica) !== "ok" || await setRange("ضغط الغازات المحتبسة", gas) !== "ok") {
+      fail(`volcano: المستشار المحلي، تعذّر ضبط ${silica}/${gas}`); continue;
+    }
+    await sleep(120);
+    const visible = num(await readAfter("مؤشر الانفجار VEI"));
+    let reply;
+    try { reply = await askLocalAdvisor(); }
+    catch (e) { fail(`volcano: المستشار المحلي: ${e.message}`); await closeLocalAdvisor(); continue; }
+    if (plant && gas === 0) {
+      const planted = await plantLocalReply("VEI 0،", "VEI 7،");
+      if (!planted) fail("volcano: ضابط المستشار المحلي لم يجد المؤشر في الردّ");
+      else reply = planted;
+    }
+    const line = reply.split("\n").find((s) => s.startsWith("البركان:")) || "";
+    const claimed = Number(line.match(/VEI (\d+)\b/)?.[1] ?? NaN);
+    if (visible !== expectVei(silica, gas) || claimed !== visible || !line.includes(`سيليكا ${silica}%، غاز ${gas}%`)) {
+      fail(`volcano: المستشار المحلي عند سيليكا ${silica}% وغاز ${gas}% قال VEI ${claimed}، واللوحة ${visible}`);
+    } else advisorRuns++;
+    await closeLocalAdvisor();
+  }
+  if (advisorRuns === 2) pass("البركان: المستشار المحلي نقل المؤشر والسيليكا والغاز في ردّين متعاقبين (دون مفتاح)");
+}
+
 }
 
 // ── 2) الزلزال: PGA مقابل النموذج ─────────────────────────────────────────
@@ -369,22 +452,9 @@ if (boundPlant && !boundPlantInjected) fail("quake: ضابط حدّ الشدّة
 if (livePlant && !livePlantInjected) fail("quake: ضابط منطقة الحالة لم يجد الرقم الذي يغيّره");
 if (!failures.some((f) => f.startsWith("quake"))) pass(`الزلزال: PGA عند 5.2/7.2/9.5 يطابق النموذج؛ في ${bandRuns} موضعًا طابق الوسم وحدّه المرسوم (${bandNames.size} نطاقات)؛ ${pairRuns} زوجًا له نفس PGA المقرّب؛ منطقة الحالة ${liveRuns}/${bandRuns}`);
 
-// مسار المستشار المحلي: نطلب القراءة من اللوحة نفسها بلا مفتاح، ولا نرسل إلى خدمة خارجية.
+// مسار المستشار المحلي بلا مفتاح ولا طلب خارجي.
 if (rq.ok) {
-  await send("Network.enable");
-  await send("Network.setBlockedURLs", { urls: ["*://generativelanguage.googleapis.com/*"] });
-  const askLocal = `(() => {
-    const panel = document.querySelector('[data-panel="advisor"]');
-    if (!panel || localStorage.getItem('geo_gemini_key')) return false;
-    const input = panel.querySelector('input');
-    if (!input) return false;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'حلّل حالة المحاكاة الحالية');
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    return true;
-  })()`;
-  const readLocalReplies = `(() => [...document.querySelectorAll('[data-panel="advisor"] p')]
-    .filter((p) => p.textContent.trim() === 'المكتبة المحلية — بدون إنترنت')
-    .map((p) => p.previousElementSibling?.textContent || ''))()`;
+  await preventExternalAdvisor();
   let localRuns = 0;
   const advisorPlant = process.env.SIM_ADVISOR_MMI_PLANT === "1";
   for (const [mw, d] of [[9.5, 15], [1.1, 25]]) {
@@ -393,38 +463,14 @@ if (rq.ok) {
     }
     const pgaText = await readAfter("PGA المتوقع");
     const label = await readAfter("الشدة المتوقعة على السطح");
-    const opened = await evaluate(`(() => {
-      if (document.querySelector('[data-panel="advisor"]')) return true;
-      const trigger = [...document.querySelectorAll('button[aria-label="المستشار الجيولوجي"]')].find((b) => b.getClientRects().length);
-      if (!trigger) return false;
-      trigger.click(); return true;
-    })()`);
-    if (!opened || !(await waitFor("لوحة المستشار", `!!document.querySelector('[data-panel="advisor"] input')`, 2500)).ok) {
-      fail("quake: تعذّر فتح المستشار المحلي"); continue;
-    }
-    const previous = (await evaluate(readLocalReplies))?.length ?? 0;
-    if (!await evaluate(askLocal)) { fail("quake: لم يُرسل السؤال إلى المكتبة المحلية (المدخل مفقود أو المفتاح موجود)"); continue; }
-    await sleep(180);
-    await evaluate(`(() => { const input = document.querySelector('[data-panel="advisor"] input');
-      input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`);
-    const received = await waitFor("الرد المحلي الجديد", `(${readLocalReplies}).length > ${previous}`, 2500);
+    let reply;
+    try { reply = await askLocalAdvisor(); }
+    catch (e) { fail(`quake: المستشار المحلي: ${e.message}`); await closeLocalAdvisor(); continue; }
     const [max, wantLabel] = bandAt(expectPGA(mw, d));
     const wantBound = Number.isFinite(max) ? `أقل من ${max} g` : `أعلى من ${MMI.at(-2)[0]} g`;
-    let reply = received.ok ? (await evaluate(readLocalReplies))?.at(-1) ?? "" : "";
     // غرس رقم خاطئ في الرد نفسه، لا في التوقّع ولا في لوحة المحاكي.
-    if (advisorPlant && mw === 9.5 && received.ok) {
-      const planted = await evaluate(`(() => {
-        const marker = [...document.querySelectorAll('[data-panel="advisor"] p')]
-          .filter((p) => p.textContent.trim() === 'المكتبة المحلية — بدون إنترنت').at(-1);
-        const bubble = marker?.previousElementSibling;
-        const node = bubble?.firstElementChild?.firstChild;
-        if (node?.nodeType !== 3 || !node.nodeValue.includes('أعلى من 1.24 g')) return null;
-        const original = node.nodeValue;
-        node.nodeValue = original.replace('أعلى من 1.24 g', 'أعلى من 1.25 g');
-        const result = bubble.textContent;
-        node.nodeValue = original;
-        return result;
-      })()`);
+    if (advisorPlant && mw === 9.5) {
+      const planted = await plantLocalReply("أعلى من 1.24 g", "أعلى من 1.25 g");
       if (!planted) fail("quake: ضابط المستشار المحلي لم يجد حدّ الشدّة في الردّ");
       else reply = planted;
     }
@@ -435,7 +481,7 @@ if (rq.ok) {
       const seen = reply.match(/(?:أقل|أعلى) من [0-9.]+ g/)?.[0] ?? "غير مقروء";
       fail(`quake: المستشار المحلي عند Mw ${mw} وعمق ${d} كم: الحدّ المقروء «${seen}»؛ المتوقّع «${expected}» مع «${pgaText}» والحالة الحالية`);
     } else localRuns++;
-    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await closeLocalAdvisor();
   }
   if (localRuns === 2) pass("الزلزال: المستشار المحلي نقل الحدّ وPGA والمقدار والعمق من الوضع الحالي في موضعين (دون مفتاح)");
 }

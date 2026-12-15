@@ -3,6 +3,7 @@
 // 2) حدود نطاقات الشدة (PGA → MMI) تطابق عتبات USGS المعتمدة.
 // أي انحراف يفشل البناء — لأن الرقم الصامت يعود إلى قيمته القديمة دون أن يشتكي أحد.
 import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
+import { MMI_TABLE, MMI_TOP } from "./lib/mmi-table.mjs";
 
 // الغرس: MODEL_PLANT=1 ينسخ المصدر إلى ملف مؤقّت ويزحزح معامل التوهين b بمقدار
 // +0.4، ويجب أن يخرج الفحص أحمر. البوّابة تقرأ مسارًا قابلًا للاستبدال لهذا
@@ -71,25 +72,10 @@ for (let mw = 4; mw <= 8; mw++) {
 if (!(pga(7, 300) < pga(7, 10) / 4)) fail("العمق لا يخفّض PGA بما يكفي — منزلق العمق ميت");
 
 // ===== 2) حدود نطاقات الشدة: الجدول المنشور، لا أرقام تبدو معقولة =====
-// الجدول المنشور (USGS ShakeMap Instrumental Intensity، Worden et al. 2012، BSSA 102(1):204-221،
-// doi:10.1785/0120110156، كما يُعاد نشره في جدول USGS):
-// https://dnrc.mt.gov/_docs/water/Dam_Safety/PROGRAM_TECHNICAL_NOTES/Technical_Notes/Technical_Note_3/Earthquake_Response/USGS-PGA-correlation.pdf
-//   <0.0017 not felt · 0.0017–0.014 weak · 0.014–0.039 light · 0.039–0.092 moderate
-//   0.092–0.18 strong · 0.18–0.34 very strong · 0.34–0.65 severe · 0.65–1.24 violent · >1.24 extreme
-// والكلمة العربية المعتمدة لكل شريط هي ترجمة وصف الجدول؛ تغييرها يتطلّب تعديل هذا
-// الجدول عن قصد. البند 22 راجع الشريطين الرابع والثامن بالعين (docs/reading-state.md).
-// القيمة المنشورة للأدنى 0.0017، وكانت هنا 0.002 (18% أعلى) بلا مصدر.
-const PUBLISHED = [
-  { max: 0.0017, word: "لا يحس" },
-  { max: 0.014, word: "ضعيف" },
-  { max: 0.039, word: "خفيف" },
-  { max: 0.092, word: "متوسط" },
-  { max: 0.18, word: "قوي" },
-  { max: 0.34, word: "شديد" },
-  { max: 0.65, word: "مدمر" },
-  { max: 1.24, word: "عنيف" },
-  { max: null, word: "هائل" },
-];
+// الجدول في scripts/lib/mmi-table.mjs: نسخة واحدة يقرأها هذا الحكم وحكم المحاكي،
+// بمصدرها ورابطها. وكان هنا جدول مكتوب بيد فيه 0.002 — الرقم الذي يحرس الرقم كُتب معه.
+// البند 22 راجع الشريطين الرابع والثامن بالعين (docs/reading-state.md).
+const PUBLISHED = MMI_TABLE;
 const norm = (t) => t.replace(/[\u064B-\u0652\u0670\u0640]/g, "");
 const body = src.slice(src.indexOf("function mmiFromPGA"), src.indexOf("export default function Earthquake"));
 const th = [...body.matchAll(/pgaG < ([A-Za-z0-9_.]+)\) return \{ label: "([^"]+)"/g)].map((m) => ({ bound: m[1], label: m[2] }));
@@ -97,7 +83,7 @@ const openBand = /return \{ label: "([^"]+)", color: "[^"]+", bound: null \}/.ex
 if (openBand) th.push({ bound: null, label: openBand[1] });
 const topDecl = /const MMI_TOP = ([\d.]+);/.exec(src);
 if (!topDecl) fail("لا ثابت MMI_TOP — الحدّ الأعلى مكتوب بيد في كل موضع");
-else if (Number(topDecl[1]) !== 1.24) fail(`MMI_TOP = ${topDecl[1]} والمنشور 1.24`);
+else if (Number(topDecl[1]) !== MMI_TOP) fail(`MMI_TOP = ${topDecl[1]} والمنشور ${MMI_TOP}`);
 if (th.length !== PUBLISHED.length) fail(`عدد نطاقات الشدة ${th.length} بدل ${PUBLISHED.length}`);
 let prevMax = -Infinity;
 th.forEach((band, i) => {
@@ -122,8 +108,8 @@ th.forEach((band, i) => {
 });
 // 1.24 لا يُكتب بيد في نصّ: بعد نزع التعليقات يبقى ذكر واحد، هو تعريف الثابت.
 const bare = src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:])\/\/[^\n]*/g, "$1 ");
-const literals = (bare.match(/1\.24/g) || []).length;
-if (literals !== 1) fail(`«1.24» مذكور ${literals} مرّة خارج التعليقات، والمطلوب مرّة واحدة (تعريف MMI_TOP)`);
+const literals = (bare.match(new RegExp(String(MMI_TOP).replace(".", "\\."), "g")) || []).length;
+if (literals !== 1) fail(`«${MMI_TOP}» مذكور ${literals} مرّة خارج التعليقات، والمطلوب مرّة واحدة (تعريف MMI_TOP)`);
 
 // ===== 3) البركان: أس اللزوجة وجدول حجم VEI =====
 const vol = readFileSync(volPath, "utf8");

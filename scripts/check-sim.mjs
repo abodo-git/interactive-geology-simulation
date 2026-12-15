@@ -19,6 +19,7 @@
 // عند السقف فيموت المنزلق). كلاهما يجب أن يُخفق ويسمّي الموضع.
 import "./lib/self-wrap.mjs";
 import { closeTree } from "./lib/chrome-lifecycle.mjs";
+import { MMI_TABLE } from "./lib/mmi-table.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
@@ -43,11 +44,13 @@ const VEI_VOLUME = [
   [null, 1e4], [1e4, 1e6], [1e6, 1e7], [1e7, 1e8], [1e8, 1e9],
   [1e9, 1e10], [1e10, 1e11], [1e11, 1e12], [1e12, 1e13],
 ];
-// حدود الشدة على PGA بالـg، بترتيب الجدول المرسوم.
-const MMI = [
-  [0.002, "ضعيف جداً"], [0.014, "ضعيف"], [0.039, "خفيف"], [0.092, "متوسط"],
-  [0.18, "قوي"], [0.34, "شديد"], [0.65, "مدمّر"], [1.24, "كارثي"], [Infinity, "هائل"],
-];
+// حدود الشدة على PGA بالـg، من الجدول المنشور في scripts/lib/mmi-table.mjs — نسخة
+// واحدة يقرأها هذا الحكم وحكم النموذج. كانت هنا نسخة ثالثة فيها 0.002 و«كارثي»، فصار
+// الوسم المرسوم يخالف توقّعها بعد البند 22، وأخفق check:sim:2 في CI (تشغيل 49433386516).
+const MMI = MMI_TABLE.map((r) => [r.max === null ? Infinity : r.max, r.word]);
+// الكلمة في الجدول مجرَّدة من التشكيل (صيغة مرجعية)، والمرسوم فيه تشكيل: «مدمر» مقابل
+// «مدمّر». تُنزع من المرسوم قبل المقارنة، وإلا صار التشكيل عيبًا في الصفحة.
+const norm = (s) => s.replace(/[\u064B-\u0652\u0670\u0640]/g, "");
 const bandLabel = (pga) => {
   const hit = MMI.find(([lo]) => Number.isFinite(pga) && pga < lo);
   return hit ? hit[1] : "(PGA غير مقروء)";
@@ -336,7 +339,7 @@ for (const [threshold] of MMI.slice(0, 8)) {
     // النطاق المتوقّع من القيمة الحقيقية لا من الرقم المقرَّب: قرب الحدّ يعرض
     // النصّ 0.014 عن قيمة 0.0138، فحكمُ الوسم على النصّ المقرَّب يقلبه نطاقًا.
     const wantLabel = bandLabel(expectPGA(r.mw, depth));
-    if (!r.label || !r.label.includes(wantLabel)) {
+    if (!r.label || !norm(r.label).includes(wantLabel)) {
       fail(`quake: عند Mw ${r.mw} والـPGA المرسوم ${r.pgaText} الوسم «${r.label}» والنطاق المتوقّع «${wantLabel}» — الحدّ ${threshold} g`);
     }
   }

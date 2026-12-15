@@ -128,7 +128,7 @@ jobs:
       - name: Plant run notice
         if: ${{ inputs.plant && inputs.plant != 'none' }}
         run: |
-          echo "::warning title=PLANT RUN::This run injects a deliberate failure (${{ inputs.plant }}). A RED gates job is the expected result and does NOT mean main is broken."
+          echo "::warning title=PLANT RUN::This run injects a deliberate failure (${{ inputs.plant }}). A red job alone does not prove that the selected plant was detected."
           {
             echo "## ⚠️ Plant run: \`${{ inputs.plant }}\`"
             echo ""
@@ -137,8 +137,8 @@ jobs:
             echo "- **A defect in the gate's subject** (print-hide-stage, print-uniform, print-frozen, stage-inflate): the thing the gate measures is wrong on purpose, and the gate must go red for it."
             echo "- **A planted inability to measure** (print-unmeasured): the browser budget is set to 1ms, so the print gate cannot read any sheet. It must report \`تعذّر القياس\` and exit **2**, not the exit-1 red that means «the sheet is broken». A gate that cannot tell «the thing is wrong» from «I could not look» teaches everyone to ignore it, and this choice exists to prove that distinction stays."
             echo ""
-            echo "- **Red gates job = the plant fired = the expected result.** It does not mean main is broken."
-            echo "- **Green gates job = the plant did not fire.** The gate never saw the failure, so the gate is not proven for it."
+            echo "- Job color alone is not proof: a different check or missing measurement can also fail."
+            echo "- For print defect plants, require the selected plant's PRINT-PLANT line to say proved (exit 1)."
             echo "- **For print-unmeasured, the expected red is the gate's own exit code 2 with «تعذّر القياس، لا حكم على الورقة», followed by the ledger line naming `check:print` as «تعذّر قياسه».** The ledger step exits 1 because an unmeasured check is not a pass; a plain exit-1 red from `check:print` itself would be the bug, since it would blame the sheet for a browser that never opened it."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -183,10 +183,9 @@ jobs:
             echo ""
             echo "Gates job outcome: **${{ job.status }}**"
             echo ""
-            echo "| outcome | meaning |"
-            echo "|---|---|"
-            echo "| failure | the plant fired and the gate went red — the expected result |"
-            echo "| success | the plant did not fire; the gate never saw it |"
+            echo "Read the selected gate's log. A red job could be unrelated or unmeasured."
+            echo "For print defect plants the proof is PRINT-PLANT: selected plant, proved (exit 1)."
+            echo "For stage-inflate, require the stage check to name the planted size increase."
             echo ""
             echo "For \`print-unmeasured\`, read the print gate's last line: it must say «تعذّر القياس، لا حكم على الورقة» and report exit code 2. Exit 1 there means the gate blamed the sheet for a browser that never opened it, which is the defect this choice exists to catch."
           } >> "$GITHUB_STEP_SUMMARY"

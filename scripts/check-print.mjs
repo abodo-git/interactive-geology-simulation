@@ -14,6 +14,7 @@
 
 import { spawn, execFileSync } from "node:child_process";
 import { counts, selfCheck, failLine, unmeasuredLine, successHead, notRunNote } from "./lib/print-summary.mjs";
+import { printPlantVerdict } from "./lib/print-plant-verdict.mjs";
 import { inflateSync } from "node:zlib";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -459,15 +460,6 @@ try {
   for (const f of capFails) console.error("✗ " + f);
   if (capFails.length) failed++;
 
-  if (PLANT && PLANT_CI) {
-    restore();
-    if (failed) {
-      console.log(`⚠ غرس «${PLANT}» اشتعل كما هو متوقّع: ${failed} إخفاق. هذا أحمر مقصود، لا انحدار على main.`);
-      process.exit(1);
-    }
-    console.error(`✗ غرس «${PLANT}» لم يشتعل: كل الفحوص مرّت خضراء، فالبوّابة لم تُثبت أنها ترى هذا العيب.`);
-    process.exit(0);
-  }
   if (PLANT) {
     // يُحكم على الغرس بما يزعم إسقاطه، لا على أيّ حمرة: غرسٌ يسقط لسبب آخر
     // لا يثبت أن البوّابة ترى العيب الذي غُرس.
@@ -482,13 +474,18 @@ try {
     const missed = PLANT === "1" ? MINE.map((r) => r.route).filter((r) => !plantHits.includes(r))
       : PLANT === "overlap" ? MINE.map((r) => r.route).filter((r) => !namedRoutes.includes(r)) : [];
     const proven = PLANT === "1" ? plantHits.length > 0 && missed.length === 0 : PLANT === "uniform" ? capBland : PLANT === "overlap" ? named.length > 0 && missed.length === 0 : capFrozen;
-    if (!proven) { console.error(`✗ الغرس «${PLANT}» لم يُكشف${missed.length ? `: ${missed.length} من ${MINE.length} لم تسقط (${missed.join("، ")}) — البوّابة لا ترى اختفاء نصّها` : ""}`); process.exitCode = 1; }
+    // في CI والقياس المحلي الدليل واحد. حمرة لسبب آخر لا تثبت أن الغرس شوهد.
+    const incomplete = (PLANT === "1" || PLANT === "overlap" ? unmeasured.length > 0 : false)
+      || (PLANT !== "1" && capUnmeasured.length > 0);
+    const verdict = printPlantVerdict({ ci: PLANT_CI, proven, incomplete, otherFailure: failed > 0 });
+    if (!proven) console.error(`✗ لم يثبت الغرس «${PLANT}»${missed.length ? `؛ مسارات بلا دليل: ${missed.join("، ")}` : ""}`);
     else if (PLANT === "1") console.log(`✓ الغرس كُشف: ${plantHits.length} من ${MINE.length} سقطت بنصّ قصير بعد إخفاء main (${plantHits.join("، ")})`);
     else if (PLANT === "uniform") console.log("✓ الغرس كُشف: لقطة بلون واحد أسقطت قياس التباين — وجود <img> أو سلسلة base64 لا يكفي، والباقي مرّ");
     else if (PLANT === "overlap") console.log(`✓ الغرس كُشف: ${named.length} تصادمًا سُمّي فيه الصندوقان في ${namedRoutes.length} من ${MINE.length} مسارًا (${namedRoutes.join("، ")}) — مثال: ${named[0]}`);
     else console.log("✓ الغرس كُشف: تجميد أول لقطة أسقط فرق تغيير الحالة — اللقطة لا تتبع الحالة المعروضة، والباقي مرّ");
+    console.log(`PRINT-PLANT: ${PLANT} ${verdict.evidence} (exit ${verdict.code})`);
     restore();
-    process.exit(process.exitCode || 0);
+    process.exit(verdict.code);
   }
   if (failed || unmeasured.length || capUnmeasured.length) {
     const measured = MINE.length - unmeasured.length;

@@ -299,9 +299,10 @@ for (const mw of [5.2, 7.2, 9.5]) {
 // لا يُتخطّى: يُقاس ما يراه القارئ فعلًا. رقمان متطابقان على الشاشة يجب أن
 // يحملا وسَمين مختلفين، وإلا فلا شيء يميّز الحالتين. هذا أقوى من قراءة القيمة
 // غير المقرَّبة: يُثبت أنّ الوسم هو ما يفرّق بينهما.
-let bandRuns = 0, pairRuns = 0, boundPlantInjected = false;
+let bandRuns = 0, pairRuns = 0, liveRuns = 0, boundPlantInjected = false, livePlantInjected = false;
 const bandNames = new Set();
 const boundPlant = process.env.SIM_MMI_BOUND_PLANT === "1";
+const livePlant = process.env.SIM_MMI_LIVE_PLANT === "1";
 const grid = Array.from({ length: 86 }, (_, i) => (i + 10) / 10);
 
 for (const [threshold] of MMI.slice(0, -1)) {
@@ -321,6 +322,7 @@ for (const [threshold] of MMI.slice(0, -1)) {
     const label = await readAfter("الشدة المتوقعة على السطح");
     // الضابط يغيّر رقم الحدّ في العقدة المرسومة فقط؛ تُعاد قبل قراءة الموضع التالي.
     const plantHere = boundPlant && !boundPlantInjected && max === 0.092;
+    const livePlantHere = livePlant && !livePlantInjected && max === 0.092;
     const observed = await evaluate(`(() => {
       const el = document.querySelector('[data-mmi-bound]');
       if (!el || !el.getClientRects().length) return { bound: null, planted: false };
@@ -330,15 +332,32 @@ for (const [threshold] of MMI.slice(0, -1)) {
       if (altered !== original) node.nodeValue = altered;
       const bound = el.innerText.trim().replace(/\\s+/g, ' ');
       if (altered !== original) node.nodeValue = original;
-      return { bound, planted: altered !== original };
+      const region = [...document.querySelectorAll('[role="status"][aria-live="polite"]')].find((n) => n.textContent.trim().startsWith('الشدة على مقياس ميركالي:'));
+      if (!region || region.closest('[aria-hidden="true"], [inert]') || !region.getClientRects().length || getComputedStyle(region).visibility !== 'visible') {
+        return { bound, planted: altered !== original, live: null, livePlanted: false };
+      }
+      const liveNode = region.firstChild;
+      const liveOriginal = liveNode?.nodeType === 3 ? liveNode.nodeValue : '';
+      const liveAltered = ${livePlantHere} ? liveOriginal.replace('أقل من 0.092 g', 'أقل من 0.093 g') : liveOriginal;
+      if (liveAltered !== liveOriginal) liveNode.nodeValue = liveAltered;
+      const live = region.textContent.trim().replace(/\\s+/g, ' ');
+      if (liveAltered !== liveOriginal) liveNode.nodeValue = liveOriginal;
+      return { bound, planted: altered !== original, live, livePlanted: liveAltered !== liveOriginal };
     })()`);
     if (observed?.planted) boundPlantInjected = true;
+    if (observed?.livePlanted) livePlantInjected = true;
     bandRuns++;
     pgaTexts.push({ pgaText, label });
     const word = norm(label || "").split("—")[0].trim();
     if (word !== wantLabel) fail(`quake: عند Mw ${mw} وعمق ${pairDepth} كم، الوسم «${label}» والمتوقّع «${wantLabel}»`);
     if (observed?.bound !== wantBound) fail(`quake: عند Mw ${mw} وعمق ${pairDepth} كم، حدّ الشدة المرسوم «${observed?.bound ?? "غير مقروء"}»، والمتوقّع «${wantBound}»`);
     if (word === wantLabel && observed?.bound === wantBound) bandNames.add(wantLabel);
+    // نقرأ نصّ منطقة الحالة وبنيتها، لا صوت قارئ شاشة أو توقيت نطقه.
+    const visiblePgaWithUnit = pgaText?.trim().replace(/\s+/g, ' ');
+    const expectedLive = `الشدة على مقياس ميركالي: ${label}، ${wantBound}، والتسارع الأرضي ${visiblePgaWithUnit}`;
+    if (!/^\d+(?:\.\d+)? g$/.test(visiblePgaWithUnit || '') || observed?.live !== expectedLive) {
+      fail(`quake: عند Mw ${mw} وعمق ${pairDepth} كم، منطقة الحالة «${observed?.live ?? "غير مقروءة"}»، والمتوقّع «${expectedLive}»`);
+    } else liveRuns++;
   }
   if (pgaTexts.length === 2 && pgaTexts[0].pgaText && pgaTexts[0].pgaText === pgaTexts[1].pgaText) {
     pairRuns++;
@@ -347,7 +366,8 @@ for (const [threshold] of MMI.slice(0, -1)) {
 }
 if (!boundPlant && bandNames.size !== MMI.length) fail(`quake: حقّق الوسم والحدّ في ${bandNames.size} نطاقات من ${MMI.length}`);
 if (boundPlant && !boundPlantInjected) fail("quake: ضابط حدّ الشدّة لم يجد الرقم الذي يغيّره");
-if (!failures.some((f) => f.startsWith("quake"))) pass(`الزلزال: PGA عند 5.2/7.2/9.5 يطابق النموذج؛ في ${bandRuns} موضعًا طابق الوسم وحدّه المرسوم (${bandNames.size} نطاقات)؛ ${pairRuns} زوجًا له نفس PGA المقرّب`);
+if (livePlant && !livePlantInjected) fail("quake: ضابط منطقة الحالة لم يجد الرقم الذي يغيّره");
+if (!failures.some((f) => f.startsWith("quake"))) pass(`الزلزال: PGA عند 5.2/7.2/9.5 يطابق النموذج؛ في ${bandRuns} موضعًا طابق الوسم وحدّه المرسوم (${bandNames.size} نطاقات)؛ ${pairRuns} زوجًا له نفس PGA المقرّب؛ منطقة الحالة ${liveRuns}/${bandRuns}`);
 }
 
 process.on("uncaughtException", (err) => {

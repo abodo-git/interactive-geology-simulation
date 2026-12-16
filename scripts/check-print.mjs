@@ -15,6 +15,7 @@
 import { spawn, execFileSync } from "node:child_process";
 import { counts, selfCheck, failLine, unmeasuredLine, successHead, notRunNote } from "./lib/print-summary.mjs";
 import { printPlantVerdict } from "./lib/print-plant-verdict.mjs";
+import { stagePrintPlant } from "./lib/print-plant-stage.mjs";
 import { inflateSync } from "node:zlib";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -159,8 +160,8 @@ const up = async () => {
   return false;
 };
 
-// الغرس: PRINT_PLANT=1 يُضيف إلى dist/index.html قاعدة طباعة تُخفي main، فيجب أن
-// تسقط المعامل كلها ثم يُعاد الملف. غرسٌ على المخرجات نفسها، لأن ما يُطبع هو dist لا المصدر.
+// الغرس: PRINT_PLANT=1 يخفي main في نسخة معزولة من المخرجات، فتسقط المعامل.
+// لا نكتب في dist الأصلية؛ المعاينة هي التي تنتقل إلى النسخة المؤقتة.
 //
 // وكان يُخفي .lab-stage وحده، فأسقط ثلاثة مسارات (quake وvolcano وplates) لأن جسمها
 // المطبوع داخله، ومرّ على layers وwaves وrock وtime لأنها تطبع جسمها خارجه. أي أن
@@ -204,14 +205,21 @@ const PLANT_HTML = {
   })();</script>`,
   frozen: "<script>(function(){var o=HTMLCanvasElement.prototype.toDataURL,first=null;HTMLCanvasElement.prototype.toDataURL=function(){if(!first)first=o.call(this);return first;};})();</script>",
 };
+let planted;
 if (PLANT) {
-  if (!PLANT_HTML[PLANT]) { console.error(`✗ غرس مجهول: ${PLANT}`); process.exit(1); }
-  writeFileSync(INDEX, originalHtml.replace("</head>", `${PLANT_MARK}${PLANT} -->` + PLANT_HTML[PLANT] + "</head>"));
+  if (!Object.hasOwn(PLANT_HTML, PLANT)) { console.error(`✗ غرس مجهول: ${PLANT}`); process.exit(1); }
+  try {
+    planted = stagePrintPlant(DIST, `${PLANT_MARK}${PLANT} -->` + PLANT_HTML[PLANT]);
+  } catch (e) {
+    console.error(`✗ تعذّر إعداد نسخة غرس الطباعة: ${e.message}`);
+    process.exit(2);
+  }
 }
-const restore = () => { if (PLANT) { try { writeFileSync(INDEX, originalHtml); } catch { /* */ } } };
-process.on("exit", restore);
-
-const preview = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
+const preview = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1", "--outDir", planted?.outDir ?? DIST], { stdio: "ignore" });
+process.on("exit", () => {
+  preview.kill("SIGTERM");
+  planted?.dispose();
+});
 
 try {
   if (!(await up())) { console.error("✗ لم يقم خادم المعاينة على " + ORIGIN); process.exit(1); }
@@ -479,7 +487,6 @@ try {
     else if (PLANT === "overlap") console.log(`✓ الغرس كُشف: ${named.length} تصادمًا سُمّي فيه الصندوقان في ${namedRoutes.length} من ${MINE.length} مسارًا (${namedRoutes.join("، ")}) — مثال: ${named[0]}`);
     else console.log("✓ الغرس كُشف: تجميد أول لقطة أسقط فرق تغيير الحالة — اللقطة لا تتبع الحالة المعروضة، والباقي مرّ");
     console.log(`PRINT-PLANT: ${PLANT} ${verdict.evidence} (exit ${verdict.code})`);
-    restore();
     process.exit(verdict.code);
   }
   if (failed || unmeasured.length || capUnmeasured.length) {

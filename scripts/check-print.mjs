@@ -21,9 +21,19 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 
 const DIST = resolve("dist");
-if (!existsSync(join(DIST, "index.html"))) {
+const INDEX = join(DIST, "index.html");
+const PLANT_MARK = "<!-- PRINT_PLANT:";
+if (!existsSync(INDEX)) {
   console.error("✗ لا يوجد dist — شغّل npm run build أولاً.");
   process.exit(1);
+}
+
+// لا يبدأ قياس عادي أو غرس جديد من ورقة محقونة. وإلا قد يُقرأ أثر الغرس
+// السابق دليلًا للجديد، وتعيد الاستعادة ملفًا يحمل الغرس الأول.
+const originalHtml = readFileSync(INDEX, "utf8");
+if (originalHtml.includes(PLANT_MARK)) {
+  console.error("✗ تعذّر القياس: dist/index.html يحمل أثر غرس سابق. أعد بناء الموقع ثم أعد التشغيل؛ لا حكم على ورقة محقونة.");
+  process.exit(2);
 }
 
 const chrome = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]
@@ -194,21 +204,6 @@ const PLANT_HTML = {
   })();</script>`,
   frozen: "<script>(function(){var o=HTMLCanvasElement.prototype.toDataURL,first=null;HTMLCanvasElement.prototype.toDataURL=function(){if(!first)first=o.call(this);return first;};})();</script>",
 };
-const INDEX = join(DIST, "index.html");
-// أثر الغرس في dist: الغرس يُكتب في dist/index.html ويُعاد عند الخروج، لكن قتلًا
-// بـSIGKILL (سقف زمني، إيقاف قسرًا) لا يُشغّل معالج الخروج، فيبقى dist محقونًا.
-// حدث فعلًا في 2026-12-15: تشغيل غرس قُتل عند سقف الأداة، فطبع التشغيل التالي
-// layers وrock بصفر سطر وقرأهما عيبًا في الورقة. فالعلامة تُقرأ قبل أي قياس:
-// dist محقون بغرس سابق ليس صفحة، ولا يُحكم عليه. رمز 2: لم يُقَس شيء.
-const PLANT_MARK = "<!-- PRINT_PLANT:";
-const originalHtml = PLANT ? readFileSync(INDEX, "utf8") : null;
-if (!PLANT) {
-  const now = readFileSync(INDEX, "utf8");
-  if (now.includes(PLANT_MARK)) {
-    console.error("✗ تعذّر القياس: dist/index.html يحمل أثر غرس سابق (تشغيل قُتل قبل أن يُعيد الملف). أعد البناء (npm run build) ثم أعد التشغيل — لا حكم على ورقة محقونة.");
-    process.exit(2);
-  }
-}
 if (PLANT) {
   if (!PLANT_HTML[PLANT]) { console.error(`✗ غرس مجهول: ${PLANT}`); process.exit(1); }
   writeFileSync(INDEX, originalHtml.replace("</head>", `${PLANT_MARK}${PLANT} -->` + PLANT_HTML[PLANT] + "</head>"));

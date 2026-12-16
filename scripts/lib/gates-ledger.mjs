@@ -28,6 +28,7 @@ import { spawnSync } from "node:child_process";
 import { isAbsolute, resolve } from "node:path";
 import { gateNames } from "./gate-names.mjs";
 import { gateEvidence } from "./gate-evidence.mjs";
+import { reviewLedgerRows } from "./verify-ledger-rows.mjs";
 
 const root = new URL("../../", import.meta.url);
 const rootDir = new URL(".", root).pathname;
@@ -115,19 +116,20 @@ if (args.includes("--verify")) {
     console.error(`✗ لم يُشغَّل: لا تقرير للسجلّ في ${path}. السجلّ لم يُكمل، و${expected.length} فحصًا بلا نتيجة. هذا ليس نجاحًا.`);
     process.exit(1);
   }
-  const have = new Map(rec.results.map((r) => [r.name, r]));
+  const { rows: have, invalid } = reviewLedgerRows(expected, rec.results);
   const missing = expected.filter((n) => !have.has(n) || have.get(n).state === "not-run");
   const unmeasured = expected.filter((n) => have.get(n)?.state === "unmeasured");
   const failed = expected.filter((n) => have.get(n)?.state === "fail");
   console.log(`GATES-VERIFY: ${expected.length} متوقّعًا · ${expected.length - missing.length} له نتيجة · ${missing.length} بلا نتيجة`);
-  if (missing.length) console.log("  لم يُشغَّل: " + missing.join("، "));
+  if (missing.length) console.log("  بلا نتيجة صالحة: " + missing.join("، "));
+  for (const error of invalid) console.log("  نتيجة غير صالحة: " + error);
   if (unmeasured.length) console.log("  تعذّر قياسه: " + unmeasured.join("، "));
   if (failed.length) console.log("  أخفق: " + failed.join("، "));
   if (inFileNotPkg.length || inPkgNotFile.length) {
     if (inFileNotPkg.length) console.log("  في القائمة وليس في package.json: " + inFileNotPkg.join("، "));
     if (inPkgNotFile.length) console.log("  في package.json وليس في القائمة: " + inPkgNotFile.join("، "));
   }
-  process.exit(missing.length || unmeasured.length || failed.length || inFileNotPkg.length || inPkgNotFile.length ? 1 : 0);
+  process.exit(missing.length || invalid.length || unmeasured.length || failed.length || inFileNotPkg.length || inPkgNotFile.length ? 1 : 0);
 }
 
 const reportPath = process.env.GATES_LEDGER_OUT || "gates-ledger.json";

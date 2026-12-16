@@ -27,6 +27,7 @@ import { readFileSync, statSync, writeFileSync, appendFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { isAbsolute, resolve } from "node:path";
 import { gateNames } from "./gate-names.mjs";
+import { gateEvidence } from "./gate-evidence.mjs";
 
 const root = new URL("../../", import.meta.url);
 const rootDir = new URL(".", root).pathname;
@@ -148,9 +149,9 @@ for (const name of list) {
   if (skipPlant.has(name)) { results.push({ name, state: "not-run", code: null }); flush(); console.log(`· ${name}: لم يُشغَّل (نبات)`); continue; }
   if (unmeasuredPlant.has(name)) { results.push({ name, state: "unmeasured", code: 2 }); flush(); console.log(`⤬ ${name}: تعذّر القياس (نبات)`); continue; }
   const r = spawnSync("npm", ["run", "-s", name], { stdio: "inherit", cwd: rootDir });
-  const code = r.status === null ? 124 : r.status;
-  const state = code === 0 ? "pass" : code === 2 ? "unmeasured" : "fail";
-  results.push({ name, state, code });
+  const evidence = gateEvidence(r);
+  if (evidence.reason) console.log(`${evidence.state === "not-run" ? "·" : "⤬"} ${name}: ${evidence.state === "not-run" ? "لم يُشغَّل" : "تعذّر القياس"} (${evidence.reason})`);
+  results.push({ name, ...evidence });
   flush();
 }
 

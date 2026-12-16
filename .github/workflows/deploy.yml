@@ -19,8 +19,9 @@ permissions:
   pages: write
   id-token: write
 
+# تشغيل الغرس لا يزاحم طابور النشر العادي، حتى قبل الوصول إلى البوّابات.
 concurrency:
-  group: pages
+  group: ${{ (inputs.plant && inputs.plant != 'none') && 'pages-plant' || 'pages' }}
   cancel-in-progress: true
 
 jobs:
@@ -248,6 +249,8 @@ jobs:
         run: node scripts/verify-local.mjs --kill-selftest
 
   deploy:
+    # حتى لو مرّ الغرس أخضر (لم يُكتشف)، لا يملك هذا التشغيل نشر الموقع.
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.plant == 'none') }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -25,6 +25,8 @@ import { parse } from "yaml";
 // الشكل المتوقّع. سطر هنا يعني التزامًا: إضافة وظيفة أو خطوة إلى gates تعني
 // تعديل هذا الجدول، وإلا أخفق الفحص وسمّى الفرق. وهذا مقصود: سير العمل ليس ملفًا
 // يُحرَّر بلا أثر.
+const PAGES_GROUP = "${{ (inputs.plant && inputs.plant != 'none') && 'pages-plant' || 'pages' }}";
+const DEPLOY_IF = "${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.plant == 'none') }}";
 const EXPECTED = {
   "deploy.yml": { jobs: ["build", "gates", "journey", "runner", "deploy"], steps: { gates: 12 } },
   "workflow-lint.yml": { jobs: ["lint"] },
@@ -52,6 +54,10 @@ export const checkWorkflow = (file, text, expected) => {
   const names = Object.keys(jobs);
   info.push(`${file}: وظائف ${names.length} (${names.join("، ")})`);
   if (!expected) { errors.push(`${file}: ملف سير عمل غير مسجَّل في جدول الفحص — أضفه أو احذفه.`); return { errors, info }; }
+  if (file === "deploy.yml") {
+    if (doc.concurrency?.group !== PAGES_GROUP) errors.push(`${file}: تشغيل الغرس يجب أن يبقى خارج مجموعة نشر الصفحات.`);
+    if (jobs.deploy?.if !== DEPLOY_IF) errors.push(`${file}/deploy: شرط النشر لا يحصره في الدفع أو التشغيل اليدوي بلا غرس.`);
+  }
   const missing = expected.jobs.filter((j) => !names.includes(j));
   const extra = names.filter((j) => !expected.jobs.includes(j));
   if (missing.length) errors.push(`${file}: وظائف غابت: ${missing.join("، ")}`);
@@ -95,6 +101,16 @@ const selfTest = () => {
     const ok = shouldFail ? errors.length > 0 : errors.length === 0;
     if (!ok) bad++;
     console.log(`${ok ? "✓" : "✗"} نبات ${name}: ${shouldFail ? "يُرفض" : "يمرّ"}${errors.length ? " — " + errors[0] : ""}`);
+  }
+  const pageWorkflow = readFileSync(".github/workflows/deploy.yml", "utf8");
+  for (const [name, old, replacement, clue] of [
+    ["plant-shares-queue", PAGES_GROUP, "pages", "مجموعة نشر الصفحات"],
+    ["plant-may-deploy", DEPLOY_IF, "true", "شرط النشر"],
+  ]) {
+    const planted = pageWorkflow.replace(old, replacement);
+    const ok = planted !== pageWorkflow && checkWorkflow("deploy.yml", planted, EXPECTED["deploy.yml"]).errors.some((e) => e.includes(clue));
+    if (!ok) bad++;
+    console.log(`${ok ? "✓" : "✗"} نبات ${name}: ${ok ? "رُفض" : "لم يُكشف"}`);
   }
   console.log(bad ? `✗ الفحص لا يرى ما وُجد له (${bad} نبات في غير موضعه).` : "✓ الفحص يرفض اسمًا بنقطتين وملفًا بلا وظائف، ويمرّر السليم.");
   process.exit(bad ? 1 : 0);

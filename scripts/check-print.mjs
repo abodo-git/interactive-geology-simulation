@@ -16,8 +16,9 @@ import { spawn, execFileSync } from "node:child_process";
 import { counts, selfCheck, failLine, unmeasuredLine, successHead, notRunNote } from "./lib/print-summary.mjs";
 import { printPlantVerdict } from "./lib/print-plant-verdict.mjs";
 import { stagePrintPlant } from "./lib/print-plant-stage.mjs";
+import { readFreshPrintPdf } from "./lib/print-pdf-evidence.mjs";
 import { inflateSync } from "node:zlib";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -215,10 +216,11 @@ if (PLANT) {
     process.exit(2);
   }
 }
+const outputDir = mkdtempSync(join(tmpdir(), "geolab-print-output-"));
 const preview = spawn("./node_modules/.bin/vite", ["preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1", "--outDir", planted?.outDir ?? DIST], { stdio: "ignore" });
 process.on("exit", () => {
   preview.kill("SIGTERM");
-  planted?.dispose();
+  try { planted?.dispose(); } finally { rmSync(outputDir, { recursive: true, force: true }); }
 });
 
 try {
@@ -267,37 +269,34 @@ try {
       console.error(`✗ تعذّر القياس، لا حكم على الورقة: البوّابة أخذت ${elapsedS} ث وتوقّفت عند سقفها ${PRINT_TOTAL_BUDGET_S} ث قبل ${r.route}. أعد التشغيل؛ لا تصلح ورقةً لم تُقرأ.`);
       process.exit(2);
     }
-    const pdf = join(tmpdir(), `print-${r.route}.pdf`);
     const t0 = Date.now();
-    try {
-      execFileSync(chrome, [...PRINT_FLAGS, `--print-to-pdf=${pdf}`, `${ORIGIN}/#/${r.route}`], { stdio: "ignore", timeout: PRINT_TIMEOUT_MS });
-    } catch (e) {
-      // محاولة ثانية قبل الحكم: السقف الزمني أعلى من أي طباعة قِيست (14–27 ث
-      // محليًا)، فإن انقضى فالشكّ في الجهاز لا في الصفحة.
-      try {
+    const printed = readFreshPrintPdf(outputDir, r.route, (pdf) => {
+      // غرس غياب الناتج: عودة ناجحة دون PDF، لا مهلة ولا عطل في الورقة.
+      if (process.env.PRINT_NO_PDF_PLANT !== "1") {
         execFileSync(chrome, [...PRINT_FLAGS, `--print-to-pdf=${pdf}`, `${ORIGIN}/#/${r.route}`], { stdio: "ignore", timeout: PRINT_TIMEOUT_MS });
-      } catch (e2) {
-        // لا failed++ هنا: الورقة لم تُقرأ، فلا حكم عليها. تُسمّى وتُترك للرمز 2.
-        console.error(`⚠ ${r.route}: تعذّر القياس — كروم لم يُكمل الطباعة في محاولتين (${e2.message}). هذا ليس حكمًا على الورقة.`);
-        unmeasured.push(`${r.route} (${e2.message})`);
-        continue;
       }
-    }
-    console.log(`  ${r.route}: ${Date.now() - t0}ms`);
-    const text = execFileSync("pdftotext", [pdf, "-"], { encoding: "utf8" });
-    const lines = text.split("\n").filter((l) => l.replace(/[\u200e\u200f\u202a-\u202e]/g, "").trim().length > 0).length;
-    const pages = Number((execFileSync("pdfinfo", [pdf], { encoding: "utf8" }).match(/^Pages:\s+(\d+)/m) || [, 0])[1]);
-    // تقسيم الصفحات: أين ينتهي النصّ في كل ورقة. ورقة ينتهي نصّها في الثلث
-    // الأعلى عيبُ تقسيم — ذيلٌ دُفع إلى ورقة جديدة، أو ورقةٌ فارغة، أو عنوانٌ
-    // وحده. عدّ الأسطر لا يرى ذلك، ولا يرى كلفته: ورقٌ يُطبع ولا يُقرأ.
-    const fills = [];
-    {
+    }, (pdf) => {
+      const text = execFileSync("pdftotext", [pdf, "-"], { encoding: "utf8" });
+      const lines = text.split("\n").filter((l) => l.replace(/[\u200e\u200f\u202a-\u202e]/g, "").trim().length > 0).length;
+      const pages = Number((execFileSync("pdfinfo", [pdf], { encoding: "utf8" }).match(/^Pages:\s+(\d+)/m) || [, 0])[1]);
+      if (!(pages > 0)) throw new Error("لم يُقرأ عدد صفحات PDF");
+      // قياس أين ينتهي النصّ في كل ورقة، لا عدّ الأسطر وحده.
+      const fills = [];
       const bbox = execFileSync("pdftotext", ["-bbox", pdf, "-"], { encoding: "utf8" });
       for (const [, h, body] of bbox.matchAll(/<page width="[\d.]+" height="([\d.]+)">([\s\S]*?)<\/page>/g)) {
         const ys = [...body.matchAll(/yMax="([\d.]+)"/g)].map((m) => Number(m[1]));
         fills.push(ys.length ? Math.max(...ys) / Number(h) : 0);
       }
+      if (fills.length !== pages) throw new Error(`لم تُقرأ حدود النص في كل صفحات PDF (${fills.length}/${pages})`);
+      return { lines, pages, fills };
+    });
+    if (!printed.value) {
+      console.error(`⚠ ${r.route}: تعذّر القياس — لم يُقرأ PDF جديد في محاولتين (${printed.error}). هذا ليس حكمًا على الورقة.`);
+      unmeasured.push(`${r.route} (${printed.error})`);
+      continue;
     }
+    const { lines, pages, fills } = printed.value;
+    console.log(`  ${r.route}: ${Date.now() - t0}ms`);
     const bad = [];
     if (lines < r.minLines) bad.push(`نص ${lines} سطراً < ${r.minLines}`);
     if (r.minPages && pages < r.minPages) bad.push(`${pages} صفحة < ${r.minPages}`);
@@ -367,7 +366,7 @@ try {
     return { w, h, mean, sd: Math.sqrt(v / lum.length), buckets: buckets.size, lum };
   };
   const firstImage = (pdf) => {
-    const d = mkdtempSync(join(tmpdir(), "print-img-"));
+    const d = mkdtempSync(join(outputDir, "print-img-"));
     execFileSync("pdfimages", ["-png", "-f", "1", "-l", "1", pdf, join(d, "im")], { stdio: "ignore" });
     const f = readdirSync(d).filter((n) => n.endsWith(".png"));
     return f.length ? decodePng(readFileSync(join(d, f[0]))) : null;
@@ -413,14 +412,14 @@ try {
       await send("Emulation.setEmulatedMedia", { media: "" });
       await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
       await send("Page.navigate", { url: `${ORIGIN}/#/plates` }); await wait(3000);
-      await shot(join(tmpdir(), "print-capture-a.pdf"));
+      await shot(join(outputDir, "print-capture-a.pdf"));
       const clicked = (await send("Runtime.evaluate", {
         expression: `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes('الأسماء')); if (!b) return false; b.click(); return true; })()`,
         returnByValue: true,
       })).result?.result?.value;
       if (!clicked) throw new Error("لم أجد زرّ «الأسماء» لأغيّر الحالة");
       await wait(900);
-      await shot(join(tmpdir(), "print-capture-b.pdf"));
+      await shot(join(outputDir, "print-capture-b.pdf"));
       ws.close();
     } finally { try { cproc.kill("SIGTERM"); } catch { /* انتهى */ } }
   };
@@ -428,8 +427,8 @@ try {
     await captureShots();
     // لا صورة في الورقة إخفاقٌ له رسالته، لا استثناء يُسقِط الفحص كلّه:
     // الغرس الأول (إخفاء .lab-stage) أنتج هذا بالضبط.
-    const rawA = firstImage(join(tmpdir(), "print-capture-a.pdf"));
-    const rawB = firstImage(join(tmpdir(), "print-capture-b.pdf"));
+    const rawA = firstImage(join(outputDir, "print-capture-a.pdf"));
+    const rawB = firstImage(join(outputDir, "print-capture-b.pdf"));
     if (!rawA || !rawB) throw new Error("ورقة الصفائح بلا صورة: الطباعة لم تحمل لقطة القماش");
     const A = luminance(rawA);
     const B = luminance(rawB);
